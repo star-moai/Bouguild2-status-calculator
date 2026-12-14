@@ -335,7 +335,7 @@ function updateRace(
                 select.add(
 
                     new Option(
-                        race.名前,
+                        race.種族名,
                         race.id
                     )
 
