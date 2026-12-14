@@ -1,47 +1,180 @@
-const npcData =
-    await fetch("./data/NPC.json")
-    .then(r => r.json());
+// =======================================
+// データ
+// =======================================
 
-const raceData =
-    await fetch("./data/種族.json")
-    .then(r => r.json());
+let npcData = [];
 
-const jobData =
-    await fetch("./data/職業.json")
-    .then(r => r.json());
 
-const equipData =
-    await fetch("./data/装備.json")
-    .then(r => r.json());
+// =======================================
+// 初期化
+// =======================================
 
-const skillData =
-    await fetch("./data/スキル.json")
-    .then(r => r.json());
+window.onload = async () =>
+{
+    console.log("初期化開始");
 
-const golemData =
-    await fetch("./data/ゴーレム改造.json")
-    .then(r => r.json());
+    await loadNpcData();
 
-const rareData =
-    await fetch("./data/超レア.json")
-    .then(r => r.json());
+    createNpcSelect();
 
-const state = {
+    setupEventListeners();
 
-    npc: "",
-
-    npcPeriod: "",
-
-    race: "",
-
-    material: "",
-
-    previousJob: "",
-
-    currentJob: "",
-
-    personality1: "",
-
-    personality2: ""
-
+    console.log("初期化完了");
 };
+
+
+// =======================================
+// JSON読込
+// =======================================
+
+async function loadNpcData()
+{
+    try
+    {
+        const response = await fetch(
+            "./data/NPC.json"
+        );
+
+        npcData = await response.json();
+
+        console.log(
+            "NPC読込完了",
+            npcData.length
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "NPC.json読込失敗",
+            error
+        );
+    }
+}
+
+
+// =======================================
+// NPCリスト生成
+// =======================================
+
+function createNpcSelect()
+{
+    const select =
+        document.getElementById(
+            "npcSelect"
+        );
+
+    select.innerHTML = "";
+
+    // 空白
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    // ユーザーメイク
+    select.add(
+        new Option(
+            "ユーザーメイク",
+            "ユーザーメイク"
+        )
+    );
+
+    // NPC名一覧
+    const npcNames =
+        [
+            ...new Set(
+                npcData.map(
+                    npc => npc.名前
+                )
+            )
+        ];
+
+    npcNames.sort();
+
+    npcNames.forEach(
+        npcName =>
+        {
+            select.add(
+                new Option(
+                    npcName,
+                    npcName
+                )
+            );
+        }
+    );
+}
+
+
+// =======================================
+// イベント設定
+// =======================================
+
+function setupEventListeners()
+{
+    document
+    .getElementById(
+        "npcSelect"
+    )
+    .addEventListener(
+        "change",
+        npcChanged
+    );
+}
+
+
+// =======================================
+// NPC変更時
+// =======================================
+
+function npcChanged()
+{
+    const selectedNpc =
+        document
+        .getElementById(
+            "npcSelect"
+        )
+        .value;
+
+    console.log(
+        "選択NPC:",
+        selectedNpc
+    );
+
+    if(selectedNpc === "")
+    {
+        console.log(
+            "空白状態"
+        );
+        return;
+    }
+
+    if(
+        selectedNpc ===
+        "ユーザーメイク"
+    )
+    {
+        console.log(
+            "ユーザーメイク選択"
+        );
+        return;
+    }
+
+    const npcVersions =
+        npcData.filter(
+            npc =>
+                npc.名前 ===
+                selectedNpc
+        );
+
+    console.log(
+        "該当データ",
+        npcVersions
+    );
+
+    console.log(
+        "時期数:",
+        npcVersions.length
+    );
+}
