@@ -10,15 +10,13 @@ let npcData = [];
 
 window.onload = async () =>
 {
-    console.log("初期化開始");
-
     await loadNpcData();
 
     createNpcSelect();
 
-    setupEventListeners();
+    createNpcPeriodSelect();
 
-    console.log("初期化完了");
+    setupEventListeners();
 };
 
 
@@ -103,6 +101,22 @@ function createNpcSelect()
     );
 }
 
+function createNpcPeriodSelect()
+{
+    const select =
+        document.getElementById(
+            "npcPeriodSelect"
+        );
+
+    select.innerHTML = "";
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+}
 
 // =======================================
 // イベント設定
@@ -136,6 +150,10 @@ function npcChanged()
 
     console.log(
         "選択NPC:",
+        selectedNpc
+    );
+    
+    updateNpcPeriods(
         selectedNpc
     );
 
@@ -173,5 +191,61 @@ function npcChanged()
     console.log(
         "時期数:",
         npcVersions.length
+    );
+}
+
+function updateNpcPeriods(
+    npcName
+)
+{
+    const select =
+        document
+        .getElementById(
+            "npcPeriodSelect"
+        );
+
+    select.innerHTML = "";
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    if(
+        npcName === ""
+    )
+    {
+        return;
+    }
+
+    if(
+        npcName ===
+        "ユーザーメイク"
+    )
+    {
+        return;
+    }
+
+    const npcVersions =
+        npcData.filter(
+            npc =>
+                npc.名前 ===
+                npcName
+        );
+
+    npcVersions.forEach(
+        npc =>
+        {
+            select.add(
+
+                new Option(
+                    npc.period,
+                    npc.id
+                )
+
+            );
+        }
     );
 }
