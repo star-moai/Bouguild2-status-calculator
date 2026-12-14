@@ -287,13 +287,24 @@ function updateNpcPeriods(
                 npc.名前 ===
                 npcName
         );
-    if(
-    npcVersions.length <= 1
+        if(
+        npcVersions.length <= 1
     )
     {
-    select.disabled = true;
+        select.disabled = true;
 
-    return;
+        select.innerHTML = "";
+
+        select.add(
+            new Option(
+                "",
+                ""
+            )
+        );
+
+        updateRaceFromNpcPeriod();
+
+        return;
     }
     select.disabled = false;
     npcVersions.forEach(
@@ -424,10 +435,12 @@ function updateRaceFromNpcPeriod()
         npcVersions.length === 1
     )
     {
+        raceSelect.disabled = true;
+
         raceSelect.add(
             new Option(
-                npcVersions[0].race,
-                npcVersions[0].race
+                npcVersions[0].種族,
+                npcVersions[0].種族
             )
         );
 
