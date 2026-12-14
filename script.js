@@ -414,7 +414,7 @@ function updateRaceFromNpcPeriod()
     const npcVersions =
         npcData.filter(
             npc =>
-                npc.name ===
+                npc.名前 ===
                 npcName
         );
 
@@ -462,8 +462,8 @@ function updateRaceFromNpcPeriod()
 
     raceSelect.add(
         new Option(
-            selectedNpc.race,
-            selectedNpc.race
+            selectedNpc.種族,
+            selectedNpc.種族
         )
     );
 }
