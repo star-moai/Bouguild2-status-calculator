@@ -3,6 +3,7 @@
 // =======================================
 
 let npcData = [];
+let raceData = [];
 
 // =======================================
 // 初期化
@@ -12,9 +13,13 @@ window.onload = async () =>
 {
     await loadNpcData();
 
+    await loadRaceData();
+
     createNpcSelect();
 
     createNpcPeriodSelect();
+
+    createRaceSelect();
 
     setupEventListeners();
 };
@@ -48,6 +53,16 @@ async function loadNpcData()
     }
 }
 
+async function loadRaceData()
+{
+    const response =
+        await fetch(
+            "./data/種族.json"
+        );
+
+    raceData =
+        await response.json();
+}
 
 // =======================================
 // NPCリスト生成
@@ -118,6 +133,23 @@ function createNpcPeriodSelect()
     );
 }
 
+function createRaceSelect()
+{
+    const select =
+        document.getElementById(
+            "raceSelect"
+        );
+
+    select.innerHTML = "";
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+}
+
 // =======================================
 // イベント設定
 // =======================================
@@ -154,6 +186,10 @@ function npcChanged()
     );
     
     updateNpcPeriods(
+        selectedNpc
+    );
+
+    updateRace(
         selectedNpc
     );
 
@@ -247,5 +283,92 @@ function updateNpcPeriods(
 
             );
         }
+    );
+}
+function updateRace(
+    npcName
+)
+{
+    const select =
+        document.getElementById(
+            "raceSelect"
+        );
+
+    select.innerHTML = "";
+
+    if(
+        npcName === ""
+    )
+    {
+        select.disabled =
+            true;
+
+        return;
+    }
+
+    if(
+        npcName ===
+        "ユーザーメイク"
+    )
+    {
+        select.disabled =
+            false;
+
+        select.add(
+            new Option(
+                "",
+                ""
+            )
+        );
+
+        raceData.forEach(
+            race =>
+            {
+                if(
+                    race.備考 ===
+                    "選択不可"
+                )
+                {
+                    return;
+                }
+
+                select.add(
+
+                    new Option(
+                        race.名前,
+                        race.id
+                    )
+
+                );
+            }
+        );
+
+        return;
+    }
+
+    const npcVersions =
+        npcData.filter(
+            npc =>
+                npc.名前 ===
+                npcName
+        );
+
+    if(
+        npcVersions.length === 0
+    )
+    {
+        return;
+    }
+
+    select.disabled =
+        true;
+
+    select.add(
+
+        new Option(
+            npcVersions[0].種族,
+            npcVersions[0].種族
+        )
+
     );
 }
