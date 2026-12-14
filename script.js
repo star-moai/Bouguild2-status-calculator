@@ -86,7 +86,7 @@ function createNpcSelect()
         [
             ...new Set(
                 npcData.map(
-                    npc => npc."name"
+                    npc => npc.name
                 )
             )
         ];
@@ -164,7 +164,7 @@ function npcChanged()
     const npcVersions =
         npcData.filter(
             npc =>
-                npc."name" ===
+                npc.name ===
                 selectedNpc
         );
 
