@@ -2,10 +2,7 @@
 // データ
 // =======================================
 
-console.log("テスト成功");
-
 let npcData = [];
-
 
 // =======================================
 // 初期化
@@ -88,12 +85,10 @@ function createNpcSelect()
         [
             ...new Set(
                 npcData.map(
-                    npc => npc.name
+                    npc => npc.名前
                 )
             )
         ];
-
-    npcNames.sort();
 
     npcNames.forEach(
         npcName =>
@@ -166,7 +161,7 @@ function npcChanged()
     const npcVersions =
         npcData.filter(
             npc =>
-                npc.name ===
+                npc.名前 ===
                 selectedNpc
         );
 
