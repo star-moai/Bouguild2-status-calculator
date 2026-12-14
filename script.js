@@ -125,6 +125,8 @@ function createNpcPeriodSelect()
 
     select.innerHTML = "";
 
+    select.disabled = true;
+
     select.add(
         new Option(
             "",
@@ -132,6 +134,7 @@ function createNpcPeriodSelect()
         )
     );
 }
+
 
 function createRaceSelect()
 {
@@ -141,6 +144,8 @@ function createRaceSelect()
         );
 
     select.innerHTML = "";
+
+    select.disabled = true;
 
     select.add(
         new Option(
@@ -250,18 +255,22 @@ function updateNpcPeriods(
     );
 
     if(
-        npcName === ""
+    npcName === ""
     )
     {
-        return;
+    select.disabled = true;
+
+    return;
     }
 
     if(
-        npcName ===
-        "ユーザーメイク"
+    npcName ===
+    "ユーザーメイク"
     )
     {
-        return;
+    select.disabled = true;
+
+    return;
     }
 
     const npcVersions =
@@ -270,7 +279,15 @@ function updateNpcPeriods(
                 npc.名前 ===
                 npcName
         );
+    if(
+    npcVersions.length <= 1
+    )
+    {
+    select.disabled = true;
 
+    return;
+    }
+    select.disabled = false;
     npcVersions.forEach(
         npc =>
         {
