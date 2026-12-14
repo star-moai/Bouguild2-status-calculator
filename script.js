@@ -169,6 +169,14 @@ function setupEventListeners()
         "change",
         npcChanged
     );
+    document
+    .getElementById(
+        "npcPeriodSelect"
+    )
+    .addEventListener(
+        "change",
+    npcPeriodChanged
+);
 }
 
 
@@ -363,29 +371,99 @@ function updateRace(
         return;
     }
 
-    const npcVersions =
-        npcData.filter(
-            npc =>
-                npc.名前 ===
-                npcName
+       select.disabled = true;
+
+    updateRaceFromNpcPeriod();
+}
+function npcPeriodChanged()
+{
+    updateRaceFromNpcPeriod();
+}
+function updateRaceFromNpcPeriod()
+{
+    const npcSelect =
+        document.getElementById(
+            "npcSelect"
         );
 
+    const periodSelect =
+        document.getElementById(
+            "npcPeriodSelect"
+        );
+
+    const raceSelect =
+        document.getElementById(
+            "raceSelect"
+        );
+
+    const npcName =
+        npcSelect.value;
+
+    // ユーザーメイクは対象外
+
     if(
-        npcVersions.length === 0
+        npcName ===
+        "ユーザーメイク"
     )
     {
         return;
     }
 
-    select.disabled =
-        true;
+    raceSelect.innerHTML = "";
 
-    select.add(
+    const npcVersions =
+        npcData.filter(
+            npc =>
+                npc.name ===
+                npcName
+        );
 
+    // 時期が1種類だけ
+
+    if(
+        npcVersions.length === 1
+    )
+    {
+        raceSelect.add(
+            new Option(
+                npcVersions[0].race,
+                npcVersions[0].race
+            )
+        );
+
+        return;
+    }
+
+    const selectedId =
+        Number(
+            periodSelect.value
+        );
+
+    if(
+        !selectedId
+    )
+    {
+        return;
+    }
+
+    const selectedNpc =
+        npcData.find(
+            npc =>
+                npc.id ===
+                selectedId
+        );
+
+    if(
+        !selectedNpc
+    )
+    {
+        return;
+    }
+
+    raceSelect.add(
         new Option(
-            npcVersions[0].種族,
-            npcVersions[0].種族
+            selectedNpc.race,
+            selectedNpc.race
         )
-
     );
 }
