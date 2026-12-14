@@ -241,7 +241,7 @@ function updateNpcPeriods(
             select.add(
 
                 new Option(
-                    npc.period,
+                    npc.時期,
                     npc.id
                 )
 
