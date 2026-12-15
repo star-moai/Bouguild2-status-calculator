@@ -4,6 +4,7 @@
 
 let npcData = [];
 let raceData = [];
+let jobData = [];
 
 // =======================================
 // 初期化
@@ -15,11 +16,15 @@ window.onload = async () =>
 
     await loadRaceData();
 
+    await loadJobData();
+
     createNpcSelect();
 
     createNpcPeriodSelect();
 
     createRaceSelect();
+
+    createPreviousJobSelect();
 
     setupEventListeners();
 };
@@ -64,6 +69,16 @@ async function loadRaceData()
         await response.json();
 }
 
+async function loadJobData()
+{
+    const response =
+        await fetch(
+            "./data/職業.json"
+        );
+
+    jobData =
+        await response.json();
+}
 // =======================================
 // NPCリスト生成
 // =======================================
@@ -154,6 +169,26 @@ function createRaceSelect()
         )
     );
 }
+
+function createPreviousJobSelect()
+{
+    const select =
+        document.getElementById(
+            "previousJobSelect"
+        );
+
+    select.innerHTML = "";
+
+    select.disabled = true;
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+}
+
 
 // =======================================
 // イベント設定
@@ -378,6 +413,9 @@ function updateRace(
                 );
             }
         );
+        updatePreviousJob(
+        npcName
+        );
 
         return;
     }
@@ -478,5 +516,62 @@ function updateRaceFromNpcPeriod()
             selectedNpc.種族,
             selectedNpc.種族
         )
+    );
+}
+function updatePreviousJob(
+    npcName
+)
+{
+    const select =
+        document.getElementById(
+            "previousJobSelect"
+        );
+
+    select.innerHTML = "";
+
+    if(
+        npcName !==
+        "ユーザーメイク"
+    )
+    {
+        select.disabled = true;
+
+        return;
+    }
+
+    select.disabled = false;
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    select.add(
+        new Option(
+            "未転職",
+            "0"
+        )
+    );
+
+    const baseJobs =
+        jobData.filter(
+            job =>
+                job.id >= 2001
+                &&
+                job.id <= 2014
+        );
+
+    baseJobs.forEach(
+        job =>
+        {
+            select.add(
+                new Option(
+                    job.名前,
+                    job.id
+                )
+            );
+        }
     );
 }
