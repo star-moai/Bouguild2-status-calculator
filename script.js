@@ -1119,7 +1119,7 @@ function updateMaterial(
         itemData.filter(
             item =>
                 item.大分類 ===
-                "魔造素材"
+                "魔造生物"
         );
 
     materials.forEach(
