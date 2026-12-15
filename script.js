@@ -428,6 +428,17 @@ function updateRace(
 function npcPeriodChanged()
 {
     updateRaceFromNpcPeriod();
+
+    const selectedNpc =
+        document
+        .getElementById(
+            "npcSelect"
+        )
+        .value;
+
+    updatePreviousJob(
+        selectedNpc
+    );
 }
 function updateRaceFromNpcPeriod()
 {
@@ -612,24 +623,33 @@ function updatePreviousJob(
 
     let currentNpc;
 
+if(
+    npcVersions.length === 1
+)
+{
+    currentNpc =
+        npcVersions[0];
+}
+else
+{
     if(
-        npcVersions.length === 1
+        periodSelect.value === ""
     )
     {
-        currentNpc =
-            npcVersions[0];
+        select.disabled = true;
+
+        return;
     }
-    else
-    {
-        currentNpc =
-            npcData.find(
-                npc =>
-                    npc.id ===
-                    Number(
-                        periodSelect.value
-                    )
-            );
-    }
+
+    currentNpc =
+        npcData.find(
+            npc =>
+                npc.id ===
+                Number(
+                    periodSelect.value
+                )
+        );
+}
 
     if(
         !currentNpc
