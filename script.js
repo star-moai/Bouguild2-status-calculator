@@ -600,6 +600,15 @@ function updatePreviousJob(
                 npc.名前 ===
                 npcName
         );
+    console.log(
+        "前職更新",
+        npcName
+    );
+
+    console.log(
+        "候補NPC",
+        npcVersions
+    );
 
     let currentNpc;
 
@@ -628,6 +637,11 @@ function updatePreviousJob(
     {
         return;
     }
+    console.log(
+        "currentNpc",
+        currentNpc
+    );
+
 
     // 転職不可
 
