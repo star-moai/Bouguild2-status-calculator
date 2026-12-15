@@ -7,6 +7,15 @@ let raceData = [];
 let jobData = [];
 let itemData = [];
 
+const state = {
+    npc: "",
+    npcPeriod: "",
+    race: "",
+    previousJob: "",
+    currentJob: "",
+    material: ""
+};
+
 // =======================================
 // 初期化
 // =======================================
@@ -293,6 +302,7 @@ function setupEventListeners()
 
 function npcChanged()
 {
+    state.npc = selectedNpc;
     const selectedNpc =
         document
         .getElementById(
@@ -1136,6 +1146,13 @@ function updateMaterial(
 }
 function raceChanged()
 {
+    state.race =
+    document
+    .getElementById(
+        "raceSelect"
+    )
+    .value;
+
     const selectedNpc =
         document
         .getElementById(
