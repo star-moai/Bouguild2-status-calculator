@@ -895,6 +895,7 @@ currentJobSelect.add(
     npcbaseJobs
     );
     npcbaseJobs.forEach(
+        console.log(job);
     job =>
     {
         let displayName =
