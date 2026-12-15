@@ -236,11 +236,12 @@ function npcChanged()
     updateNpcPeriods(
         selectedNpc
     );
-
     updateRace(
         selectedNpc
     );
-
+    updatePreviousJob(
+        selectedNpc
+    );
     if(selectedNpc === "")
     {
         console.log(
@@ -529,15 +530,126 @@ function updatePreviousJob(
 
     select.innerHTML = "";
 
+    // 空白
+
     if(
-        npcName !==
-        "ユーザーメイク"
+        npcName === ""
     )
     {
         select.disabled = true;
 
         return;
     }
+
+    // ユーザーメイク
+
+    if(
+        npcName ===
+        "ユーザーメイク"
+    )
+    {
+        select.disabled = false;
+
+        select.add(
+            new Option(
+                "",
+                ""
+            )
+        );
+
+        select.add(
+            new Option(
+                "未転職",
+                "0"
+            )
+        );
+
+        const baseJobs =
+            jobData.filter(
+                job =>
+                    job.id >= 2001
+                    &&
+                    job.id <= 2014
+            );
+
+        baseJobs.forEach(
+            job =>
+            {
+                select.add(
+                    new Option(
+                        job.職業名,
+                        job.id
+                    )
+                );
+            }
+        );
+
+        return;
+    }
+
+    // NPC
+
+    const periodSelect =
+        document.getElementById(
+            "npcPeriodSelect"
+        );
+
+    const npcVersions =
+        npcData.filter(
+            npc =>
+                npc.名前 ===
+                npcName
+        );
+
+    let currentNpc;
+
+    if(
+        npcVersions.length === 1
+    )
+    {
+        currentNpc =
+            npcVersions[0];
+    }
+    else
+    {
+        currentNpc =
+            npcData.find(
+                npc =>
+                    npc.id ===
+                    Number(
+                        periodSelect.value
+                    )
+            );
+    }
+
+    if(
+        !currentNpc
+    )
+    {
+        return;
+    }
+
+    // 転職不可
+
+    if(
+        currentNpc.現職
+        !==
+        "転職可"
+    )
+    {
+        select.disabled = true;
+
+        select.add(
+            new Option(
+                currentNpc.前職,
+                currentNpc.前職
+            )
+        );
+
+        return;
+    }
+
+    // 転職可NPC
 
     select.disabled = false;
 
@@ -555,23 +667,10 @@ function updatePreviousJob(
         )
     );
 
-    const baseJobs =
-        jobData.filter(
-            job =>
-                job.id >= 2001
-                &&
-                job.id <= 2014
-        );
-
-    baseJobs.forEach(
-        job =>
-        {
-            select.add(
-                new Option(
-                    job.職業名,
-                    job.id
-                )
-            );
-        }
+    select.add(
+        new Option(
+            currentNpc.前職,
+            currentNpc.前職
+        )
     );
 }
