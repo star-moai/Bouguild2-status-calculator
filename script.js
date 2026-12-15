@@ -1136,5 +1136,14 @@ function updateMaterial(
 }
 function raceChanged()
 {
-    updateCharacterCreation();
+    const selectedNpc =
+        document
+        .getElementById(
+            "npcSelect"
+        )
+        .value;
+
+    updateMaterial(
+        selectedNpc
+    );
 }
