@@ -883,14 +883,18 @@ currentJobSelect.add(
         ""
     )
 );
-    const baseJobs =
+    const npcbaseJobs =
     jobData.filter(
         job =>
             job.id >= 2001
             &&
             job.id <= 2014
     );
-    baseJobs.forEach(
+    console.log(
+    "npcbaseJobs",
+    npcbaseJobs
+    );
+    npcbaseJobs.forEach(
     job =>
     {
         let displayName =
@@ -901,7 +905,7 @@ currentJobSelect.add(
 
         if(
             job.職業名 ===
-            BaseJob
+            npcBaseJob
         )
         {
             const masterJob =
