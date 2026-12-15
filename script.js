@@ -749,6 +749,7 @@ function updateCurrentJob()
         document.getElementById(
             "npcSelect"
         );
+
     const periodSelect =
         document.getElementById(
             "npcPeriodSelect"
@@ -770,81 +771,161 @@ function updateCurrentJob()
         npcSelect.value === ""
     )
     {
+        currentJobSelect.disabled = true;
+        return;
+    }
+
+    // ------------------
+    // ユーザーメイク
+    // ------------------
+
+    if(
+        npcSelect.value ===
+        "ユーザーメイク"
+    )
+    {
+        if(
+            previousJobSelect.value === ""
+        )
+        {
+            currentJobSelect.disabled =
+                true;
+
+            return;
+        }
+
+        currentJobSelect.disabled =
+            false;
+
+        currentJobSelect.add(
+            new Option(
+                "",
+                ""
+            )
+        );
+
+        const selectedPreviousJobId =
+            Number(
+                previousJobSelect.value
+            );
+
+        const baseJobs =
+            jobData.filter(
+                job =>
+                    job.id >= 2001
+                    &&
+                    job.id <= 2014
+            );
+
+        baseJobs.forEach(
+            job =>
+            {
+                let displayName =
+                    job.職業名;
+
+                let value =
+                    job.id;
+
+                if(
+                    selectedPreviousJobId !== 0
+                    &&
+                    selectedPreviousJobId ===
+                    job.id
+                )
+                {
+                    const masterJob =
+                        jobData.find(
+                            x =>
+                                x.id ===
+                                job.id + 100
+                        );
+
+                    if(masterJob)
+                    {
+                        displayName =
+                            masterJob.職業名;
+
+                        value =
+                            masterJob.id;
+                    }
+                }
+
+                currentJobSelect.add(
+                    new Option(
+                        displayName,
+                        value
+                    )
+                );
+            }
+        );
+
+        return;
+    }
+
+    // ------------------
+    // NPC
+    // ------------------
+
+    let currentNpc;
+
+    const npcVersions =
+        npcData.filter(
+            npc =>
+                npc.名前 ===
+                npcSelect.value
+        );
+
+    if(
+        npcVersions.length === 1
+    )
+    {
+        currentNpc =
+            npcVersions[0];
+    }
+    else
+    {
+        currentNpc =
+            npcData.find(
+                npc =>
+                    npc.id ===
+                    Number(
+                        periodSelect.value
+                    )
+            );
+    }
+
+    if(
+        !currentNpc
+    )
+    {
         currentJobSelect.disabled =
             true;
 
         return;
     }
+
+    // 転職不可
+
     if(
-        npcSelect.value !==
-        "ユーザーメイク"
+        currentNpc.現職 !==
+        "転職可"
     )
     {
-        let currentNpc;
+        currentJobSelect.disabled =
+            true;
 
-        const npcVersions =
-            npcData.filter(
-                npc =>
-                    npc.名前 ===
-                    npcSelect.value
-            );
+        currentJobSelect.add(
+            new Option(
+                currentNpc.現職,
+                currentNpc.現職
+            )
+        );
 
-        if(
-            npcVersions.length === 1
-        )
-        {
-            currentNpc =
-                npcVersions[0];
-        }
-        else
-        {
-            currentNpc =
-                npcData.find(
-                    npc =>
-                        npc.id ===
-                        Number(
-                            periodSelect.value
-                        )
-                );
-        }
+        return;
+    }
 
-        if(
-            !currentNpc
-        )
-        {
-            currentJobSelect.disabled =
-                true;
+    // 転職可
 
-            return;
-        }
-
-    // 転職不可NPC
-
-        if(
-            currentNpc.現職
-            !==
-            "転職可"
-        )
-        {
-            currentJobSelect.innerHTML = "";
-
-            currentJobSelect.disabled =
-                true;
-
-            currentJobSelect.add(
-                new Option(
-                    currentNpc.現職,
-                    currentNpc.現職
-                )
-            );
-
-            return;
-        }
-    // 転職可NPC
-
-    const npcBaseJob =
-        currentNpc.前職;
-        }
     if(
         previousJobSelect.value === ""
     )
@@ -854,84 +935,79 @@ function updateCurrentJob()
 
         return;
     }
+
     if(
-    previousJobSelect.value === "0"
-)
-{
-    currentJobSelect.disabled =
-        true;
-
-    currentJobSelect.innerHTML = "";
-
-    currentJobSelect.add(
-        new Option(
-            npcBaseJob,
-            npcBaseJob
-        )
-    );
-
-    return;
-}
-    currentJobSelect.disabled =
-    false;
-
-currentJobSelect.innerHTML = "";
-
-currentJobSelect.add(
-    new Option(
-        "",
-        ""
+        previousJobSelect.value === "0"
     )
-);
-    const npcbaseJobs =
-    jobData.filter(
-        job =>
-            job.id >= 2001
-            &&
-            job.id <= 2014
-    );
-    console.log(
-    "npcbaseJobs",
-    npcbaseJobs
-    );
-    console.log(job);
-    npcbaseJobs.forEach(
-    job =>
     {
-        let displayName =
-            job.職業名;
-
-        let value =
-            job.id;
-
-        if(
-            job.職業名 ===
-            npcBaseJob
-        )
-        {
-            const masterJob =
-                jobData.find(
-                    x =>
-                        x.id ===
-                        job.id + 100
-                );
-
-            if(masterJob)
-            {
-                displayName =
-                    masterJob.職業名;
-
-                value =
-                    masterJob.id;
-            }
-        }
+        currentJobSelect.disabled =
+            true;
 
         currentJobSelect.add(
             new Option(
-                displayName,
-                value
+                currentNpc.前職,
+                currentNpc.前職
             )
         );
+
+        return;
     }
-    );    
+
+    currentJobSelect.disabled =
+        false;
+
+    currentJobSelect.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    const npcBaseJobs =
+        jobData.filter(
+            job =>
+                job.id >= 2001
+                &&
+                job.id <= 2014
+        );
+
+    npcBaseJobs.forEach(
+        job =>
+        {
+            let displayName =
+                job.職業名;
+
+            let value =
+                job.id;
+
+            if(
+                job.職業名 ===
+                currentNpc.前職
+            )
+            {
+                const masterJob =
+                    jobData.find(
+                        x =>
+                            x.id ===
+                            job.id + 100
+                    );
+
+                if(masterJob)
+                {
+                    displayName =
+                        masterJob.職業名;
+
+                    value =
+                        masterJob.id;
+                }
+            }
+
+            currentJobSelect.add(
+                new Option(
+                    displayName,
+                    value
+                )
+            );
+        }
+    );
 }
