@@ -60,3 +60,12 @@ input:disabled {
     margin-left: 10px;
 
 }
+#characterCreation {
+
+    border: 1px solid #cccccc;
+
+    padding: 20px;
+
+    border-radius: 8px;
+
+}
