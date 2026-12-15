@@ -883,14 +883,14 @@ currentJobSelect.add(
         ""
     )
 );
-    const baseJobs =
+    const npcbaseJobs =
     jobData.filter(
         job =>
             job.id >= 2001
             &&
             job.id <= 2014
     );
-    baseJobs.forEach(
+    npcbaseJobs.forEach(
     job =>
     {
         let displayName =
