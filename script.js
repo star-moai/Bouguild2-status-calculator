@@ -302,13 +302,14 @@ function setupEventListeners()
 
 function npcChanged()
 {
-    state.npc = selectedNpc;
     const selectedNpc =
         document
         .getElementById(
             "npcSelect"
         )
         .value;
+
+    state.npc = selectedNpc;
 
     console.log(
         "選択NPC:",
@@ -508,6 +509,13 @@ function npcPeriodChanged()
     updateRaceFromNpcPeriod();
 
     updateCharacterCreation();
+
+    state.npcPeriod =
+    document
+    .getElementById(
+        "npcPeriodSelect"
+    )
+    .value;
 }
 function updateRaceFromNpcPeriod()
 {
@@ -1146,6 +1154,12 @@ function updateMaterial(
 }
 function raceChanged()
 {
+    const selectedNpc =
+        document
+        .getElementById(
+            "npcSelect"
+        )
+        .value;
     state.race =
     document
     .getElementById(
@@ -1153,12 +1167,6 @@ function raceChanged()
     )
     .value;
 
-    const selectedNpc =
-        document
-        .getElementById(
-            "npcSelect"
-        )
-        .value;
 
     updateMaterial(
         selectedNpc
