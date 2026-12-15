@@ -568,7 +568,7 @@ function updatePreviousJob(
         {
             select.add(
                 new Option(
-                    job.名前,
+                    job.職業名,
                     job.id
                 )
             );
