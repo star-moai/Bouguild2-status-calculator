@@ -1217,6 +1217,10 @@ console.log(
     updateMaterial(
         selectedNpc
     );
+
+    updatePersonality1(
+        selectedNpc
+    );
 }
 function updatePersonality1(
     selectedNpc
