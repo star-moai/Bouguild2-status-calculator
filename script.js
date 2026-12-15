@@ -393,6 +393,30 @@ function setupEventListeners()
         "change",
         levelChanged
     );
+    [
+    "strengthSelect",
+
+    "intelligenceSelect",
+
+    "spiritSelect",
+
+    "vitalitySelect",
+
+    "agilitySelect",
+
+    "luckSelect"
+    ]
+.forEach(
+    id =>
+    {
+        document
+        .getElementById(id)
+        .addEventListener(
+            "change",
+            statChanged
+        );
+    }
+);
 
 }
 
@@ -1669,6 +1693,8 @@ function updateStats()
         "luckSelect",
         race.運
     );
+    statChanged();
+
 }
 function buildStatSelect(
     selectId,
@@ -1700,4 +1726,50 @@ function buildStatSelect(
 
     select.value =
         baseValue + 10;
+}
+function statChanged()
+{
+    state.strength =
+        Number(
+            document.getElementById(
+                "strengthSelect"
+            ).value
+        );
+
+    state.intelligence =
+        Number(
+            document.getElementById(
+                "intelligenceSelect"
+            ).value
+        );
+
+    state.spirit =
+        Number(
+            document.getElementById(
+                "spiritSelect"
+            ).value
+        );
+
+    state.vitality =
+        Number(
+            document.getElementById(
+                "vitalitySelect"
+            ).value
+        );
+
+    state.agility =
+        Number(
+            document.getElementById(
+                "agilitySelect"
+            ).value
+        );
+
+    state.luck =
+        Number(
+            document.getElementById(
+                "luckSelect"
+            ).value
+        );
+
+    console.log(state);
 }
