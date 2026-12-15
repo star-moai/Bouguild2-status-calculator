@@ -271,6 +271,7 @@ function npcChanged()
     updatePreviousJob(
         selectedNpc
     );
+    updateCurrentJob();
     if(selectedNpc === "")
     {
         console.log(
@@ -468,6 +469,7 @@ function npcPeriodChanged()
     updatePreviousJob(
         selectedNpc
     );
+    updateCurrentJob();
 }
 function updateRaceFromNpcPeriod()
 {
@@ -747,6 +749,10 @@ function updateCurrentJob()
         document.getElementById(
             "npcSelect"
         );
+    const periodSelect =
+        document.getElementById(
+            "npcPeriodSelect"
+        );
 
     const previousJobSelect =
         document.getElementById(
@@ -760,11 +766,50 @@ function updateCurrentJob()
 
     currentJobSelect.innerHTML = "";
 
-    // ユーザーメイク以外は後で実装
+    if(
+        npcSelect.value === ""
+    )
+    {
+        currentJobSelect.disabled =
+            true;
+
+        return;
+    }
+if(
+    npcSelect.value !==
+    "ユーザーメイク"
+)
+{
+    let currentNpc;
+
+    const npcVersions =
+        npcData.filter(
+            npc =>
+                npc.名前 ===
+                npcSelect.value
+        );
 
     if(
-        npcSelect.value !==
-        "ユーザーメイク"
+        npcVersions.length === 1
+    )
+    {
+        currentNpc =
+            npcVersions[0];
+    }
+    else
+    {
+        currentNpc =
+            npcData.find(
+                npc =>
+                    npc.id ===
+                    Number(
+                        periodSelect.value
+                    )
+            );
+    }
+
+    if(
+        !currentNpc
     )
     {
         currentJobSelect.disabled =
@@ -773,6 +818,29 @@ function updateCurrentJob()
         return;
     }
 
+    // 転職不可NPC
+
+        if(
+            currentNpc.現職
+            !==
+            "転職可"
+        )
+        {
+            currentJobSelect.innerHTML = "";
+
+            currentJobSelect.disabled =
+                true;
+
+            currentJobSelect.add(
+                new Option(
+                    currentNpc.現職,
+                    currentNpc.現職
+                )
+            );
+
+            return;
+        }
+    }
     // 前職未選択
 
     if(
