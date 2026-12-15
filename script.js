@@ -812,7 +812,7 @@ function updateCurrentJob()
         job =>
         {
             let displayName =
-                job.名前;
+                job.職業名;
 
             let value =
                 job.id;
@@ -836,7 +836,7 @@ function updateCurrentJob()
                 if(masterJob)
                 {
                     displayName =
-                        masterJob.名前;
+                        masterJob.職業名;
 
                     value =
                         masterJob.id;
