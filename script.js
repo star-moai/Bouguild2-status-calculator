@@ -17,7 +17,13 @@ const state = {
     personality1: "",
     personality2: "",
     level: 1,
-    maxLevel: 1
+    maxLevel: 1,
+    strength: 0,
+    intelligence: 0,
+    spirit: 0,
+    vitality: 0,
+    agility: 0,
+    luck: 0,
 };
 
 // =======================================
@@ -45,6 +51,8 @@ window.onload = async () =>
     createCurrentJobSelect();
 
     createMaterialSelect();
+
+    createStatSelects();
 
     createPersonality1Select();
 
@@ -261,6 +269,35 @@ function createMaterialSelect()
             "",
             ""
         )
+    );
+}
+function createStatSelects()
+{
+    const ids = [
+
+        "strengthSelect",
+
+        "intelligenceSelect",
+
+        "spiritSelect",
+
+        "vitalitySelect",
+
+        "agilitySelect",
+
+        "luckSelect"
+    ];
+
+    ids.forEach(
+        id =>
+        {
+            const select =
+                document.getElementById(id);
+
+            select.innerHTML = "";
+
+            select.disabled = true;
+        }
     );
 }
 function createPersonality1Select()
@@ -1153,6 +1190,8 @@ function updateCharacterCreation()
 
     updateLevelLimit();
 
+    updateStats();
+
 }
 function updateMaterial(
     selectedNpc
@@ -1270,6 +1309,7 @@ console.log(
     );
 
     updateLevelLimit();
+    updateStats();
 }
 function updatePersonality1(
     selectedNpc
@@ -1544,4 +1584,92 @@ function updateLevelLimit()
     maxLevel;
 
     levelChanged();
+}
+function updateStats()
+{
+    const raceId =
+        Number(
+            state.race
+        );
+
+    if(
+        !raceId
+    )
+    {
+        return;
+    }
+
+    const race =
+        raceData.find(
+            r =>
+                r.id === raceId
+        );
+
+    if(
+        !race
+    )
+    {
+        return;
+    }
+
+    buildStatSelect(
+        "strengthSelect",
+        race.力
+    );
+
+    buildStatSelect(
+        "intelligenceSelect",
+        race.知恵
+    );
+
+    buildStatSelect(
+        "spiritSelect",
+        race.精神
+    );
+
+    buildStatSelect(
+        "vitalitySelect",
+        race.体力
+    );
+
+    buildStatSelect(
+        "agilitySelect",
+        race.敏捷
+    );
+
+    buildStatSelect(
+        "luckSelect",
+        race.運
+    );
+}
+function buildStatSelect(
+    selectId,
+    baseValue
+)
+{
+    const select =
+        document.getElementById(
+            selectId
+        );
+
+    select.innerHTML = "";
+
+    select.disabled = false;
+
+    for(
+        let value = baseValue;
+        value <= baseValue + 10;
+        value++
+    )
+    {
+        select.add(
+            new Option(
+                value,
+                value
+            )
+        );
+    }
+
+    select.value =
+        baseValue + 10;
 }
