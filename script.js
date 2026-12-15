@@ -13,7 +13,8 @@ const state = {
     race: "",
     previousJob: "",
     currentJob: "",
-    material: ""
+    material: "",
+    personality1: ""
 };
 
 // =======================================
@@ -41,6 +42,8 @@ window.onload = async () =>
     createCurrentJobSelect();
 
     createMaterialSelect();
+
+    createPersonality1Select();
     
     setupEventListeners();
 
@@ -253,6 +256,25 @@ function createMaterialSelect()
         )
     );
 }
+function createPersonality1Select()
+{
+    const select =
+        document.getElementById(
+            "personality1Select"
+        );
+
+    select.innerHTML = "";
+
+    select.disabled = true;
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+}
+
 
 // =======================================
 // イベント設定
@@ -1080,6 +1102,10 @@ function updateCharacterCreation()
         selectedNpc
     );
 
+    updatePersonality1(
+        selectedNpc
+    );
+
 }
 function updateMaterial(
     selectedNpc
@@ -1170,5 +1196,81 @@ function raceChanged()
 
     updateMaterial(
         selectedNpc
+    );
+}
+function updatePersonality1(
+    selectedNpc
+)
+{
+    const select =
+        document.getElementById(
+            "personality1Select"
+        );
+
+    select.innerHTML = "";
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    // NPC不可
+
+    if(
+        selectedNpc !==
+        "ユーザーメイク"
+    )
+    {
+        select.disabled = true;
+
+        return;
+    }
+
+    // 魔造生物不可
+
+    const raceText =
+        document
+        .getElementById(
+            "raceSelect"
+        )
+        .options[
+            document
+            .getElementById(
+                "raceSelect"
+            )
+            .selectedIndex
+        ]?.text;
+
+    if(
+        raceText ===
+        "魔造生物"
+    )
+    {
+        select.disabled = true;
+
+        return;
+    }
+
+    select.disabled = false;
+
+    const personalities =
+        itemData.filter(
+            item =>
+                item.大分類 ===
+                "個性1"
+        );
+
+    personalities.forEach(
+        item =>
+        {
+            select.add(
+                new Option(
+                    item.装備名,
+                    item.id
+                )
+            );
+        }
     );
 }
