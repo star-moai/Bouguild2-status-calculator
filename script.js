@@ -15,7 +15,9 @@ const state = {
     currentJob: "",
     material: "",
     personality1: "",
-    personality2: ""
+    personality2: "",
+    level: 1,
+    maxLevel: 1
 };
 
 // =======================================
@@ -47,6 +49,8 @@ window.onload = async () =>
     createPersonality1Select();
 
     createPersonality2Select();
+
+    initializeLevelInput();
     
     setupEventListeners();
 
@@ -295,7 +299,15 @@ function createPersonality2Select()
         )
     );
 }
+function initializeLevelInput()
+{
+    const input =
+        document.getElementById(
+            "levelInput"
+        );
 
+    input.value = "1";
+}
 
 
 // =======================================
@@ -335,6 +347,14 @@ function setupEventListeners()
     .addEventListener(
         "change",
         raceChanged
+    );
+    document
+    .getElementById(
+        "levelInput"
+    )
+    .addEventListener(
+        "change",
+        levelChanged
     );
 
 }
@@ -1131,6 +1151,8 @@ function updateCharacterCreation()
         selectedNpc
     );
 
+    updateLevelLimit();
+
 }
 function updateMaterial(
     selectedNpc
@@ -1373,4 +1395,144 @@ function updatePersonality2(
             );
         }
     );
+}
+function levelChanged()
+{
+    const input =
+        document.getElementById(
+            "levelInput"
+        );
+
+    let value =
+        input.value;
+
+    // 全角→半角
+
+    value =
+        value.replace(
+            /[０-９]/g,
+            s =>
+                String.fromCharCode(
+                    s.charCodeAt(0)
+                    - 65248
+                )
+        );
+
+    let level =
+        parseInt(value);
+
+    if(
+        isNaN(level)
+    )
+    {
+        level = 1;
+    }
+
+    if(
+        level < 1
+    )
+    {
+        level = 1;
+    }
+
+    if(
+        level >
+        state.maxLevel
+    )
+    {
+        level =
+            state.maxLevel;
+    }
+
+    state.level =
+        level;
+
+    input.value =
+        level;
+}
+function updateLevelLimit()
+{
+    let maxLevel = 1;
+
+    // NPC優先
+
+    if(
+        state.npc !== ""
+        &&
+        state.npc !==
+        "ユーザーメイク"
+    )
+    {
+        const periodSelect =
+            document.getElementById(
+                "npcPeriodSelect"
+            );
+
+        let currentNpc;
+
+        const npcVersions =
+            npcData.filter(
+                npc =>
+                    npc.名前 ===
+                    state.npc
+            );
+
+        if(
+            npcVersions.length === 1
+        )
+        {
+            currentNpc =
+                npcVersions[0];
+        }
+        else
+        {
+            currentNpc =
+                npcData.find(
+                    npc =>
+                        npc.id ===
+                        Number(
+                            periodSelect.value
+                        )
+                );
+        }
+
+        if(currentNpc)
+        {
+            maxLevel =
+                currentNpc.上限レベル;
+        }
+    }
+
+    // ユーザーメイク
+
+    else if(
+        state.race !== ""
+    )
+    {
+        const race =
+            raceData.find(
+                r =>
+                    String(r.id)
+                    ===
+                    String(
+                        state.race
+                    )
+            );
+
+        if(race)
+        {
+            maxLevel =
+                race.上限レベル;
+        }
+    }
+
+    state.maxLevel =
+        maxLevel;
+
+    document.getElementById(
+        "maxLevelLabel"
+    ).textContent =
+        `上限：${maxLevel}`;
+
+    levelChanged();
 }
