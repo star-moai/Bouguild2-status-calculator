@@ -29,6 +29,8 @@ window.onload = async () =>
     createCurrentJobSelect();
     
     setupEventListeners();
+
+    updateCharacterCreation();
 };
 
 
@@ -265,13 +267,8 @@ function npcChanged()
     updateNpcPeriods(
         selectedNpc
     );
-    updateRace(
-        selectedNpc
-    );
-    updatePreviousJob(
-        selectedNpc
-    );
-    updateCurrentJob();
+
+    updateCharacterCreation();
     if(selectedNpc === "")
     {
         console.log(
@@ -459,17 +456,7 @@ function npcPeriodChanged()
 {
     updateRaceFromNpcPeriod();
 
-    const selectedNpc =
-        document
-        .getElementById(
-            "npcSelect"
-        )
-        .value;
-
-    updatePreviousJob(
-        selectedNpc
-    );
-    updateCurrentJob();
+    updateCharacterCreation();
 }
 function updateRaceFromNpcPeriod()
 {
@@ -1010,4 +997,23 @@ function updateCurrentJob()
             );
         }
     );
+}
+function updateCharacterCreation()
+{
+    const selectedNpc =
+        document
+        .getElementById(
+            "npcSelect"
+        )
+        .value;
+
+    updateRace(
+        selectedNpc
+    );
+
+    updatePreviousJob(
+        selectedNpc
+    );
+
+    updateCurrentJob();
 }
