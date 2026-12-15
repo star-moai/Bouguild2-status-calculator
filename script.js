@@ -1536,5 +1536,12 @@ function updateLevelLimit()
     ).textContent =
         `上限：${maxLevel}`;
 
+    state.level = maxLevel;
+
+    document.getElementById(
+        "levelInput"
+    ).value =
+    maxLevel;
+
     levelChanged();
 }
