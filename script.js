@@ -671,6 +671,18 @@ function updateRaceFromNpcPeriod()
                 npcVersions[0].種族
             )
         );
+        const race =
+    raceData.find(
+        r =>
+            r.種族名 ===
+            npcVersions[0].種族
+    );
+
+if(race)
+{
+    state.race =
+        race.id;
+}
 
         return;
     }
@@ -707,6 +719,18 @@ function updateRaceFromNpcPeriod()
             selectedNpc.種族
         )
     );
+    const race =
+    raceData.find(
+        r =>
+            r.種族名 ===
+            selectedNpc.種族
+    );
+
+if(race)
+{
+    state.race =
+        race.id;
+}
 }
 function updatePreviousJob(
     npcName
@@ -1591,6 +1615,10 @@ function updateStats()
         Number(
             state.race
         );
+    console.log(
+    "state.race",
+    state.race
+    );
 
     if(
         !raceId
