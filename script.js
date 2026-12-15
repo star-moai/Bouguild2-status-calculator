@@ -775,48 +775,48 @@ function updateCurrentJob()
 
         return;
     }
-if(
-    npcSelect.value !==
-    "ユーザーメイク"
-)
-{
-    let currentNpc;
-
-    const npcVersions =
-        npcData.filter(
-            npc =>
-                npc.名前 ===
-                npcSelect.value
-        );
-
     if(
-        npcVersions.length === 1
+        npcSelect.value !==
+        "ユーザーメイク"
     )
     {
-        currentNpc =
-            npcVersions[0];
-    }
-    else
-    {
-        currentNpc =
-            npcData.find(
+        let currentNpc;
+
+        const npcVersions =
+            npcData.filter(
                 npc =>
-                    npc.id ===
-                    Number(
-                        periodSelect.value
-                    )
+                    npc.名前 ===
+                    npcSelect.value
             );
-    }
 
-    if(
-        !currentNpc
-    )
-    {
-        currentJobSelect.disabled =
-            true;
+        if(
+            npcVersions.length === 1
+        )
+        {
+            currentNpc =
+                npcVersions[0];
+        }
+        else
+        {
+            currentNpc =
+                npcData.find(
+                    npc =>
+                        npc.id ===
+                        Number(
+                            periodSelect.value
+                        )
+                );
+        }
 
-        return;
-    }
+        if(
+            !currentNpc
+        )
+        {
+            currentJobSelect.disabled =
+                true;
+
+            return;
+        }
 
     // 転職不可NPC
 
@@ -840,7 +840,96 @@ if(
 
             return;
         }
+    // 転職可NPC
+
+    const npcBaseJob =
+        currentNpc.前職;
+        }
+    if(
+        previousJobSelect.value === ""
+    )
+    {
+        currentJobSelect.disabled =
+            true;
+
+        return;
     }
+    if(
+    previousJobSelect.value === "0"
+)
+{
+    currentJobSelect.disabled =
+        true;
+
+    currentJobSelect.innerHTML = "";
+
+    currentJobSelect.add(
+        new Option(
+            npcBaseJob,
+            npcBaseJob
+        )
+    );
+
+    return;
+}
+    currentJobSelect.disabled =
+    false;
+
+currentJobSelect.innerHTML = "";
+
+currentJobSelect.add(
+    new Option(
+        "",
+        ""
+    )
+);
+    const baseJobs =
+    jobData.filter(
+        job =>
+            job.id >= 2001
+            &&
+            job.id <= 2014
+    );
+    baseJobs.forEach(
+    job =>
+    {
+        let displayName =
+            job.職業名;
+
+        let value =
+            job.id;
+
+        if(
+            job.職業名 ===
+            npcBaseJob
+        )
+        {
+            const masterJob =
+                jobData.find(
+                    x =>
+                        x.id ===
+                        job.id + 100
+                );
+
+            if(masterJob)
+            {
+                displayName =
+                    masterJob.職業名;
+
+                value =
+                    masterJob.id;
+            }
+        }
+
+        currentJobSelect.add(
+            new Option(
+                displayName,
+                value
+            )
+        );
+    }
+);
+
     // 前職未選択
 
     if(
