@@ -1127,7 +1127,7 @@ function updateMaterial(
         {
             select.add(
                 new Option(
-                    item.名前,
+                    item.装備名,
                     item.id
                 )
             );
