@@ -901,7 +901,7 @@ currentJobSelect.add(
 
         if(
             job.職業名 ===
-            npcBaseJob
+            BaseJob
         )
         {
             const masterJob =
