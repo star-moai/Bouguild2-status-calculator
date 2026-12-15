@@ -14,7 +14,8 @@ const state = {
     previousJob: "",
     currentJob: "",
     material: "",
-    personality1: ""
+    personality1: "",
+    personality2: ""
 };
 
 // =======================================
@@ -44,6 +45,8 @@ window.onload = async () =>
     createMaterialSelect();
 
     createPersonality1Select();
+
+    createPersonality2Select();
     
     setupEventListeners();
 
@@ -274,6 +277,25 @@ function createPersonality1Select()
         )
     );
 }
+function createPersonality2Select()
+{
+    const select =
+        document.getElementById(
+            "personality2Select"
+        );
+
+    select.innerHTML = "";
+
+    select.disabled = true;
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+}
+
 
 
 // =======================================
@@ -1105,6 +1127,9 @@ function updateCharacterCreation()
     updatePersonality1(
         selectedNpc
     );
+    updatePersonality2(
+        selectedNpc
+    );
 
 }
 function updateMaterial(
@@ -1284,6 +1309,57 @@ function updatePersonality1(
             item =>
                 item.大分類 ===
                 "個性1"
+        );
+
+    personalities.forEach(
+        item =>
+        {
+            select.add(
+                new Option(
+                    item.装備名,
+                    item.id
+                )
+            );
+        }
+    );
+}
+function updatePersonality2(
+    selectedNpc
+)
+{
+    const select =
+        document.getElementById(
+            "personality2Select"
+        );
+
+    select.innerHTML = "";
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    // NPC不可
+
+    if(
+        selectedNpc !==
+        "ユーザーメイク"
+    )
+    {
+        select.disabled = true;
+
+        return;
+    }
+
+    select.disabled = false;
+
+    const personalities =
+        itemData.filter(
+            item =>
+                item.大分類 ===
+                "個性2"
         );
 
     personalities.forEach(
