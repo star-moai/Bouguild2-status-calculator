@@ -1186,6 +1186,26 @@ function raceChanged()
             "npcSelect"
         )
         .value;
+
+console.log(
+    "種族value",
+    document.getElementById(
+        "raceSelect"
+    ).value
+);
+
+console.log(
+    "種族text",
+    document.getElementById(
+        "raceSelect"
+    )
+    .options[
+        document.getElementById(
+            "raceSelect"
+        ).selectedIndex
+    ]?.text
+);
+    
     state.race =
     document
     .getElementById(
