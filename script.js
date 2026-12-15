@@ -1268,6 +1268,8 @@ console.log(
     updatePersonality1(
         selectedNpc
     );
+
+    updateLevelLimit();
 }
 function updatePersonality1(
     selectedNpc
