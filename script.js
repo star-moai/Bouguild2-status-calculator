@@ -26,6 +26,8 @@ window.onload = async () =>
 
     createPreviousJobSelect();
 
+    createCurrentJobSelect();
+    
     setupEventListeners();
 };
 
@@ -189,6 +191,24 @@ function createPreviousJobSelect()
     );
 }
 
+function createCurrentJobSelect()
+{
+    const select =
+        document.getElementById(
+            "currentJobSelect"
+        );
+
+    select.innerHTML = "";
+
+    select.disabled = true;
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+}
 
 // =======================================
 // イベント設定
@@ -210,8 +230,17 @@ function setupEventListeners()
     )
     .addEventListener(
         "change",
-    npcPeriodChanged
-);
+        npcPeriodChanged
+    );
+    document
+    .getElementById(
+        "previousJobSelect"
+    )
+    .addEventListener(
+        "change",
+        previousJobChanged
+    );
+
 }
 
 
@@ -594,7 +623,7 @@ function updatePreviousJob(
                 );
             }
         );
-
+        updateCurrentJob();
         return;
     }
 
@@ -706,5 +735,120 @@ else
             currentNpc.前職,
             currentNpc.前職
         )
+    );
+}
+function previousJobChanged()
+{
+    updateCurrentJob();
+}
+function updateCurrentJob()
+{
+    const npcSelect =
+        document.getElementById(
+            "npcSelect"
+        );
+
+    const previousJobSelect =
+        document.getElementById(
+            "previousJobSelect"
+        );
+
+    const currentJobSelect =
+        document.getElementById(
+            "currentJobSelect"
+        );
+
+    currentJobSelect.innerHTML = "";
+
+    // ユーザーメイク以外は後で実装
+
+    if(
+        npcSelect.value !==
+        "ユーザーメイク"
+    )
+    {
+        currentJobSelect.disabled =
+            true;
+
+        return;
+    }
+
+    // 前職未選択
+
+    if(
+        previousJobSelect.value === ""
+    )
+    {
+        currentJobSelect.disabled =
+            true;
+
+        return;
+    }
+
+    currentJobSelect.disabled =
+        false;
+
+    currentJobSelect.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    const selectedPreviousJobId =
+        Number(
+            previousJobSelect.value
+        );
+
+    const baseJobs =
+        jobData.filter(
+            job =>
+                job.id >= 2001
+                &&
+                job.id <= 2014
+        );
+
+    baseJobs.forEach(
+        job =>
+        {
+            let displayName =
+                job.名前;
+
+            let value =
+                job.id;
+
+            // マスター化
+
+            if(
+                selectedPreviousJobId !== 0
+                &&
+                selectedPreviousJobId ===
+                job.id
+            )
+            {
+                const masterJob =
+                    jobData.find(
+                        x =>
+                            x.id ===
+                            job.id + 100
+                    );
+
+                if(masterJob)
+                {
+                    displayName =
+                        masterJob.名前;
+
+                    value =
+                        masterJob.id;
+                }
+            }
+
+            currentJobSelect.add(
+                new Option(
+                    displayName,
+                    value
+                )
+            );
+        }
     );
 }
