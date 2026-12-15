@@ -5,6 +5,7 @@
 let npcData = [];
 let raceData = [];
 let jobData = [];
+let itemData = [];
 
 // =======================================
 // 初期化
@@ -18,6 +19,8 @@ window.onload = async () =>
 
     await loadJobData();
 
+    await loadItemData();
+
     createNpcSelect();
 
     createNpcPeriodSelect();
@@ -27,6 +30,8 @@ window.onload = async () =>
     createPreviousJobSelect();
 
     createCurrentJobSelect();
+
+    createMaterialSelect();
     
     setupEventListeners();
 
@@ -81,6 +86,16 @@ async function loadJobData()
         );
 
     jobData =
+        await response.json();
+}
+async function loadItemData()
+{
+    const response =
+        await fetch(
+            "./data/装備.json"
+        );
+
+    itemData =
         await response.json();
 }
 // =======================================
@@ -211,6 +226,24 @@ function createCurrentJobSelect()
         )
     );
 }
+function createMaterialSelect()
+{
+    const select =
+        document.getElementById(
+            "materialSelect"
+        );
+
+    select.innerHTML = "";
+
+    select.disabled = true;
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+}
 
 // =======================================
 // イベント設定
@@ -241,6 +274,14 @@ function setupEventListeners()
     .addEventListener(
         "change",
         previousJobChanged
+    );
+    document
+    .getElementById(
+        "raceSelect"
+    )
+    .addEventListener(
+        "change",
+        raceChanged
     );
 
 }
@@ -1016,4 +1057,84 @@ function updateCharacterCreation()
     );
 
     updateCurrentJob();
+
+    updateMaterial(
+        selectedNpc
+    );
+
+}
+function updateMaterial(
+    selectedNpc
+)
+{
+    const select =
+        document.getElementById(
+            "materialSelect"
+        );
+
+    select.innerHTML = "";
+
+    select.add(
+        new Option(
+            "",
+            ""
+        )
+    );
+
+    // NPCは不可
+
+    if(
+        selectedNpc !==
+        "ユーザーメイク"
+    )
+    {
+        select.disabled = true;
+
+        return;
+    }
+
+    const raceSelect =
+        document.getElementById(
+            "raceSelect"
+        );
+
+    const raceName =
+        raceSelect.options[
+            raceSelect.selectedIndex
+        ]?.text;
+
+    if(
+        raceName !==
+        "魔造生物"
+    )
+    {
+        select.disabled = true;
+
+        return;
+    }
+
+    select.disabled = false;
+
+    const materials =
+        itemData.filter(
+            item =>
+                item.大分類 ===
+                "魔造素材"
+        );
+
+    materials.forEach(
+        item =>
+        {
+            select.add(
+                new Option(
+                    item.名前,
+                    item.id
+                )
+            );
+        }
+    );
+}
+function raceChanged()
+{
+    updateCharacterCreation();
 }
