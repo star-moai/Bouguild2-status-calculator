@@ -2238,7 +2238,13 @@ button.addEventListener(
         );
     }
 );
-const slotLabel =
+
+
+            row.appendChild(
+                button
+            );
+
+            const slotLabel =
     document.createElement(
         "span"
     );
@@ -2252,11 +2258,6 @@ slotLabel.style.marginLeft =
 row.appendChild(
     slotLabel
 );
-
-
-            row.appendChild(
-                button
-            );
 
 
             parent.appendChild(
