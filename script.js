@@ -467,6 +467,14 @@ function setupEventListeners()
     );
     document
     .getElementById(
+        "resetGolemButton"
+    )
+    .addEventListener(
+        "click",
+        resetGolemButtonClicked
+    );
+    document
+    .getElementById(
         "levelInput"
     )
     .addEventListener(
@@ -2099,6 +2107,10 @@ function updateGolemArea()
         document.getElementById(
             "golemContainer"
         );
+    const resetButton =
+        document.getElementById(
+            "resetGolemButton"
+        );
     const area =
         document.getElementById(
             "golemArea"
@@ -2112,6 +2124,9 @@ function updateGolemArea()
     )
     {
         container.style.display =
+            "none";
+
+        resetButton.style.display =
             "none";
 
         return;
@@ -2143,11 +2158,17 @@ function updateGolemArea()
         container.style.display =
             "none";
 
+        resetButton.style.display =
+            "none";
+
         return;
     }
 
     container.style.display =
     "block";
+
+    resetButton.style.display =
+    "inline-block";
     
 const tree =
     buildModificationTree();
@@ -2642,5 +2663,23 @@ function personality1Changed()
 }
 function personality2Changed()
 {
+    updateFixedEquipment();
+}
+function resetGolemButtonClicked()
+{
+    const result =
+        confirm(
+            "ゴーレム改造をリセットしますか？"
+        );
+
+    if(!result)
+    {
+        return;
+    }
+
+    resetGolemMods();
+
+    updateGolemArea();
+
     updateFixedEquipment();
 }
