@@ -475,6 +475,14 @@ function setupEventListeners()
     );
     document
     .getElementById(
+        "closePopupButton"
+    )
+    .addEventListener(
+        "click",
+        closeEquipmentPopup
+    );
+    document
+    .getElementById(
         "levelInput"
     )
     .addEventListener(
@@ -2655,17 +2663,27 @@ function updateFixedEquipment()
     items.forEach(
         item =>
         {
-            const div =
-                document.createElement(
-                    "div"
-                );
+const button =
+    document.createElement(
+        "button"
+    );
 
-            div.textContent =
-                item;
+button.textContent =
+    item;
 
-            area.appendChild(
-                div
-            );
+button.addEventListener(
+    "click",
+    () =>
+    {
+        openEquipmentPopup(
+            item
+        );
+    }
+);
+
+area.appendChild(
+    button
+);
         }
     );
 }
@@ -2698,4 +2716,33 @@ function resetGolemButtonClicked()
     updateGolemArea();
 
     updateFixedEquipment();
+}
+function closeEquipmentPopup()
+{
+    document
+    .getElementById(
+        "equipmentPopup"
+    )
+    .style.display =
+    "none";
+}
+function openEquipmentPopup(
+    name
+)
+{
+    const content =
+        document
+        .getElementById(
+            "equipmentPopupContent"
+        );
+
+    content.innerHTML =
+        `<h3>${name}</h3>`;
+
+    document
+    .getElementById(
+        "equipmentPopup"
+    )
+    .style.display =
+        "block";
 }
