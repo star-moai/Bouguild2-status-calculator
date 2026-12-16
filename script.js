@@ -2093,17 +2093,15 @@ function updateGolemArea()
     container.style.display =
     "block";
     
-const groups =
-    getGolemModGroups();
+const tree =
+    buildModificationTree();
 
-Object.entries(
-    groups
-).forEach(
-    ([groupName, groupMods]) =>
+tree.forEach(
+    root =>
     {
         renderGolemGroup(
-            groupName,
-            groupMods,
+            root.小分類,
+            root,
             area
         );
     }
@@ -2226,26 +2224,32 @@ function toggleGolemGroup(
 
 function renderGolemGroup(
     groupName,
-    groupMods,
+    root,
     parent
 )
 {
+    // 小分類の見出しボタン
     const header =
         document.createElement(
             "button"
         );
 
+    header.type = "button";
+
+    // 折り畳み状態
     const collapsed =
-        state
-        .collapsedGolemGroups[
+        state.collapsedGolemGroups[
             groupName
-        ] ?? false;
+        ] ?? true;
 
     header.textContent =
         (collapsed ? "▶ " : "▼ ")
-        +
-        groupName;
+        + groupName;
 
+    header.className =
+        "golem-group-header";
+
+    // 見出しクリック時
     header.addEventListener(
         "click",
         () =>
@@ -2256,24 +2260,45 @@ function renderGolemGroup(
         }
     );
 
-    parent.appendChild(
+    // 見出しを表示
+    const groupContainer =
+        document.createElement(
+            "div"
+        );
+
+    groupContainer.className =
+        "golem-group";
+
+    groupContainer.appendChild(
         header
     );
 
+    parent.appendChild(
+        groupContainer
+    );
+
+    // 閉じている場合は終了
     if(collapsed)
     {
         return;
     }
 
-    const roots =
-        groupMods.filter(
-            mod =>
-                !mod.前提改造
+    // 開いている場合はツリーを表示
+    const content =
+        document.createElement(
+            "div"
         );
 
+    content.className =
+        "golem-group-content";
+
+    groupContainer.appendChild(
+        content
+    );
+
     renderTree(
-        roots,
-        parent,
-        1
+        [root],
+        content,
+        0
     );
 }
