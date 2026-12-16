@@ -2217,6 +2217,21 @@ const isEnabled =
     );
 button.textContent =
     node.名称;
+const slotLabel =
+    document.createElement(
+        "span"
+    );
+
+slotLabel.textContent =
+    ` [${node.装備枠 ?? 0}]`;
+
+slotLabel.style.marginLeft =
+    "6px";
+
+row.appendChild(
+    slotLabel
+);
+
 if(isEnabled)
 {
     button.className =
