@@ -2104,66 +2104,59 @@ function renderTree(
             row.style.marginLeft =
                 `${depth * 20}px`;
 
-const checkbox =
-    document.createElement(
-        "input"
-    );
+            const checkbox =
+                document.createElement(
+                    "input"
+                );
 
-checkbox.type =
-    "checkbox";
+            checkbox.type =
+                "checkbox";
 
-checkbox.checked =
-    state.golemMods.includes(
-        node.id
-    );
-            
-checkbox.addEventListener(
-    "change",
-    () =>
-    {
-        toggleModification(
-            node.id,
-            checkbox.checked
-        );
-    }
-);
-const label =
-    document.createElement(
-        "span"
-    );
+            checkbox.checked =
+                state.golemMods.includes(
+                    node.id
+                );
 
-label.textContent =
-    node.名称;
+            checkbox.addEventListener(
+                "change",
+                () =>
+                {
+                    toggleModification(
+                        node.id,
+                        checkbox.checked
+                    );
+                }
+            );
 
-row.appendChild(
-    checkbox
-);
+            const label =
+                document.createElement(
+                    "span"
+                );
 
-row.appendChild(
-    label
-);
+            label.textContent =
+                node.名称;
 
-parent.appendChild(
-    row
-);
+            row.appendChild(
+                checkbox
+            );
 
+            row.appendChild(
+                label
+            );
+
+            parent.appendChild(
+                row
+            );
 
             if(
                 node.children.length > 0
             )
             {
-row.appendChild(
-    checkbox
-);
-
-row.appendChild(
-    label
-);
-
-parent.appendChild(
-    row
-);
-
+                renderTree(
+                    node.children,
+                    parent,
+                    depth + 1
+                );
             }
         }
     );
