@@ -29,6 +29,13 @@ const state = {
     collapsedGolemGroups: {}
 };
 
+const GOLEM_MATERIAL_IDS = [
+    250001,
+    250002,
+    250020,
+    250038
+];
+
 // =======================================
 // 初期化
 // =======================================
@@ -374,6 +381,12 @@ function clearGolemArea()
 
     area.innerHTML = "";
 }
+function resetGolemMods()
+{
+    state.golemMods = [];
+
+    state.collapsedGolemGroups = {};
+}
 
 
 // =======================================
@@ -692,16 +705,16 @@ function updateRace(
 }
 function npcPeriodChanged()
 {
-    updateRaceFromNpcPeriod();
-
-    updateCharacterCreation();
-
     state.npcPeriod =
     document
     .getElementById(
         "npcPeriodSelect"
     )
     .value;
+    updateRaceFromNpcPeriod();
+
+    updateCharacterCreation();
+
 }
 function updateRaceFromNpcPeriod()
 {
@@ -1307,6 +1320,7 @@ function updateCharacterCreation()
 
     updateFixedEquipment();
 
+    resetGolemMods();
 }
 function updateMaterial(
     selectedNpc
@@ -1426,6 +1440,12 @@ console.log(
     updateLevelLimit();
     updateStats();
     updateFixedEquipment();
+    if(
+        Number(state.race) !== 1013
+    )
+    {
+        resetGolemMods();
+    }
 }
 function updatePersonality1(
     selectedNpc
@@ -2215,9 +2235,39 @@ button.addEventListener(
 }
 function materialChanged()
 {
-    updateGolemArea();
-    updateFixedEquipment();
+    const previousMaterial =
+        state.material;
 
+    const currentMaterial =
+        Number(
+            document.getElementById(
+                "materialSelect"
+            ).value
+        );
+
+    state.material =
+        currentMaterial;
+
+    const wasGolem =
+        GOLEM_MATERIAL_IDS.includes(
+            Number(previousMaterial)
+        );
+
+    const isGolem =
+        GOLEM_MATERIAL_IDS.includes(
+            currentMaterial
+        );
+
+    if(
+        wasGolem !== isGolem
+    )
+    {
+        resetGolemMods();
+    }
+
+    updateGolemArea();
+
+    updateFixedEquipment();
 }
 function toggleModification(
     modId,
