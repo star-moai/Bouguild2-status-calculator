@@ -2089,7 +2089,8 @@ function updateGolemArea()
 }
 function renderTree(
     nodes,
-    parent
+    parent,
+    depth = 0
 )
 {
     nodes.forEach(
@@ -2100,29 +2101,94 @@ function renderTree(
                     "div"
                 );
 
-            row.textContent =
-                node.名称;
-
             row.style.marginLeft =
-                "20px";
+                `${depth * 20}px`;
 
-            parent.appendChild(
-                row
-            );
+const checkbox =
+    document.createElement(
+        "input"
+    );
+
+checkbox.type =
+    "checkbox";
+
+checkbox.checked =
+    state.golemMods.includes(
+        node.id
+    );
+            
+checkbox.addEventListener(
+    "change",
+    () =>
+    {
+        toggleModification(
+            node.id,
+            checkbox.checked
+        );
+    }
+);
+const label =
+    document.createElement(
+        "span"
+    );
+
+label.textContent =
+    node.名称;
+
+row.appendChild(
+    checkbox
+);
+
+row.appendChild(
+    label
+);
+
+parent.appendChild(
+    row
+);
+
 
             if(
                 node.children.length > 0
             )
             {
-                renderTree(
-                    node.children,
-                    parent
-                );
+row.appendChild(
+    checkbox
+);
+
+row.appendChild(
+    label
+);
+
+parent.appendChild(
+    row
+);
+
             }
         }
     );
 }
 function materialChanged()
 {
+    updateGolemArea();
+}
+function toggleModification(
+    modId,
+    enabled
+)
+{
+    if(enabled)
+    {
+        enableModification(
+            modId
+        );
+    }
+    else
+    {
+        disableModification(
+            modId
+        );
+    }
+
     updateGolemArea();
 }
