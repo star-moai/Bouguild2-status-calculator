@@ -2117,29 +2117,36 @@ function renderTree(
             row.style.marginLeft =
                 `${depth * 20}px`;
 
-            const checkbox =
-                document.createElement(
-                    "input"
-                );
-
-            checkbox.type =
-                "checkbox";
-
-            checkbox.checked =
-                state.golemMods.includes(
-                    node.id
-                );
-
-            checkbox.addEventListener(
-                "change",
-                () =>
-                {
-                    toggleModification(
-                        node.id,
-                        checkbox.checked
-                    );
-                }
-            );
+const button =
+    document.createElement(
+        "button"
+    );
+const isEnabled =
+    state.golemMods.includes(
+        node.id
+    );
+button.textContent =
+    node.名称;
+if(isEnabled)
+{
+    button.className =
+        "golem-active";
+}
+else
+{
+    button.className =
+        "golem-inactive";
+}
+button.addEventListener(
+    "click",
+    () =>
+    {
+        toggleModification(
+            node.id,
+            !isEnabled
+        );
+    }
+);
 
             const label =
                 document.createElement(
@@ -2150,7 +2157,7 @@ function renderTree(
                 node.名称;
 
             row.appendChild(
-                checkbox
+                button
             );
 
             row.appendChild(
