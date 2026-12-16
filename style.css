@@ -69,3 +69,6 @@ input:disabled {
     border-radius: 8px;
 
 }
+#golemContainer {
+    display: none;
+}
