@@ -1318,9 +1318,10 @@ function updateCharacterCreation()
 
     updateGolemArea();
 
+    resetGolemMods();
+    
     updateFixedEquipment();
 
-    resetGolemMods();
 }
 function updateMaterial(
     selectedNpc
@@ -1439,13 +1440,13 @@ console.log(
 
     updateLevelLimit();
     updateStats();
-    updateFixedEquipment();
     if(
         Number(state.race) !== 1013
     )
     {
         resetGolemMods();
     }
+    updateFixedEquipment();
 }
 function updatePersonality1(
     selectedNpc
