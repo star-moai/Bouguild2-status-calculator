@@ -2663,11 +2663,11 @@ function updateFixedEquipment()
     items.forEach(
         item =>
         {
-const button =
-    document.createElement(
-        "button"
-    );
-button.addEventListener(
+            const div =
+                document.createElement(
+                    "div"
+                );
+    div.addEventListener(
     "mouseenter",
     event =>
     {
@@ -2678,26 +2678,16 @@ button.addEventListener(
         );
     }
 );
-button.addEventListener(
+div.addEventListener(
     "mouseleave",
     hideTooltip
 );
-button.textContent =
+div.textContent =
     item;
 
-button.addEventListener(
-    "click",
-    () =>
-    {
-        openEquipmentPopup(
-            item
-        );
-    }
-);
-
-area.appendChild(
-    button
-);
+            area.appendChild(
+                div
+            );
         }
     );
 }
