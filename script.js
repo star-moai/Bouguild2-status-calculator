@@ -2504,7 +2504,7 @@ function updateFixedEquipment()
                     if(item)
                     {
                         items.push(
-                            item.名称
+                            item.装備名
                         );
                     }
                 }
