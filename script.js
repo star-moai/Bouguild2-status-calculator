@@ -2667,7 +2667,21 @@ const button =
     document.createElement(
         "button"
     );
-
+button.addEventListener(
+    "mouseenter",
+    event =>
+    {
+        showTooltip(
+            item,
+            event.clientX,
+            event.clientY
+        );
+    }
+);
+button.addEventListener(
+    "mouseleave",
+    hideTooltip
+);
 button.textContent =
     item;
 
@@ -2745,4 +2759,36 @@ function openEquipmentPopup(
     )
     .style.display =
         "block";
+}
+function showTooltip(
+    text,
+    x,
+    y
+)
+{
+    const tooltip =
+        document.getElementById(
+            "tooltip"
+        );
+
+    tooltip.innerHTML =
+        text;
+
+    tooltip.style.left =
+        `${x + 10}px`;
+
+    tooltip.style.top =
+        `${y + 10}px`;
+
+    tooltip.style.display =
+        "block";
+}
+function hideTooltip()
+{
+    document
+    .getElementById(
+        "tooltip"
+    )
+    .style.display =
+        "none";
 }
