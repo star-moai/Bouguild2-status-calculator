@@ -1951,3 +1951,69 @@ function getGolemModGroups()
 
     return groups;
 }
+function buildModificationTree()
+{
+    const map = {};
+
+    golemModData.forEach(
+        mod =>
+        {
+            map[mod.id] = {
+
+                ...mod,
+
+                children: []
+
+            };
+        }
+    );
+
+    const roots = [];
+
+    golemModData.forEach(
+        mod =>
+        {
+            if(
+                mod.前提改造
+            )
+            {
+                map[
+                    mod.前提改造
+                ].children.push(
+                    map[mod.id]
+                );
+            }
+            else
+            {
+                roots.push(
+                    map[mod.id]
+                );
+            }
+        }
+    );
+
+    return roots;
+}
+function printTree(
+    nodes,
+    depth = 0
+)
+{
+    nodes.forEach(
+        node =>
+        {
+            console.log(
+                " ".repeat(
+                    depth * 2
+                )
+                +
+                node.名称
+            );
+
+            printTree(
+                node.children,
+                depth + 1
+            );
+        }
+    );
+}
