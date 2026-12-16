@@ -74,6 +74,10 @@ window.onload = async () =>
     
     setupEventListeners();
 
+    updateNpcPeriods(
+        "ユーザーメイク"
+    );
+
     updateCharacterCreation();
 };
 
@@ -202,6 +206,8 @@ function createNpcSelect()
             );
         }
     );
+    select.value = "ユーザーメイク";
+    state.npc = "ユーザーメイク";
 }
 
 function createNpcPeriodSelect()
