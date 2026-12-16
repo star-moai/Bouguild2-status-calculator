@@ -364,6 +364,15 @@ function initializeLevelInput()
 
     input.value = "1";
 }
+function clearGolemArea()
+{
+    const area =
+        document.getElementById(
+            "golemArea"
+        );
+
+    area.innerHTML = "";
+}
 
 
 // =======================================
@@ -403,6 +412,14 @@ function setupEventListeners()
     .addEventListener(
         "change",
         raceChanged
+    );
+    document
+    .getElementById(
+        "materialSelect"
+    )
+    .addEventListener(
+        "change",
+        materialChanged
     );
     document
     .getElementById(
@@ -1259,6 +1276,8 @@ function updateCharacterCreation()
 
     updateStats();
 
+    updateGolemArea();
+
 }
 function updateMaterial(
     selectedNpc
@@ -2016,4 +2035,94 @@ function printTree(
             );
         }
     );
+}
+function updateGolemArea()
+{
+    const area =
+        document.getElementById(
+            "golemArea"
+        );
+
+    area.innerHTML = "";
+
+    if(
+        state.npc !==
+        "ユーザーメイク"
+    )
+    {
+        return;
+    }
+
+    const materialSelect =
+        document.getElementById(
+            "materialSelect"
+        );
+
+    const materialId =
+        Number(
+            materialSelect.value
+        );
+
+    const validMaterials = [
+        250001,
+        250002,
+        250020,
+        250038
+    ];
+
+    if(
+        !validMaterials.includes(
+            materialId
+        )
+    )
+    {
+        return;
+    }
+
+    const tree =
+        buildModificationTree();
+
+    renderTree(
+        tree,
+        area
+    );
+}
+function renderTree(
+    nodes,
+    parent
+)
+{
+    nodes.forEach(
+        node =>
+        {
+            const row =
+                document.createElement(
+                    "div"
+                );
+
+            row.textContent =
+                node.名称;
+
+            row.style.marginLeft =
+                "20px";
+
+            parent.appendChild(
+                row
+            );
+
+            if(
+                node.children.length > 0
+            )
+            {
+                renderTree(
+                    node.children,
+                    parent
+                );
+            }
+        }
+    );
+}
+function materialChanged()
+{
+    updateGolemArea();
 }
