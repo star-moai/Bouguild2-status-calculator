@@ -7,6 +7,8 @@ let raceData = [];
 let jobData = [];
 let itemData = [];
 let golemModData = [];
+let tooltipVisible =
+    false;
 
 const state = {
     npc: "",
@@ -2772,13 +2774,34 @@ function showTooltip(
 
     tooltip.style.display =
         "block";
+
+    tooltipVisible =
+        true;
 }
 function hideTooltip()
 {
-    document
-    .getElementById(
-        "tooltip"
-    )
-    .style.display =
-        "none";
+    setTimeout(
+        () =>
+        {
+            const tooltip =
+                document
+                .getElementById(
+                    "tooltip"
+                );
+
+            if(
+                !tooltip.matches(
+                    ":hover"
+                )
+            )
+            {
+                tooltip.style.display =
+                    "none";
+
+                tooltipVisible =
+                    false;
+            }
+        },
+        100
+    );
 }
