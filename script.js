@@ -1279,6 +1279,8 @@ function updateCharacterCreation()
 
     updateGolemArea();
 
+    updateFixedEquipment();
+
 }
 function updateMaterial(
     selectedNpc
@@ -2300,5 +2302,141 @@ function renderGolemGroup(
         [root],
         content,
         0
+    );
+}
+function updateFixedEquipment()
+{
+    const area =
+        document.getElementById(
+            "fixedEquipmentArea"
+        );
+
+    area.innerHTML = "";
+
+    const items = [];
+
+    //
+    // 種族
+    //
+
+    const raceSelect =
+        document.getElementById(
+            "raceSelect"
+        );
+
+    const raceText =
+        raceSelect.options[
+            raceSelect.selectedIndex
+        ]?.text;
+
+    if(raceText)
+    {
+        items.push(
+            raceText
+        );
+    }
+
+    //
+    // 前職
+    //
+
+    const previousJobSelect =
+        document.getElementById(
+            "previousJobSelect"
+        );
+
+    const previousJobText =
+        previousJobSelect.options[
+            previousJobSelect.selectedIndex
+        ]?.text;
+
+    if(previousJobText)
+    {
+        items.push(
+            previousJobText
+        );
+    }
+
+    //
+    // 現職
+    //
+
+    const currentJobSelect =
+        document.getElementById(
+            "currentJobSelect"
+        );
+
+    const currentJobText =
+        currentJobSelect.options[
+            currentJobSelect.selectedIndex
+        ]?.text;
+
+    if(currentJobText)
+    {
+        items.push(
+            currentJobText
+        );
+    }
+
+    //
+    // 個性1
+    //
+
+    const personality1Select =
+        document.getElementById(
+            "personality1Select"
+        );
+
+    const personality1Text =
+        personality1Select.options[
+            personality1Select.selectedIndex
+        ]?.text;
+
+    if(personality1Text)
+    {
+        items.push(
+            personality1Text
+        );
+    }
+
+    //
+    // 個性2
+    //
+
+    const personality2Select =
+        document.getElementById(
+            "personality2Select"
+        );
+
+    const personality2Text =
+        personality2Select.options[
+            personality2Select.selectedIndex
+        ]?.text;
+
+    if(personality2Text)
+    {
+        items.push(
+            personality2Text
+        );
+    }
+
+    state.fixedEquipment =
+        items;
+
+    items.forEach(
+        item =>
+        {
+            const div =
+                document.createElement(
+                    "div"
+                );
+
+            div.textContent =
+                item;
+
+            area.appendChild(
+                div
+            );
+        }
     );
 }
