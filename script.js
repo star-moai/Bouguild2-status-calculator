@@ -1926,3 +1926,28 @@ function getDependentMods(
 
     return result;
 }
+function getGolemModGroups()
+{
+    const groups = {};
+
+    golemModData.forEach(
+        mod =>
+        {
+            const group =
+                mod.小分類;
+
+            if(
+                !groups[group]
+            )
+            {
+                groups[group] = [];
+            }
+
+            groups[group].push(
+                mod
+            );
+        }
+    );
+
+    return groups;
+}
