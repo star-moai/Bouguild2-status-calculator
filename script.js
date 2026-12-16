@@ -2216,6 +2216,8 @@ button.addEventListener(
 function materialChanged()
 {
     updateGolemArea();
+    updateFixedEquipment();
+
 }
 function toggleModification(
     modId,
@@ -2236,6 +2238,7 @@ function toggleModification(
     }
 
     updateGolemArea();
+    updateFixedEquipment();
 }
 function toggleGolemGroup(
     groupName
@@ -2446,6 +2449,111 @@ function updateFixedEquipment()
             personality2Text
         );
     }
+        //
+    // NPC固有装備
+    //
+
+    if(
+        state.npc !== ""
+        &&
+        state.npc !== "ユーザーメイク"
+    )
+    {
+        let currentNpc;
+
+        const npcVersions =
+            npcData.filter(
+                npc =>
+                    npc.名前 ===
+                    state.npc
+            );
+
+        if(
+            npcVersions.length === 1
+        )
+        {
+            currentNpc =
+                npcVersions[0];
+        }
+        else
+        {
+            currentNpc =
+                npcData.find(
+                    npc =>
+                        npc.id ===
+                        Number(
+                            state.npcPeriod
+                        )
+                );
+        }
+
+        if(
+            currentNpc &&
+            currentNpc.固有装備
+        )
+        {
+            currentNpc.固有装備.forEach(
+                id =>
+                {
+                    const item =
+                        itemData.find(
+                            x =>
+                                x.id === id
+                        );
+
+                    if(item)
+                    {
+                        items.push(
+                            item.名称
+                        );
+                    }
+                }
+            );
+        }
+    }
+        //
+    // 魔造素材
+    //
+
+    const materialSelect =
+        document.getElementById(
+            "materialSelect"
+        );
+
+    const materialText =
+        materialSelect.options[
+            materialSelect.selectedIndex
+        ]?.text;
+
+    if(
+        materialText
+    )
+    {
+        items.push(
+            materialText
+        );
+    }
+        //
+    // ゴーレム改造
+    //
+
+    state.golemMods.forEach(
+        id =>
+        {
+            const mod =
+                golemModData.find(
+                    x =>
+                        x.id === id
+                );
+
+            if(mod)
+            {
+                items.push(
+                    mod.名称
+                );
+            }
+        }
+    );
 
     state.fixedEquipment =
         items;
