@@ -72,3 +72,30 @@ input:disabled {
 #golemContainer {
     display: none;
 }
+.golem-active {
+
+    background-color: #4caf50;
+
+    color: white;
+
+    border: none;
+
+    padding: 4px 10px;
+
+    cursor: pointer;
+
+}
+
+.golem-inactive {
+
+    background-color: #444;
+
+    color: white;
+
+    border: none;
+
+    padding: 4px 10px;
+
+    cursor: pointer;
+
+}
