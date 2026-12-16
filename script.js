@@ -2469,27 +2469,6 @@ function updateFixedEquipment()
     }
 
     //
-    // 前職
-    //
-
-    const previousJobSelect =
-        document.getElementById(
-            "previousJobSelect"
-        );
-
-    const previousJobText =
-        previousJobSelect.options[
-            previousJobSelect.selectedIndex
-        ]?.text;
-
-    if(previousJobText)
-    {
-        items.push(
-            previousJobText
-        );
-    }
-
-    //
     // 現職
     //
 
@@ -2507,6 +2486,27 @@ function updateFixedEquipment()
     {
         items.push(
             currentJobText
+        );
+    }
+
+    //
+    // 前職
+    //
+
+    const previousJobSelect =
+        document.getElementById(
+            "previousJobSelect"
+        );
+
+    const previousJobText =
+        previousJobSelect.options[
+            previousJobSelect.selectedIndex
+        ]?.text;
+
+    if(previousJobText)
+    {
+        items.push(
+            previousJobText
         );
     }
 
