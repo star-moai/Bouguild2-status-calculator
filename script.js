@@ -2038,6 +2038,10 @@ function printTree(
 }
 function updateGolemArea()
 {
+    const container =
+        document.getElementById(
+            "golemContainer"
+        );
     const area =
         document.getElementById(
             "golemArea"
@@ -2050,6 +2054,9 @@ function updateGolemArea()
         "ユーザーメイク"
     )
     {
+        container.style.display =
+            "none";
+
         return;
     }
 
@@ -2076,11 +2083,17 @@ function updateGolemArea()
         )
     )
     {
+        container.style.display =
+            "none";
+
         return;
     }
 
     const tree =
         buildModificationTree();
+
+    container.style.display =
+    "block";
 
     renderTree(
         tree,
