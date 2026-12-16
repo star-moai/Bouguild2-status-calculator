@@ -1316,9 +1316,9 @@ function updateCharacterCreation()
 
     updateStats();
 
-    updateGolemArea();
-
     resetGolemMods();
+    
+    updateGolemArea();
     
     updateFixedEquipment();
 
