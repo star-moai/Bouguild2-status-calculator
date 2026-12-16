@@ -6,6 +6,7 @@ let npcData = [];
 let raceData = [];
 let jobData = [];
 let itemData = [];
+let golemModData = [];
 
 const state = {
     npc: "",
@@ -24,6 +25,7 @@ const state = {
     vitality: 0,
     agility: 0,
     luck: 0,
+    golemMods: []
 };
 
 // =======================================
@@ -39,6 +41,8 @@ window.onload = async () =>
     await loadJobData();
 
     await loadItemData();
+
+    await loadGolemModData();
 
     createNpcSelect();
 
@@ -124,6 +128,21 @@ async function loadItemData()
 
     itemData =
         await response.json();
+}
+async function loadGolemModData()
+{
+    const response =
+        await fetch(
+            "./data/ゴーレム改造.json"
+        );
+
+    golemModData =
+        await response.json();
+
+    console.log(
+        "ゴーレム改造読込",
+        golemModData.length
+    );
 }
 // =======================================
 // NPCリスト生成
@@ -1772,4 +1791,138 @@ function statChanged()
         );
 
     console.log(state);
+}
+function getPrerequisites(
+    modId
+)
+{
+    const result = [];
+
+    let current =
+        golemModData.find(
+            mod =>
+                mod.id === modId
+        );
+
+    while(
+        current &&
+        current.前提改造
+    )
+    {
+        result.unshift(
+            current.前提改造
+        );
+
+        current =
+            golemModData.find(
+                mod =>
+                    mod.id ===
+                    current.前提改造
+            );
+    }
+
+    return result;
+}
+function enableModification(
+    modId
+)
+{
+    const required =
+        getPrerequisites(
+            modId
+        );
+
+    const allMods =
+        [
+            ...required,
+            modId
+        ];
+
+    allMods.forEach(
+        id =>
+        {
+            if(
+                !state.golemMods.includes(
+                    id
+                )
+            )
+            {
+                state.golemMods.push(
+                    id
+                );
+            }
+        }
+    );
+
+    console.log(
+        "取得済み改造",
+        state.golemMods
+    );
+}
+function disableModification(
+    modId
+)
+{
+    const removeList =
+        getDependentMods(
+            modId
+        );
+
+    removeList.push(
+        modId
+    );
+
+    state.golemMods =
+        state.golemMods.filter(
+            id =>
+                !removeList.includes(
+                    id
+                )
+        );
+
+    console.log(
+        "取得済み改造",
+        state.golemMods
+    );
+}
+function getDependentMods(
+    modId
+)
+{
+    const result = [];
+
+    golemModData.forEach(
+        mod =>
+        {
+            let current =
+                mod;
+
+            while(
+                current &&
+                current.前提改造
+            )
+            {
+                if(
+                    current.前提改造 ===
+                    modId
+                )
+                {
+                    result.push(
+                        mod.id
+                    );
+
+                    break;
+                }
+
+                current =
+                    golemModData.find(
+                        x =>
+                            x.id ===
+                            current.前提改造
+                    );
+            }
+        }
+    );
+
+    return result;
 }
