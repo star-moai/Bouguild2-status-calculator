@@ -424,6 +424,30 @@ function setupEventListeners()
     );
     document
     .getElementById(
+        "currentJobSelect"
+    )
+    .addEventListener(
+        "change",
+        currentJobChanged
+    );
+    document
+    .getElementById(
+        "personality1Select"
+    )
+    .addEventListener(
+        "change",
+        personality1Changed
+    );
+    document
+    .getElementById(
+        "personality2Select"
+    )
+    .addEventListener(
+        "change",
+        personality2Changed
+    );
+    document
+    .getElementById(
         "levelInput"
     )
     .addEventListener(
@@ -974,6 +998,8 @@ else
 function previousJobChanged()
 {
     updateCurrentJob();
+    updateFixedEquipment();
+
 }
 function updateCurrentJob()
 {
@@ -1399,6 +1425,7 @@ console.log(
 
     updateLevelLimit();
     updateStats();
+    updateFixedEquipment();
 }
 function updatePersonality1(
     selectedNpc
@@ -2439,4 +2466,16 @@ function updateFixedEquipment()
             );
         }
     );
+}
+function currentJobChanged()
+{
+    updateFixedEquipment();
+}
+function personality1Changed()
+{
+    updateFixedEquipment();
+}
+function personality2Changed()
+{
+    updateFixedEquipment();
 }
