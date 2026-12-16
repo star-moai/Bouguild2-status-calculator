@@ -25,7 +25,8 @@ const state = {
     vitality: 0,
     agility: 0,
     luck: 0,
-    golemMods: []
+    golemMods: [],
+    collapsedGolemGroups: {}
 };
 
 // =======================================
@@ -2089,16 +2090,24 @@ function updateGolemArea()
         return;
     }
 
-    const tree =
-        buildModificationTree();
-
     container.style.display =
     "block";
+    
+const groups =
+    getGolemModGroups();
 
-    renderTree(
-        tree,
-        area
-    );
+Object.entries(
+    groups
+).forEach(
+    ([groupName, groupMods]) =>
+    {
+        renderGolemGroup(
+            groupName,
+            groupMods,
+            area
+        );
+    }
+);
 }
 function renderTree(
     nodes,
@@ -2116,6 +2125,12 @@ function renderTree(
 
             row.style.marginLeft =
                 `${depth * 20}px`;
+
+            row.style.marginTop =
+                "3px";
+
+            row.style.marginBottom =
+                "3px";
 
 const button =
     document.createElement(
@@ -2194,4 +2209,71 @@ function toggleModification(
     }
 
     updateGolemArea();
+}
+function toggleGolemGroup(
+    groupName
+)
+{
+    state.collapsedGolemGroups[
+        groupName
+    ] =
+    !state.collapsedGolemGroups[
+        groupName
+    ];
+
+    updateGolemArea();
+}
+
+function renderGolemGroup(
+    groupName,
+    groupMods,
+    parent
+)
+{
+    const header =
+        document.createElement(
+            "button"
+        );
+
+    const collapsed =
+        state
+        .collapsedGolemGroups[
+            groupName
+        ] ?? false;
+
+    header.textContent =
+        (collapsed ? "▶ " : "▼ ")
+        +
+        groupName;
+
+    header.addEventListener(
+        "click",
+        () =>
+        {
+            toggleGolemGroup(
+                groupName
+            );
+        }
+    );
+
+    parent.appendChild(
+        header
+    );
+
+    if(collapsed)
+    {
+        return;
+    }
+
+    const roots =
+        groupMods.filter(
+            mod =>
+                !mod.前提改造
+        );
+
+    renderTree(
+        roots,
+        parent,
+        1
+    );
 }
