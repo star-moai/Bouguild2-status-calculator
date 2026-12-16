@@ -107,3 +107,44 @@ input:disabled {
     margin-bottom: 3px;
 
 }
+/* ゴーレム改造の小分類 */
+
+.golem-group {
+    margin-bottom: 8px;
+}
+
+/* 小分類の見出し */
+
+.golem-group-header {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+
+    padding: 8px 12px;
+
+    background-color: #e4e8ed;
+    color: #222;
+
+    border: 1px solid #aaa;
+    border-radius: 5px;
+
+    text-align: left;
+    font-size: 16px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+/* マウスを乗せた時 */
+
+.golem-group-header:hover {
+    background-color: #d2d9e2;
+}
+
+/* 展開された改造一覧 */
+
+.golem-group-content {
+    margin-top: 8px;
+    margin-bottom: 12px;
+    padding-left: 10px;
+}
