@@ -2148,21 +2148,11 @@ button.addEventListener(
     }
 );
 
-            const label =
-                document.createElement(
-                    "span"
-                );
-
-            label.textContent =
-                node.名称;
 
             row.appendChild(
                 button
             );
 
-            row.appendChild(
-                label
-            );
 
             parent.appendChild(
                 row
