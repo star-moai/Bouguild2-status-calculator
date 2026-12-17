@@ -207,4 +207,61 @@ input:disabled {
     box-shadow: 2px 2px 6px rgba(0,0,0,0.3);
 
     pointer-events: auto;
+
+    overflow: visible;
+
+}
+/* ツールチップ内のスキル名 */
+
+.tooltip-skill {
+    color: #2563eb;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* スキル名にカーソルを乗せた時 */
+
+.tooltip-skill:hover {
+    color: #1d4ed8;
+}
+
+/* スキル名と詳細表示をまとめる領域 */
+
+.tooltip-skill-wrapper {
+    position: relative;
+    width: fit-content;
+}
+
+/* 2段目のツールチップ */
+
+.tooltip-sub {
+    display: none;
+
+    position: absolute;
+
+    top: 0;
+    left: 100%;
+
+    width: 240px;
+    max-width: 70vw;
+
+    padding: 10px;
+
+    background-color: #f8fafc;
+
+    border: 1px solid #666;
+    border-radius: 5px;
+
+    box-shadow: 2px 2px 6px rgba(0,0,0,0.2);
+
+    color: #222;
+
+    z-index: 10001;
+}
+
+/* スキル名にカーソルを乗せると詳細表示 */
+
+.tooltip-skill-wrapper:hover .tooltip-sub,
+.tooltip-skill-wrapper:focus-within .tooltip-sub {
+    display: block;
 }
