@@ -3007,7 +3007,8 @@ items.forEach(
                     showTooltip(
                         item,
                         event.clientX,
-                        event.clientY
+                        event.clientY,
+                        event.currentTarget
                     );
                 }
             );
@@ -3087,7 +3088,7 @@ function openEquipmentPopup(
     .style.display =
         "block";
 }
-function showTooltip(item, x, y)
+function showTooltip(item, x, y, anchor = null)
 {
     const tooltip =
         document.getElementById(
@@ -3231,31 +3232,48 @@ tooltip.style.left = "0px";
 tooltip.style.top = "0px";
 tooltip.style.display = "block";
 
-const rect =
-    tooltip.getBoundingClientRect();
+// 表示位置の計算
+if(anchor)
+{
+    positionTooltip(
+        tooltip,
+        anchor
+    );
+}
+else
+{
+    // 従来のカーソル基準
+    const rect =
+        tooltip.getBoundingClientRect();
 
-const margin = 8;
+    const margin = 8;
 
-// 画面右端を超えないようにする
-const left = Math.max(
-    margin,
-    Math.min(
-        x + 10,
-        window.innerWidth - rect.width - margin
-    )
-);
+    const left = Math.max(
+        margin,
+        Math.min(
+            x + 10,
+            window.innerWidth -
+            rect.width -
+            margin
+        )
+    );
 
-// 画面下端を超えないようにする
-const top = Math.max(
-    margin,
-    Math.min(
-        y + 10,
-        window.innerHeight - rect.height - margin
-    )
-);
+    const top = Math.max(
+        margin,
+        Math.min(
+            y + 10,
+            window.innerHeight -
+            rect.height -
+            margin
+        )
+    );
 
-tooltip.style.left = `${left}px`;
-tooltip.style.top = `${top}px`;
+    tooltip.style.left =
+        `${left}px`;
+
+    tooltip.style.top =
+        `${top}px`;
+}
 
 tooltipVisible = true;
 }
@@ -4155,7 +4173,8 @@ function createSelectPreview(
                             showTooltip(
                                 item,
                                 event.clientX,
-                                event.clientY
+                                event.clientY,
+                                event.currentTarget
                             );
                         }
                     );
@@ -4389,7 +4408,8 @@ function attachGolemTooltip(
             showTooltip(
                 tooltipItem,
                 event.clientX,
-                event.clientY
+                event.clientY,
+                event.currentTarget
             );
         }
     );
@@ -4398,4 +4418,105 @@ function attachGolemTooltip(
         "mouseleave",
         hideTooltip
     );
+}
+// =======================================
+// 親ツールチップの表示位置
+// =======================================
+
+function positionTooltip(
+    tooltip,
+    anchor
+)
+{
+    const anchorRect =
+        anchor.getBoundingClientRect();
+
+    const tooltipRect =
+        tooltip.getBoundingClientRect();
+
+    const margin = 8;
+    const gap = 12;
+
+    const screenWidth =
+        window.innerWidth;
+
+    const screenHeight =
+        window.innerHeight;
+
+    // 左右の空きスペース
+    const rightSpace =
+        screenWidth - anchorRect.right - margin;
+
+    const leftSpace =
+        anchorRect.left - margin;
+
+    let left;
+
+    // 右側に収まる
+    if(
+        rightSpace >= tooltipRect.width + gap
+    )
+    {
+        left =
+            anchorRect.right + gap;
+    }
+
+    // 左側に収まる
+    else if(
+        leftSpace >= tooltipRect.width + gap
+    )
+    {
+        left =
+            anchorRect.left -
+            tooltipRect.width -
+            gap;
+    }
+
+    // どちらにも収まらない
+    else
+    {
+        if(rightSpace >= leftSpace)
+        {
+            left =
+                anchorRect.right + gap;
+        }
+        else
+        {
+            left =
+                anchorRect.left -
+                tooltipRect.width -
+                gap;
+        }
+    }
+
+    // 画面内に収める
+    left = Math.max(
+        margin,
+        Math.min(
+            left,
+            screenWidth -
+            tooltipRect.width -
+            margin
+        )
+    );
+
+    // 縦位置は対象の上端に合わせる
+    let top =
+        anchorRect.top;
+
+    top = Math.max(
+        margin,
+        Math.min(
+            top,
+            screenHeight -
+            tooltipRect.height -
+            margin
+        )
+    );
+
+    tooltip.style.left =
+        `${left}px`;
+
+    tooltip.style.top =
+        `${top}px`;
 }
