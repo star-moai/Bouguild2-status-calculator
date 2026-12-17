@@ -151,6 +151,17 @@ createSelectPreview(
     "raceSelect",
     getRacePreviewItem
 );
+// NPC
+createSelectPreview(
+    "npcSelect",
+    () => null
+);
+
+// 進行度
+createSelectPreview(
+    "npcPeriodSelect",
+    () => null
+);
 };
 
 
@@ -4132,42 +4143,70 @@ function updatePreviewButton()
             ? selectedOption.textContent.trim()
             : "";
 
-    const selectedValue =
-        select.value;
-
     const isDisabled =
         select.disabled;
 
-    const isNPC =
-        state.npc !== "ユーザーメイク";
+    let displayText = "";
 
-    let displayText;
+    // ===================================
+    // 進行度
+    // ===================================
 
-    // =========================
-    // 使用不可の項目
-    // =========================
+    if(select.id === "npcPeriodSelect")
+    {
+        if(isDisabled)
+        {
+            displayText = "－";
+        }
+        else
+        {
+            displayText =
+                selectedText ||
+                "選択してください";
+        }
+    }
 
-    const unavailableIds = [
-        "materialSelect",
-        "personality1Select",
-        "personality2Select"
-    ];
+    // ===================================
+    // 進行度選択待ちのNPC設定
+    // ===================================
 
-    if(
+    else if(
+        [
+            "raceSelect",
+            "previousJobSelect",
+            "currentJobSelect"
+        ].includes(select.id) &&
+        isWaitingForProgress()
+    )
+    {
+        displayText =
+            "進行度を選択してください";
+    }
+
+    // ===================================
+    // 使用不可能な項目
+    // ===================================
+
+    else if(
         isDisabled &&
-        unavailableIds.includes(select.id)
+        [
+            "materialSelect",
+            "personality1Select",
+            "personality2Select"
+        ].includes(select.id)
     )
     {
         displayText = "－";
     }
 
-    // =========================
-    // 現職の特殊処理
-    // =========================
+    // ===================================
+    // 前職未選択の現職
+    // ===================================
 
     else if(
         select.id === "currentJobSelect" &&
-        isDisabled
+        isDisabled &&
+        !selectedText
     )
     {
         const previousJobSelect =
@@ -4175,77 +4214,65 @@ function updatePreviewButton()
                 "previousJobSelect"
             );
 
-        const previousOption =
-            previousJobSelect?.selectedOptions[0];
-
         const previousText =
-            previousOption?.textContent.trim()
+            previousJobSelect
+                ?.selectedOptions[0]
+                ?.textContent.trim()
             ?? "";
 
-        // NPCなどで現職が確定している
         if(
-            selectedValue !== "" &&
-            selectedText !== ""
-        )
-        {
-            displayText = selectedText;
-        }
-
-        // 前職が未選択
-        else if(
-            previousText === "" ||
-            previousText === "選択してください"
+            previousJobSelect?.value === "" &&
+            previousText !== "未転職"
         )
         {
             displayText =
                 "前職を選択してください";
         }
-
-        // 未転職など
         else
         {
             displayText =
-                selectedText || "選択してください";
+                "選択してください";
         }
     }
 
-    // =========================
-    // その他の項目
-    // =========================
+    // ===================================
+    // 通常表示
+    // ===================================
 
     else
     {
-        // NPCの種族・職業などは
-        // disabledでも設定値を表示
         displayText =
             selectedText ||
             "選択してください";
     }
 
-    // =========================
-    // 表示更新
-    // =========================
+    // ===================================
+    // ボタンの表示更新
+    // ===================================
 
     button.textContent =
         displayText;
 
-    // 未選択表示
-    button.classList.toggle(
-        "select-preview-placeholder",
-        displayText === "選択してください" ||
-        displayText === "前職を選択してください"
-    );
-
-    // 無効状態
     button.disabled =
         isDisabled;
 
-    // 横棒表示
+    // プレースホルダー
+    button.classList.toggle(
+        "select-preview-placeholder",
+        [
+            "選択してください",
+            "前職を選択してください",
+            "進行度を選択してください"
+        ].includes(displayText)
+    );
+
+    // 使用不可表示
     button.classList.toggle(
         "select-preview-unavailable",
         displayText === "－"
     );
 }
+
     button.setAttribute(
         "aria-expanded",
         "false"
@@ -4449,6 +4476,46 @@ if(select.id === "currentJobSelect")
             }
         );
     }
+}
+// =======================================
+// NPC・進行度変更時の表示更新
+// =======================================
+
+if(
+    [
+        "raceSelect",
+        "previousJobSelect",
+        "currentJobSelect"
+    ].includes(select.id)
+)
+{
+    const npcSelect =
+        document.getElementById(
+            "npcSelect"
+        );
+
+    const npcPeriodSelect =
+        document.getElementById(
+            "npcPeriodSelect"
+        );
+
+    const refresh =
+        () =>
+        {
+            queueMicrotask(
+                updatePreviewButton
+            );
+        };
+
+    npcSelect?.addEventListener(
+        "change",
+        refresh
+    );
+
+    npcPeriodSelect?.addEventListener(
+        "change",
+        refresh
+    );
 }
 // メニュー外をクリックしたら閉じる
 document.addEventListener(
@@ -4719,4 +4786,35 @@ function positionTooltip(
 
     tooltip.style.top =
         `${top}px`;
+}
+// =======================================
+// 進行度の選択待ち判定
+// =======================================
+
+function isWaitingForProgress()
+{
+    // ユーザーメイクなら対象外
+    if(state.npc === "ユーザーメイク")
+    {
+        return false;
+    }
+
+    const npcPeriodSelect =
+        document.getElementById(
+            "npcPeriodSelect"
+        );
+
+    if(!npcPeriodSelect)
+    {
+        return false;
+    }
+
+    // 進行度が選択不要なら対象外
+    if(npcPeriodSelect.disabled)
+    {
+        return false;
+    }
+
+    // 選択可能だが未選択
+    return npcPeriodSelect.value === "";
 }
