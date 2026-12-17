@@ -116,6 +116,36 @@ window.onload = async () =>
         "personality1Select",
         getPersonalityPreviewItem
     );
+// 個性2
+createSelectPreview(
+    "personality2Select",
+    getPersonalityPreviewItem
+);
+
+// 魔造素材
+createSelectPreview(
+    "materialSelect",
+    getPersonalityPreviewItem
+);
+// 前職
+createSelectPreview(
+    "previousJobSelect",
+    option =>
+        getJobPreviewItem(
+            option,
+            "previousJob"
+        )
+);
+
+// 現職
+createSelectPreview(
+    "currentJobSelect",
+    option =>
+        getJobPreviewItem(
+            option,
+            "currentJob"
+        )
+);
 };
 
 
@@ -4249,5 +4279,41 @@ function getPersonalityPreviewItem(option)
         type: "item",
         id: item.id,
         name: item.装備名
+    };
+}
+// =======================================
+// 職業プレビュー情報取得
+// =======================================
+
+function getJobPreviewItem(
+    option,
+    type
+)
+{
+    if(
+        option.value === "" ||
+        option.disabled ||
+        option.textContent.trim() === "未転職"
+    )
+    {
+        return null;
+    }
+
+    const job =
+        jobData.find(
+            x =>
+                String(x.id) ===
+                String(option.value)
+        );
+
+    if(!job)
+    {
+        return null;
+    }
+
+    return {
+        type: type,
+        id: job.id,
+        name: option.textContent
     };
 }
