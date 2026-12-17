@@ -6,6 +6,32 @@ let npcData = [];
 let raceData = [];
 let jobData = [];
 let itemData = [];
+// =======================================
+// 装備の能力値項目
+// =======================================
+
+const BATTLE_STATS = [
+    "攻撃力",
+    "追加ダメージ",
+    "命中精度",
+    "必殺率",
+    "攻撃回数",
+    "防御力",
+    "回避能力",
+    "魔法攻撃力",
+    "魔法回復量",
+    "魔法防御力",
+    "罠解除能力",
+    "最大HP"
+];
+const BASE_STATS = [
+    "力",
+    "知恵",
+    "精神",
+    "体力",
+    "敏捷",
+    "運"
+];
 let golemModData = [];
 let skillData = [];
 let tooltipVisible =
@@ -2877,23 +2903,54 @@ else if(
     );
 }
 
-// その他の固有装備
+// 装備・ゴーレム改造
 
 else
 {
-    const title =
-        document.createElement(
-            "h3"
+    // 装備JSONから検索
+    const item =
+        itemData.find(
+            x =>
+                x.装備名 === text
         );
 
-    title.textContent =
-        text;
+    // ゴーレム改造JSONから検索
+    const golemMod =
+        golemModData.find(
+            x =>
+                x.名称 === text
+        );
 
-    tooltip.appendChild(
-        title
-    );
+    if(item)
+    {
+        buildItemTooltip(
+            item,
+            tooltip
+        );
+    }
+    else if(golemMod)
+    {
+        buildItemTooltip(
+            golemMod,
+            tooltip
+        );
+    }
+    else
+    {
+        // 対応データがない場合
+        const title =
+            document.createElement(
+                "h3"
+            );
+
+        title.textContent =
+            text;
+
+        tooltip.appendChild(
+            title
+        );
+    }
 }
-
     // 表示位置
     tooltip.style.left =
         `${x + 10}px`;
@@ -3299,4 +3356,234 @@ function getSelectedJob(
             job.職業名 ===
             selectedName
     ) ?? null;
+}
+// =======================================
+// 能力値表示用
+// =======================================
+
+function formatStat(
+    statName,
+    value
+)
+{
+    if(
+        value === null ||
+        value === undefined ||
+        value === ""
+    )
+    {
+        return null;
+    }
+
+    const number =
+        Number(value);
+
+    if(
+        !Number.isFinite(number) ||
+        number === 0
+    )
+    {
+        return null;
+    }
+
+    // 正の数値には+を付ける
+    const sign =
+        number > 0 ? "+" : "";
+
+    // 必殺率のみ%を付ける
+    const suffix =
+        statName === "必殺率"
+            ? "%"
+            : "";
+
+    return (
+        statName +
+        sign +
+        number +
+        suffix
+    );
+}
+// =======================================
+// 能力値一覧の表示
+// =======================================
+
+function appendStatSection(
+    item,
+    statNames,
+    headingText,
+    tooltip
+)
+{
+    const statElements = [];
+
+    statNames.forEach(
+        statName =>
+        {
+            const text =
+                formatStat(
+                    statName,
+                    item[statName]
+                );
+
+            if(text !== null)
+            {
+                const div =
+                    document.createElement(
+                        "div"
+                    );
+
+                div.textContent =
+                    text;
+
+                statElements.push(
+                    div
+                );
+            }
+        }
+    );
+
+    // 表示する能力値がない場合
+    if(statElements.length === 0)
+    {
+        return;
+    }
+
+    // 見出し
+    const heading =
+        document.createElement(
+            "h4"
+        );
+
+    heading.textContent =
+        headingText;
+
+    tooltip.appendChild(
+        heading
+    );
+
+    // 能力値を表示
+    statElements.forEach(
+        element =>
+        {
+            tooltip.appendChild(
+                element
+            );
+        }
+    );
+}
+// =======================================
+// 装備スキル取得
+// =======================================
+
+function getItemSkills(item)
+{
+    const skillIds =
+        item.スキル ?? [];
+
+    const ids =
+        Array.isArray(skillIds)
+            ? skillIds
+            : [skillIds];
+
+    return ids
+        .filter(
+            id =>
+                id !== null &&
+                id !== undefined &&
+                id !== ""
+        )
+        .map(
+            id => getSkillById(id)
+        )
+        .filter(
+            skill => skill !== undefined
+        );
+}
+// =======================================
+// 装備詳細ツールチップ
+// =======================================
+
+function buildItemTooltip(
+    item,
+    tooltip
+)
+{
+    // -----------------------
+    // 装備名
+    // -----------------------
+
+    const title =
+        document.createElement(
+            "h3"
+        );
+
+    title.textContent =
+        item.装備名;
+
+    tooltip.appendChild(
+        title
+    );
+
+
+    // -----------------------
+    // 戦闘能力値
+    // -----------------------
+
+    appendStatSection(
+        item,
+        BATTLE_STATS,
+        "戦闘能力値",
+        tooltip
+    );
+
+
+    // -----------------------
+    // 基本能力値補正
+    // -----------------------
+
+    appendStatSection(
+        item,
+        BASE_STATS,
+        "基本能力値補正",
+        tooltip
+    );
+
+
+    // -----------------------
+    // スキル
+    // -----------------------
+
+    const skills =
+        getItemSkills(item);
+
+    if(skills.length > 0)
+    {
+        const heading =
+            document.createElement(
+                "h4"
+            );
+
+        heading.textContent =
+            "スキル";
+
+        tooltip.appendChild(
+            heading
+        );
+
+        skills.forEach(
+            skill =>
+            {
+                const element =
+                    createTooltipSkill(
+                        skill.スキル名,
+                        skill.詳細 ??
+                        "詳細情報なし"
+                    );
+
+                tooltip.appendChild(
+                    element
+                );
+            }
+        );
+    }
 }
