@@ -4121,8 +4121,19 @@ function createSelectPreview(
     button.className =
         "select-preview-button";
 
-    button.textContent = "詳細を見ながら選ぶ";
+// 現在の選択内容をボタンに表示
+function updatePreviewButton()
+{
+    const selectedOption =
+        select.selectedOptions[0];
 
+    button.textContent =
+        selectedOption
+            ? selectedOption.textContent.trim()
+            : "選択してください";
+
+    button.disabled = select.disabled;
+}
     button.setAttribute(
         "aria-expanded",
         "false"
@@ -4265,13 +4276,40 @@ function createSelectPreview(
         }
     );
 
-    wrapper.appendChild(button);
-    wrapper.appendChild(menu);
+wrapper.appendChild(button);
+wrapper.appendChild(menu);
 
-    select.insertAdjacentElement(
-        "afterend",
-        wrapper
+select.insertAdjacentElement(
+    "afterend",
+    wrapper
+);
+
+// 元のセレクトボックスを非表示
+select.hidden = true;
+
+// 現在の選択内容を表示
+updatePreviewButton();
+
+// 選択内容が変わったら表示を更新
+select.addEventListener(
+    "change",
+    updatePreviewButton
+);
+
+// 選択肢が再生成された場合にも対応
+const observer =
+    new MutationObserver(
+        updatePreviewButton
     );
+
+observer.observe(
+    select,
+    {
+        childList: true,
+        subtree: true,
+        characterData: true
+    }
+);
 }
 // =======================================
 // 個性のプレビュー情報取得
