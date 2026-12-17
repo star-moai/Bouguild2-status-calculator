@@ -5235,6 +5235,27 @@ function updateAcquiredSkills()
                     );
                 }
             }
+// =========================
+// ゴーレム改造
+// =========================
+
+else if(equipment.type === "golem")
+{
+    const modification =
+        golemModData.find(
+            mod =>
+                String(mod.id) ===
+                String(equipment.id)
+        );
+
+    if(modification)
+    {
+        addSkills(
+            getItemSkills(modification)
+        );
+    }
+}
+
         }
     );
 
