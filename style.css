@@ -341,3 +341,59 @@ input:disabled {
 .tooltip h4 + div {
     margin-top: 4px;
 }
+/* =========================
+   固有装備一覧
+========================= */
+
+/* 1行分 */
+
+.fixed-equipment-row {
+    display: block;
+
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+/* 装備名 */
+
+.fixed-equipment-name {
+    display: inline-block;
+
+    width: fit-content;
+
+    padding: 2px 4px;
+}
+
+/* ツールチップがある装備 */
+
+.fixed-equipment-hover {
+    cursor: help;
+}
+
+/* カーソルを乗せたとき */
+
+.fixed-equipment-hover:hover {
+    background-color: #e8f0fe;
+
+    border-radius: 4px;
+}
+
+/* インデント */
+
+.fixed-equipment-indent {
+    padding-left: 20px;
+}
+
+/* NPC固有装備・ゴーレム改造見出し */
+
+.fixed-equipment-heading {
+    margin-top: 16px;
+    margin-bottom: 8px;
+
+    padding-bottom: 4px;
+
+    border-bottom: 1px solid #ccc;
+
+    font-size: 16px;
+    font-weight: bold;
+}
