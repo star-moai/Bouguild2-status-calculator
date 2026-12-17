@@ -59,6 +59,8 @@ const state = {
     collapsedGolemGroups: {},
     acquiredSkillIds: [],
     equipmentSlots: 0,
+    activeSkillIds: [],
+    inactiveSkillIds: [],
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -1818,6 +1820,8 @@ function levelChanged()
 
     input.value =
         level;
+
+    updateEquipmentSlots();
 }
 function updateLevelLimit()
 {
@@ -2918,6 +2922,7 @@ if(mod)
         items;
 
     updateAcquiredSkills();
+    updateEquipmentSlots();
 // =======================================
 // 固有装備一覧の表示
 // =======================================
@@ -4962,31 +4967,46 @@ function getGolemSlotBonus()
 
 function getSkillSlotBonus()
 {
-    const bonusSkills = [
-        33102,
-        33103,
-        33104,
-        33105,
-        33106,
-        33107
-    ];
-
-    const acquired =
-        new Set(
-            state.acquiredSkillIds.map(Number)
-        );
-
     let total = 0;
 
-    bonusSkills.forEach(
-        id =>
+    const activeIds =
+        new Set(
+            state.activeSkillIds.map(Number)
+        );
+
+    skillData.forEach(
+        skill =>
         {
-            if(!acquired.has(id))
+            if(
+                !activeIds.has(
+                    Number(skill.id)
+                )
+            )
             {
                 return;
             }
 
-            // ここで各スキルの増減値を加算
+            const effects =
+                skill.効果詳細 ?? [];
+
+            effects.forEach(
+                effect =>
+                {
+                    if(
+                        effect.効果タイプ === "加算" &&
+                        effect.対象 === "装備枠"
+                    )
+                    {
+                        const value =
+                            Number(effect.効果);
+
+                        if(Number.isFinite(value))
+                        {
+                            total += value;
+                        }
+                    }
+                }
+            );
         }
     );
 
@@ -4999,6 +5019,9 @@ function getSkillSlotBonus()
 
 function updateEquipmentSlots()
 {
+    // スキルの有効状態を更新
+    updateActiveSkills();
+
     const level =
         Number(state.level);
 
@@ -5011,7 +5034,7 @@ function updateEquipmentSlots()
     const slots =
         calculateEquipmentSlots(
             level,
-            state.acquiredSkillIds,
+            state.activeSkillIds,
             skillBonus,
             golemBonus
         );
@@ -5263,4 +5286,109 @@ else if(equipment.type === "golem")
     collectFixedEquipmentSkills(
         skillLists
     );
+}
+// =======================================
+// スキル有効条件の判定
+// =======================================
+
+function isSkillActive(skill, level)
+{
+    if(!skill)
+    {
+        return false;
+    }
+
+    const skillType =
+        skill.スキルタイプ ??
+        "通常スキル";
+
+    // 条件を分割
+    const conditions =
+        skillType.split("|");
+
+    return conditions.every(
+        condition =>
+        {
+            condition =
+                condition.trim();
+
+            // 通常スキル
+            if(condition === "通常スキル")
+            {
+                return true;
+            }
+
+            // レベル条件
+            const levelMatch =
+                condition.match(
+                    /^Lv(\d+)以上$/
+                );
+
+            if(levelMatch)
+            {
+                const requiredLevel =
+                    Number(levelMatch[1]);
+
+                return (
+                    Number.isFinite(level) &&
+                    level >= requiredLevel
+                );
+            }
+
+            // 未対応の条件は
+            // 安全のため無効扱い
+            return false;
+        }
+    );
+}
+// =======================================
+// 所持スキルの有効状態を更新
+// =======================================
+
+function updateActiveSkills()
+{
+    const level =
+        Number(state.level);
+
+    const acquired =
+        state.acquiredSkillIds ?? [];
+
+    const active = [];
+    const inactive = [];
+
+    acquired.forEach(
+        id =>
+        {
+            const skill =
+                skillData.find(
+                    s =>
+                        Number(s.id) ===
+                        Number(id)
+                );
+
+            if(
+                isSkillActive(
+                    skill,
+                    level
+                )
+            )
+            {
+                active.push(
+                    Number(id)
+                );
+            }
+            else
+            {
+                inactive.push(
+                    Number(id)
+                );
+            }
+        }
+    );
+
+    state.activeSkillIds =
+        active;
+
+    state.inactiveSkillIds =
+        inactive;
 }
