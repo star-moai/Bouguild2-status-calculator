@@ -56,7 +56,9 @@ const state = {
     agility: 0,
     luck: 0,
     golemMods: [],
-    collapsedGolemGroups: {}
+    collapsedGolemGroups: {},
+    acquiredSkillIds: [],
+    equipmentSlots: 0,
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -66,6 +68,26 @@ const GOLEM_MATERIAL_IDS = [
     250038
 ];
 
+// 装備枠ごとの必要レベル
+
+// [才能]なし
+const SLOT_LEVEL_NORMAL = [
+    1, 3, 6, 9, 12,
+    16, 20, 25, 30, 36,
+    42, 49, 58, 67, 77,
+    89, 102, 118, 134, 150,
+    166, 183, 200
+];
+
+// [才能]あり
+const SLOT_LEVEL_TALENT = [
+    1, 2, 5, 7, 10,
+    13, 16, 20, 24, 29,
+    34, 40, 46, 53, 60,
+    67, 75, 83, 91, 99,
+    108, 117, 126, 135, 145,
+    158, 172, 187
+];
 // =======================================
 // 初期化
 // =======================================
@@ -2895,6 +2917,7 @@ if(mod)
     state.fixedEquipment =
         items;
 
+    updateAcquiredSkills();
 // =======================================
 // 固有装備一覧の表示
 // =======================================
@@ -4823,4 +4846,400 @@ function isWaitingForProgress()
 
     // 選択可能だが未選択
     return npcPeriodSelect.value === "";
+}
+// =======================================
+// 獲得スキルIDの重複排除
+// =======================================
+
+function setAcquiredSkills(skillIds)
+{
+    state.acquiredSkillIds = [
+        ...new Set(
+            skillIds
+                .filter(
+                    id =>
+                        id !== null &&
+                        id !== undefined &&
+                        id !== ""
+                )
+                .map(Number)
+                .filter(Number.isFinite)
+        )
+    ];
+}
+
+// =======================================
+// 装備枠数計算
+// =======================================
+
+function calculateEquipmentSlots(
+    level,
+    skillIds,
+    skillSlotBonus,
+    golemSlotBonus
+)
+{
+    const skills =
+        new Set(skillIds.map(Number));
+
+// ① [才能]の有無
+const hasTalent =
+    skills.has(33100);
+
+// ② ベース装備枠数
+let slots =
+    getBaseEquipmentSlots(
+        level,
+        hasTalent
+    );
+
+if(slots === null)
+{
+    return null;
+}
+
+
+    // ③ 倍率
+    const hasDouble =
+        skills.has(33101);
+
+    const hasHalf =
+        skills.has(33108);
+
+    if(hasDouble && !hasHalf)
+    {
+        slots *= 2;
+    }
+    else if(hasHalf && !hasDouble)
+    {
+        slots =
+            Math.ceil(slots / 2);
+    }
+
+    // ④ スキルの固定値増減
+    slots += skillSlotBonus;
+
+    // ⑤ ゴーレム改造の増減
+    slots += golemSlotBonus;
+
+    return slots;
+}
+
+// =======================================
+// ゴーレム改造の装備枠増減
+// =======================================
+
+function getGolemSlotBonus()
+{
+    let total = 0;
+
+    const acquiredMods =
+        new Set(
+            state.golemMods.map(Number)
+        );
+
+    golemModData.forEach(
+        mod =>
+        {
+            if(
+                acquiredMods.has(
+                    Number(mod.id)
+                )
+            )
+            {
+                total +=
+                    Number(mod.装備枠) || 0;
+            }
+        }
+    );
+
+    return total;
+}
+
+// =======================================
+// スキルによる装備枠増減
+// =======================================
+
+function getSkillSlotBonus()
+{
+    const bonusSkills = [
+        33102,
+        33103,
+        33104,
+        33105,
+        33106,
+        33107
+    ];
+
+    const acquired =
+        new Set(
+            state.acquiredSkillIds.map(Number)
+        );
+
+    let total = 0;
+
+    bonusSkills.forEach(
+        id =>
+        {
+            if(!acquired.has(id))
+            {
+                return;
+            }
+
+            // ここで各スキルの増減値を加算
+        }
+    );
+
+    return total;
+}
+
+// =======================================
+// 装備枠数の更新
+// =======================================
+
+function updateEquipmentSlots()
+{
+    const level =
+        Number(state.level);
+
+    const skillBonus =
+        getSkillSlotBonus();
+
+    const golemBonus =
+        getGolemSlotBonus();
+
+    const slots =
+        calculateEquipmentSlots(
+            level,
+            state.acquiredSkillIds,
+            skillBonus,
+            golemBonus
+        );
+
+    state.equipmentSlots =
+        slots;
+
+    console.log(
+        "装備枠数:",
+        state.equipmentSlots
+    );
+}
+// =======================================
+// 固有装備のスキル集計
+// =======================================
+
+function collectFixedEquipmentSkills(
+    skillLists
+)
+{
+    const skillIds = new Set();
+
+    skillLists.forEach(
+        list =>
+        {
+            if(!Array.isArray(list))
+            {
+                return;
+            }
+
+            list.forEach(
+                id =>
+                {
+                    const skillId =
+                        Number(id);
+
+                    if(
+                        Number.isInteger(skillId) &&
+                        skillId > 0
+                    )
+                    {
+                        skillIds.add(
+                            skillId
+                        );
+                    }
+                }
+            );
+        }
+    );
+
+    // 集計結果を保存
+    state.acquiredSkillIds =
+        [...skillIds];
+
+    console.log(
+        "獲得スキルID:",
+        state.acquiredSkillIds
+    );
+}
+// =======================================
+// スキルオブジェクトからIDを取得
+// =======================================
+
+function getSkillId(skill)
+{
+    if(!skill || typeof skill !== "object")
+    {
+        return null;
+    }
+
+    const id =
+        skill.id ??
+        skill.スキルID;
+
+    if(
+        id === null ||
+        id === undefined ||
+        id === ""
+    )
+    {
+        return null;
+    }
+
+    const numberId = Number(id);
+
+    return (
+        Number.isInteger(numberId) &&
+        numberId > 0
+    )
+        ? numberId
+        : null;
+}
+// =======================================
+// 固有装備から獲得スキルを集計
+// =======================================
+
+function updateAcquiredSkills()
+{
+    const skillLists = [];
+
+    const addSkills = skills =>
+    {
+        const ids = [];
+
+        skills.forEach(
+            skill =>
+            {
+                const id =
+                    getSkillId(skill);
+
+                if(id !== null)
+                {
+                    ids.push(id);
+                }
+            }
+        );
+
+        skillLists.push(ids);
+    };
+
+    state.fixedEquipment.forEach(
+        equipment =>
+        {
+            // =========================
+            // 種族
+            // =========================
+
+            if(equipment.type === "race")
+            {
+                const race =
+                    raceData.find(
+                        r =>
+                            String(r.id) ===
+                            String(equipment.id)
+                    );
+
+                if(race)
+                {
+                    addSkills(
+                        getRaceSkills(race)
+                    );
+                }
+            }
+
+            // =========================
+            // 前職
+            // =========================
+
+            else if(
+                equipment.type === "previousJob"
+            )
+            {
+                const job =
+                    jobData.find(
+                        j =>
+                            String(j.id) ===
+                            String(equipment.id)
+                    );
+
+                if(job)
+                {
+                    addSkills(
+                        getJobSkills(
+                            job,
+                            "passive"
+                        )
+                    );
+                }
+            }
+
+            // =========================
+            // 現職
+            // =========================
+
+            else if(
+                equipment.type === "currentJob"
+            )
+            {
+                const job =
+                    jobData.find(
+                        j =>
+                            String(j.id) ===
+                            String(equipment.id)
+                    );
+
+                if(job)
+                {
+                    addSkills(
+                        getJobSkills(
+                            job,
+                            "passive"
+                        )
+                    );
+
+                    addSkills(
+                        getJobSkills(
+                            job,
+                            "job"
+                        )
+                    );
+                }
+            }
+
+            // =========================
+            // 装備・個性・魔造素材
+            // =========================
+
+            else if(equipment.type === "item")
+            {
+                const item =
+                    itemData.find(
+                        i =>
+                            String(i.id) ===
+                            String(equipment.id)
+                    );
+
+                if(item)
+                {
+                    addSkills(
+                        getItemSkills(item)
+                    );
+                }
+            }
+        }
+    );
+
+    // 重複を排除して保存
+    collectFixedEquipmentSkills(
+        skillLists
+    );
 }
