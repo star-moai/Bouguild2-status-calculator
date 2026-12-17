@@ -288,3 +288,32 @@ input:disabled {
 .tooltip-skill-wrapper {
     margin-bottom: 4px;
 }
+/* 装備詳細ツールチップ */
+
+.tooltip {
+    max-width: 450px;
+    max-height: 75vh;
+
+    overflow-y: auto;
+
+    line-height: 1.5;
+}
+
+/* 能力値・スキルの見出し */
+
+.tooltip h4 {
+    margin-top: 12px;
+    margin-bottom: 5px;
+
+    padding-bottom: 4px;
+
+    border-bottom: 1px solid #ccc;
+
+    color: #333;
+}
+
+/* 能力値の余白 */
+
+.tooltip h4 + div {
+    margin-top: 4px;
+}
