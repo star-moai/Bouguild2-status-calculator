@@ -4132,80 +4132,117 @@ function updatePreviewButton()
             ? selectedOption.textContent.trim()
             : "";
 
-    const isEmpty =
-        selectedText === "";
+    const selectedValue =
+        select.value;
 
     const isDisabled =
         select.disabled;
 
+    const isNPC =
+        state.npc !== "ユーザーメイク";
+
     let displayText;
 
     // =========================
-    // 選択不可能な状態
+    // 使用不可の項目
     // =========================
 
-    if(isDisabled)
+    const unavailableIds = [
+        "materialSelect",
+        "personality1Select",
+        "personality2Select"
+    ];
+
+    if(
+        isDisabled &&
+        unavailableIds.includes(select.id)
+    )
     {
-        // 前職未選択で現職が無効
+        displayText = "－";
+    }
+
+    // =========================
+    // 現職の特殊処理
+    // =========================
+
+    else if(
+        select.id === "currentJobSelect" &&
+        isDisabled
+    )
+    {
+        const previousJobSelect =
+            document.getElementById(
+                "previousJobSelect"
+            );
+
+        const previousOption =
+            previousJobSelect?.selectedOptions[0];
+
+        const previousText =
+            previousOption?.textContent.trim()
+            ?? "";
+
+        // NPCなどで現職が確定している
         if(
-            select.id === "currentJobSelect" &&
-            state.npc === "ユーザーメイク"
+            selectedValue !== "" &&
+            selectedText !== ""
         )
         {
-            const previousJobSelect =
-                document.getElementById(
-                    "previousJobSelect"
-                );
-
-            if(
-                previousJobSelect &&
-                previousJobSelect.value === ""
-            )
-            {
-                displayText =
-                    "前職を選択してください";
-            }
-            else
-            {
-                displayText = "－";
-            }
+            displayText = selectedText;
         }
+
+        // 前職が未選択
+        else if(
+            previousText === "" ||
+            previousText === "選択してください"
+        )
+        {
+            displayText =
+                "前職を選択してください";
+        }
+
+        // 未転職など
         else
         {
-            displayText = "－";
+            displayText =
+                selectedText || "選択してください";
         }
     }
 
     // =========================
-    // 通常の状態
+    // その他の項目
     // =========================
 
     else
     {
+        // NPCの種族・職業などは
+        // disabledでも設定値を表示
         displayText =
-            isEmpty
-                ? "選択してください"
-                : selectedText;
+            selectedText ||
+            "選択してください";
     }
 
-    // 表示を更新
+    // =========================
+    // 表示更新
+    // =========================
+
     button.textContent =
         displayText;
 
-    // プレースホルダー
+    // 未選択表示
     button.classList.toggle(
         "select-preview-placeholder",
-        isEmpty && !isDisabled
+        displayText === "選択してください" ||
+        displayText === "前職を選択してください"
     );
 
     // 無効状態
     button.disabled =
         isDisabled;
 
-    // 横棒表示用
+    // 横棒表示
     button.classList.toggle(
         "select-preview-unavailable",
-        isDisabled &&
         displayText === "－"
     );
 }
