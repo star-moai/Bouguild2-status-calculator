@@ -410,12 +410,18 @@ input:disabled {
 
 /* 選択欄本体 */
 
+/* 選択欄本体 */
+
 .select-preview-button {
     min-width: 180px;
+    min-height: 40px;
+
+    box-sizing: border-box;
 
     padding: 6px 28px 6px 10px;
 
     font-size: 14px;
+    line-height: 1.5;
 
     text-align: left;
 
@@ -547,4 +553,9 @@ select[hidden] {
 
 .golem-tooltip-target:hover {
     background-color: #e8f0fe;
+}
+/* 未選択時の文字色 */
+
+.select-preview-placeholder {
+    color: #888;
 }
