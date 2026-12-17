@@ -4310,6 +4310,28 @@ observer.observe(
         characterData: true
     }
 );
+// メニュー外をクリックしたら閉じる
+document.addEventListener(
+    "pointerdown",
+    event =>
+    {
+        if(
+            !wrapper.contains(
+                event.target
+            )
+        )
+        {
+            menu.hidden = true;
+
+            button.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
+            hideTooltip();
+        }
+    }
+);
 }
 // =======================================
 // 個性のプレビュー情報取得
