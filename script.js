@@ -4292,11 +4292,17 @@ function updatePreviewButton()
     {
         menu.replaceChildren();
 
-        Array.from(select.options).forEach(
-            option =>
-            {
-                const row =
-                    document.createElement("button");
+Array.from(select.options)
+    .filter(
+        option =>
+            option.value !== "" &&
+            option.textContent.trim() !== ""
+    )
+    .forEach(
+        option =>
+        {
+            const row =
+                document.createElement("button");
 
                 row.type = "button";
 
