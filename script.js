@@ -515,7 +515,12 @@ function setupEventListeners()
         );
     }
 );
-
+document
+    .getElementById("tooltip")
+    .addEventListener(
+        "mouseleave",
+        hideTooltip
+    );
 }
 
 
@@ -2752,20 +2757,34 @@ function openEquipmentPopup(
     .style.display =
         "block";
 }
-function showTooltip(
-    text,
-    x,
-    y
-)
+function showTooltip(text, x, y)
 {
     const tooltip =
-        document.getElementById(
-            "tooltip"
+        document.getElementById("tooltip");
+
+    tooltip.innerHTML = "";
+
+    // 装備名などの見出し
+    const title =
+        document.createElement("div");
+
+    title.textContent = text;
+
+    title.style.fontWeight = "bold";
+    title.style.marginBottom = "8px";
+
+    tooltip.appendChild(title);
+
+    // 仮のスキルを追加
+    const skill =
+        createTooltipSkill(
+            "学習能力",
+            "スキル詳細の表示テストです。"
         );
 
-    tooltip.innerHTML =
-        text;
+    tooltip.appendChild(skill);
 
+    // 表示位置
     tooltip.style.left =
         `${x + 10}px`;
 
@@ -2775,8 +2794,7 @@ function showTooltip(
     tooltip.style.display =
         "block";
 
-    tooltipVisible =
-        true;
+    tooltipVisible = true;
 }
 function hideTooltip()
 {
@@ -2804,4 +2822,45 @@ function hideTooltip()
         },
         100
     );
+}
+function createTooltipSkill(
+    skillName,
+    description
+)
+{
+    // スキル全体を包む要素
+    const wrapper =
+        document.createElement("div");
+
+    wrapper.className =
+        "tooltip-skill-wrapper";
+
+    // スキル名
+    const skill =
+        document.createElement("span");
+
+    skill.className =
+        "tooltip-skill";
+
+    skill.textContent =
+        skillName;
+
+    skill.tabIndex = 0;
+
+    // スキル詳細
+    const subTooltip =
+        document.createElement("div");
+
+    subTooltip.className =
+        "tooltip-sub";
+
+    subTooltip.textContent =
+        description;
+
+    // 組み立て
+    wrapper.appendChild(skill);
+
+    wrapper.appendChild(subTooltip);
+
+    return wrapper;
 }
