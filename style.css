@@ -434,6 +434,9 @@ input:disabled {
     cursor: pointer;
 
     position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* 右端の矢印 */
