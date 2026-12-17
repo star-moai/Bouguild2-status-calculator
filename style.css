@@ -404,14 +404,77 @@ input:disabled {
 .select-preview-wrapper {
     position: relative;
     display: inline-block;
-    margin-left: 6px;
+    margin-left: 0;
+    vertical-align: middle;
 }
 
+/* 選択欄本体 */
+
 .select-preview-button {
-    padding: 4px 8px;
-    font-size: 12px;
+    min-width: 180px;
+
+    padding: 6px 28px 6px 10px;
+
+    font-size: 14px;
+
+    text-align: left;
+
+    background-color: white;
+    color: #222;
+
+    border: 1px solid #999;
+    border-radius: 4px;
+
     cursor: pointer;
+
+    position: relative;
 }
+
+/* 右端の矢印 */
+
+.select-preview-button::after {
+    content: "▼";
+
+    position: absolute;
+
+    right: 10px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    font-size: 10px;
+
+    color: #666;
+}
+
+/* カーソルを乗せたとき */
+
+.select-preview-button:hover {
+    background-color: #f5f8ff;
+    border-color: #6699cc;
+}
+
+/* 開いているとき */
+
+.select-preview-button[aria-expanded="true"] {
+    border-color: #4477cc;
+    background-color: #f5f8ff;
+}
+
+/* 無効状態 */
+
+.select-preview-button:disabled {
+    background-color: #eee;
+    color: #888;
+    cursor: default;
+}
+
+/* 元のセレクトボックス */
+
+select[hidden] {
+    display: none !important;
+}
+
 
 .select-preview-menu {
     position: absolute;
