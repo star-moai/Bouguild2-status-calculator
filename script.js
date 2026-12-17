@@ -2809,32 +2809,90 @@ function showTooltip(text, x, y)
                 r.種族名 === text
         );
 
-    if(
-        race &&
-        text === selectedRaceName
-    )
-    {
-        // 種族専用ツールチップ
-        buildRaceTooltip(
-            race,
-            tooltip
-        );
-    }
-    else
-    {
-        // まだ対応していない固有装備
-        const title =
-            document.createElement(
-                "h3"
-            );
+// 前職の取得
 
-        title.textContent =
-            text;
+const previousJob =
+    getSelectedJob(
+        "previousJobSelect"
+    );
 
-        tooltip.appendChild(
-            title
+// 現職の取得
+
+const currentJob =
+    getSelectedJob(
+        "currentJobSelect"
+    );
+
+// 前職・現職の表示名
+
+const previousJobName =
+    document.getElementById(
+        "previousJobSelect"
+    ).selectedOptions[0]?.text;
+
+const currentJobName =
+    document.getElementById(
+        "currentJobSelect"
+    ).selectedOptions[0]?.text;
+
+
+// 種族
+
+if(
+    race &&
+    text === selectedRaceName
+)
+{
+    buildRaceTooltip(
+        race,
+        tooltip
+    );
+}
+
+// 前職
+
+else if(
+    previousJob &&
+    text === previousJobName
+)
+{
+    buildJobTooltip(
+        previousJob,
+        "previous",
+        tooltip
+    );
+}
+
+// 現職
+
+else if(
+    currentJob &&
+    text === currentJobName
+)
+{
+    buildJobTooltip(
+        currentJob,
+        "current",
+        tooltip
+    );
+}
+
+// その他の固有装備
+
+else
+{
+    const title =
+        document.createElement(
+            "h3"
         );
-    }
+
+    title.textContent =
+        text;
+
+    tooltip.appendChild(
+        title
+    );
+}
 
     // 表示位置
     tooltip.style.left =
@@ -3028,4 +3086,217 @@ function buildRaceTooltip(
             );
         }
     );
+}
+function getJobSkills(job, skillType)
+{
+    if(!job)
+    {
+        return [];
+    }
+
+    let skillIds;
+
+    if(skillType === "passive")
+    {
+        skillIds = job.パッシブスキル;
+    }
+    else if(skillType === "job")
+    {
+        skillIds = job.職業スキル;
+    }
+    else
+    {
+        return [];
+    }
+
+    if(
+        skillIds === null ||
+        skillIds === undefined ||
+        skillIds === ""
+    )
+    {
+        return [];
+    }
+
+    const ids =
+        Array.isArray(skillIds)
+            ? skillIds
+            : [skillIds];
+
+    return ids
+        .map(id => getSkillById(id))
+        .filter(skill => skill !== undefined);
+}
+function buildJobTooltip(
+    job,
+    jobType,
+    tooltip
+)
+{
+    // 見出し
+
+    const title =
+        document.createElement("h3");
+
+    title.textContent =
+        (jobType === "previous"
+            ? "前職："
+            : "現職：")
+        + job.職業名;
+
+    tooltip.appendChild(title);
+
+
+    // パッシブスキル
+
+    const passiveSkills =
+        getJobSkills(
+            job,
+            "passive"
+        );
+
+    const passiveHeading =
+        document.createElement("h4");
+
+    passiveHeading.textContent =
+        "パッシブスキル";
+
+    tooltip.appendChild(
+        passiveHeading
+    );
+
+    if(passiveSkills.length === 0)
+    {
+        const message =
+            document.createElement("div");
+
+        message.textContent =
+            "なし";
+
+        tooltip.appendChild(
+            message
+        );
+    }
+
+    passiveSkills.forEach(
+        skill =>
+        {
+            const element =
+                createTooltipSkill(
+                    skill.スキル名,
+                    skill.詳細 ??
+                    "詳細情報なし"
+                );
+
+            tooltip.appendChild(
+                element
+            );
+        }
+    );
+
+
+    // 前職の場合はここで終了
+
+    if(jobType === "previous")
+    {
+        return;
+    }
+
+
+    // 現職の職業スキル
+
+    const jobSkills =
+        getJobSkills(
+            job,
+            "job"
+        );
+
+    const jobHeading =
+        document.createElement("h4");
+
+    jobHeading.textContent =
+        "職業スキル";
+
+    tooltip.appendChild(
+        jobHeading
+    );
+
+    if(jobSkills.length === 0)
+    {
+        const message =
+            document.createElement("div");
+
+        message.textContent =
+            "なし";
+
+        tooltip.appendChild(
+            message
+        );
+    }
+
+    jobSkills.forEach(
+        skill =>
+        {
+            const element =
+                createTooltipSkill(
+                    skill.スキル名,
+                    skill.詳細 ??
+                    "詳細情報なし"
+                );
+
+            tooltip.appendChild(
+                element
+            );
+        }
+    );
+}
+function getSelectedJob(
+    selectId
+)
+{
+    const select =
+        document.getElementById(
+            selectId
+        );
+
+    if(!select)
+    {
+        return null;
+    }
+
+    const selectedName =
+        select.options[
+            select.selectedIndex
+        ]?.text;
+
+    if(
+        !selectedName ||
+        selectedName === "未転職"
+    )
+    {
+        return null;
+    }
+
+    const selectedValue =
+        select.value;
+
+    // IDで検索
+    const jobById =
+        jobData.find(
+            job =>
+                String(job.id) ===
+                String(selectedValue)
+        );
+
+    if(jobById)
+    {
+        return jobById;
+    }
+
+    // NPCなど、職業名がvalueの場合
+    return jobData.find(
+        job =>
+            job.職業名 ===
+            selectedName
+    ) ?? null;
 }
