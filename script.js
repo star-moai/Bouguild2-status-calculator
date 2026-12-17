@@ -146,6 +146,11 @@ createSelectPreview(
             "currentJob"
         )
 );
+// 種族
+createSelectPreview(
+    "raceSelect",
+    getRacePreviewItem
+);
 };
 
 
@@ -2355,7 +2360,7 @@ const isEnabled =
     );
 button.textContent =
     node.名称;
-
+attachGolemTooltip(button, node);
 if(isEnabled)
 {
     button.className =
@@ -4316,4 +4321,81 @@ function getJobPreviewItem(
         id: job.id,
         name: option.textContent
     };
+}
+// =======================================
+// 種族プレビュー情報取得
+// =======================================
+
+function getRacePreviewItem(option)
+{
+    if(
+        option.value === "" ||
+        option.disabled
+    )
+    {
+        return null;
+    }
+
+    const race =
+        raceData.find(
+            r =>
+                String(r.id) ===
+                    String(option.value) ||
+                r.種族名 ===
+                    option.value ||
+                r.種族名 ===
+                    option.textContent.trim()
+        );
+
+    if(!race)
+    {
+        return null;
+    }
+
+    return {
+        type: "race",
+        id: race.id,
+        name: race.種族名
+    };
+}
+// =======================================
+// ゴーレム改造ツールチップ設定
+// =======================================
+
+function attachGolemTooltip(
+    element,
+    mod
+)
+{
+    if(!element || !mod)
+    {
+        return;
+    }
+
+    const tooltipItem = {
+        type: "golem",
+        id: mod.id,
+        name: mod.名称
+    };
+
+    element.classList.add(
+        "golem-tooltip-target"
+    );
+
+    element.addEventListener(
+        "mouseenter",
+        event =>
+        {
+            showTooltip(
+                tooltipItem,
+                event.clientX,
+                event.clientY
+            );
+        }
+    );
+
+    element.addEventListener(
+        "mouseleave",
+        hideTooltip
+    );
 }
