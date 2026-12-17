@@ -4132,23 +4132,82 @@ function updatePreviewButton()
             ? selectedOption.textContent.trim()
             : "";
 
-    // 空白ならプレースホルダーを表示
     const isEmpty =
         selectedText === "";
 
-    button.textContent =
-        isEmpty
-            ? "選択してください"
-            : selectedText;
+    const isDisabled =
+        select.disabled;
 
-    // 空白時の見た目を変更
+    let displayText;
+
+    // =========================
+    // 選択不可能な状態
+    // =========================
+
+    if(isDisabled)
+    {
+        // 前職未選択で現職が無効
+        if(
+            select.id === "currentJobSelect" &&
+            state.npc === "ユーザーメイク"
+        )
+        {
+            const previousJobSelect =
+                document.getElementById(
+                    "previousJobSelect"
+                );
+
+            if(
+                previousJobSelect &&
+                previousJobSelect.value === ""
+            )
+            {
+                displayText =
+                    "前職を選択してください";
+            }
+            else
+            {
+                displayText = "－";
+            }
+        }
+        else
+        {
+            displayText = "－";
+        }
+    }
+
+    // =========================
+    // 通常の状態
+    // =========================
+
+    else
+    {
+        displayText =
+            isEmpty
+                ? "選択してください"
+                : selectedText;
+    }
+
+    // 表示を更新
+    button.textContent =
+        displayText;
+
+    // プレースホルダー
     button.classList.toggle(
         "select-preview-placeholder",
-        isEmpty
+        isEmpty && !isDisabled
     );
 
-    // 無効状態を同期
-    button.disabled = select.disabled;
+    // 無効状態
+    button.disabled =
+        isDisabled;
+
+    // 横棒表示用
+    button.classList.toggle(
+        "select-preview-unavailable",
+        isDisabled &&
+        displayText === "－"
+    );
 }
     button.setAttribute(
         "aria-expanded",
@@ -4323,9 +4382,37 @@ observer.observe(
     {
         childList: true,
         subtree: true,
-        characterData: true
+        characterData: true,
+
+        // disabledの変更を検出
+        attributes: true,
+        attributeFilter: [
+            "disabled"
+        ]
     }
 );
+// 前職の変更時に現職表示を更新
+if(select.id === "currentJobSelect")
+{
+    const previousJobSelect =
+        document.getElementById(
+            "previousJobSelect"
+        );
+
+    if(previousJobSelect)
+    {
+        previousJobSelect.addEventListener(
+            "change",
+            () =>
+            {
+                // 他の変更処理が終わってから反映
+                queueMicrotask(
+                    updatePreviewButton
+                );
+            }
+        );
+    }
+}
 // メニュー外をクリックしたら閉じる
 document.addEventListener(
     "pointerdown",
