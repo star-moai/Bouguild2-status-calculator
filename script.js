@@ -111,6 +111,11 @@ window.onload = async () =>
     );
 
     updateCharacterCreation();
+
+    createSelectPreview(
+        "personality1Select",
+        getPersonalityPreviewItem
+    );
 };
 
 
@@ -4016,4 +4021,233 @@ function getFixedEquipmentDisplayName(item)
         default:
             return item.name;
     }
+}
+// =======================================
+// キャラメイク選択肢のプレビュー
+// =======================================
+
+function createSelectPreview(
+    selectId,
+    getTooltipItem
+)
+{
+    const select =
+        document.getElementById(selectId);
+
+    if(!select)
+    {
+        console.warn(
+            "選択欄が見つかりません:",
+            selectId
+        );
+
+        return;
+    }
+
+    // 二重生成を防止
+    if(select.dataset.previewCreated === "true")
+    {
+        return;
+    }
+
+    select.dataset.previewCreated = "true";
+
+    // プレビュー全体
+    const wrapper =
+        document.createElement("div");
+
+    wrapper.className =
+        "select-preview-wrapper";
+
+    // プレビューを開くボタン
+    const button =
+        document.createElement("button");
+
+    button.type = "button";
+
+    button.className =
+        "select-preview-button";
+
+    button.textContent = "詳細を見ながら選ぶ";
+
+    button.setAttribute(
+        "aria-expanded",
+        "false"
+    );
+
+    // 候補一覧
+    const menu =
+        document.createElement("div");
+
+    menu.className =
+        "select-preview-menu";
+
+    menu.hidden = true;
+
+    // 候補を生成する
+    function updateMenu()
+    {
+        menu.replaceChildren();
+
+        Array.from(select.options).forEach(
+            option =>
+            {
+                const row =
+                    document.createElement("button");
+
+                row.type = "button";
+
+                row.className =
+                    "select-preview-option";
+
+                row.textContent =
+                    option.textContent;
+
+                row.disabled =
+                    option.disabled;
+
+                // 実データを取得
+                const item =
+                    getTooltipItem(option);
+
+                // ツールチップ
+                if(item && !row.disabled)
+                {
+                    row.addEventListener(
+                        "mouseenter",
+                        event =>
+                        {
+                            showTooltip(
+                                item,
+                                event.clientX,
+                                event.clientY
+                            );
+                        }
+                    );
+
+                    row.addEventListener(
+                        "mouseleave",
+                        hideTooltip
+                    );
+                }
+
+                // 候補をクリックした場合
+                row.addEventListener(
+                    "click",
+                    () =>
+                    {
+                        if(row.disabled)
+                        {
+                            return;
+                        }
+
+                        select.value =
+                            option.value;
+
+                        // 既存の変更処理を実行
+                        select.dispatchEvent(
+                            new Event(
+                                "change",
+                                { bubbles: true }
+                            )
+                        );
+
+                        menu.hidden = true;
+
+                        button.setAttribute(
+                            "aria-expanded",
+                            "false"
+                        );
+
+                        hideTooltip();
+                    }
+                );
+
+                menu.appendChild(row);
+            }
+        );
+    }
+
+    // ボタンを押して開閉
+    button.addEventListener(
+        "click",
+        () =>
+        {
+            const willOpen = menu.hidden;
+
+            // 開く直前に候補を更新
+            if(willOpen)
+            {
+                updateMenu();
+            }
+
+            menu.hidden = !willOpen;
+
+            button.setAttribute(
+                "aria-expanded",
+                String(willOpen)
+            );
+        }
+    );
+
+    // Escapeキーで閉じる
+    wrapper.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(event.key === "Escape")
+            {
+                menu.hidden = true;
+
+                button.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+                button.focus();
+
+                hideTooltip();
+            }
+        }
+    );
+
+    wrapper.appendChild(button);
+    wrapper.appendChild(menu);
+
+    select.insertAdjacentElement(
+        "afterend",
+        wrapper
+    );
+}
+// =======================================
+// 個性のプレビュー情報取得
+// =======================================
+
+function getPersonalityPreviewItem(option)
+{
+    if(
+        option.value === "" ||
+        option.disabled
+    )
+    {
+        return null;
+    }
+
+    const item =
+        itemData.find(
+            x =>
+                String(x.id) ===
+                String(option.value)
+        );
+
+    if(!item)
+    {
+        return null;
+    }
+
+    return {
+        type: "item",
+        id: item.id,
+        name: item.装備名
+    };
 }
