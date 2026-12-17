@@ -2620,18 +2620,29 @@ if(currentJobText)
 
 if(previousJobText)
 {
-    const job =
-        getSelectedJob(
-            "previousJobSelect"
-        );
-
-    if(job)
+    if(previousJobText === "未転職")
     {
         items.push({
-            type: "previousJob",
-            id: job.id,
-            name: previousJobText
+            type: "untransferred",
+            id: null,
+            name: "未転職"
         });
+    }
+    else
+    {
+        const job =
+            getSelectedJob(
+                "previousJobSelect"
+            );
+
+        if(job)
+        {
+            items.push({
+                type: "previousJob",
+                id: job.id,
+                name: previousJobText
+            });
+        }
     }
 }
 
@@ -2664,6 +2675,7 @@ if(personality1Text)
     {
         items.push({
             type: "item",
+            group: "personality1",
             id: item.id,
             name: item.装備名
         });
@@ -2698,6 +2710,7 @@ if(personality2Text)
     {
         items.push({
             type: "item",
+            group: "personality2",
             id: item.id,
             name: item.装備名
         });
@@ -2759,6 +2772,7 @@ if(item)
 {
     items.push({
         type: "item",
+        group: "npcEquipment",
         id: item.id,
         name: item.装備名
     });
@@ -2795,6 +2809,7 @@ if(materialText)
     {
         items.push({
             type: "item",
+            group: "material",
             id: item.id,
             name: item.装備名
         });
@@ -2818,6 +2833,7 @@ if(mod)
 {
     items.push({
         type: "golem",
+        group: "golem",
         id: mod.id,
         name: mod.名称
     });
@@ -2828,39 +2844,147 @@ if(mod)
     state.fixedEquipment =
         items;
 
+// =======================================
+// 固有装備一覧の表示
+// =======================================
+
+const displayedGroups = new Set();
+
 items.forEach(
     item =>
     {
-        const div =
+        // -----------------------
+        // NPC固有装備の見出し
+        // -----------------------
+
+        if(
+            item.group === "npcEquipment" &&
+            !displayedGroups.has("npcEquipment")
+        )
+        {
+            const heading =
+                document.createElement("h4");
+
+            heading.textContent =
+                "NPC固有装備";
+
+            heading.className =
+                "fixed-equipment-heading";
+
+            area.appendChild(heading);
+
+            displayedGroups.add(
+                "npcEquipment"
+            );
+        }
+
+        // -----------------------
+        // ゴーレム改造の見出し
+        // -----------------------
+
+        if(
+            item.group === "golem" &&
+            !displayedGroups.has("golem")
+        )
+        {
+            const heading =
+                document.createElement("h4");
+
+            heading.textContent =
+                "ゴーレム改造";
+
+            heading.className =
+                "fixed-equipment-heading";
+
+            area.appendChild(heading);
+
+            displayedGroups.add(
+                "golem"
+            );
+        }
+
+        // -----------------------
+        // 1行分の領域
+        // -----------------------
+
+        const row =
             document.createElement("div");
 
-        // 装備名を表示
-        div.textContent =
-            item.name;
+        row.className =
+            "fixed-equipment-row";
 
-        // カーソルを乗せた時
-        div.addEventListener(
-            "mouseenter",
-            event =>
-            {
-                showTooltip(
-                    item,
-                    event.clientX,
-                    event.clientY
-                );
-            }
-        );
+        // -----------------------
+        // 装備名
+        // -----------------------
 
-        // カーソルが離れた時
-        div.addEventListener(
-            "mouseleave",
-            hideTooltip
-        );
+        const label =
+            document.createElement("span");
 
-        // 画面に追加
-        area.appendChild(
-            div
-        );
+        label.className =
+            "fixed-equipment-name";
+
+        label.textContent =
+            getFixedEquipmentDisplayName(item);
+
+        // -----------------------
+        // インデント
+        // -----------------------
+
+        if(
+            item.type === "previousJob" ||
+            item.type === "untransferred"
+        )
+        {
+            row.classList.add(
+                "fixed-equipment-indent"
+            );
+        }
+
+        if(
+            item.group === "npcEquipment" ||
+            item.group === "golem"
+        )
+        {
+            row.classList.add(
+                "fixed-equipment-indent"
+            );
+        }
+
+        // -----------------------
+        // ツールチップ
+        // -----------------------
+
+        if(item.type !== "untransferred")
+        {
+            label.classList.add(
+                "fixed-equipment-hover"
+            );
+
+            label.addEventListener(
+                "mouseenter",
+                event =>
+                {
+                    showTooltip(
+                        item,
+                        event.clientX,
+                        event.clientY
+                    );
+                }
+            );
+
+            label.addEventListener(
+                "mouseleave",
+                hideTooltip
+            );
+        }
+
+        // -----------------------
+        // 画面へ追加
+        // -----------------------
+
+        row.appendChild(label);
+
+        area.appendChild(row);
     }
 );
 }
@@ -3860,4 +3984,36 @@ function scheduleHideSkillTooltip()
         },
         180
     );
+}
+function getFixedEquipmentDisplayName(item)
+{
+    switch(item.type)
+    {
+        case "race":
+            return "種族：" + item.name;
+
+        case "previousJob":
+            return "前職：" + item.name;
+
+        case "currentJob":
+            return "現職：" + item.name;
+
+        case "untransferred":
+            return "（未転職）";
+    }
+
+    switch(item.group)
+    {
+        case "personality1":
+            return "個性1：" + item.name;
+
+        case "personality2":
+            return "個性2：" + item.name;
+
+        case "material":
+            return "☆" + item.name;
+
+        default:
+            return item.name;
+    }
 }
