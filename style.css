@@ -265,3 +265,26 @@ input:disabled {
 .tooltip-skill-wrapper:focus-within .tooltip-sub {
     display: block;
 }
+/* ツールチップ内の見出し */
+
+.tooltip h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+/* スキル分類の見出し */
+
+.tooltip h4 {
+    margin-top: 12px;
+    margin-bottom: 5px;
+
+    padding-bottom: 3px;
+
+    border-bottom: 1px solid #ccc;
+}
+
+/* スキルごとの縦方向の間隔 */
+
+.tooltip-skill-wrapper {
+    margin-bottom: 4px;
+}
