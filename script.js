@@ -2519,12 +2519,22 @@ function updateFixedEquipment()
             raceSelect.selectedIndex
         ]?.text;
 
-    if(raceText)
-    {
-        items.push(
-            raceText
+if(raceText)
+{
+    const race =
+        raceData.find(
+            r => r.種族名 === raceText
         );
+
+    if(race)
+    {
+        items.push({
+            type: "race",
+            id: race.id,
+            name: race.種族名
+        });
     }
+}
 
     //
     // 現職
@@ -2540,12 +2550,22 @@ function updateFixedEquipment()
             currentJobSelect.selectedIndex
         ]?.text;
 
-    if(currentJobText)
-    {
-        items.push(
-            currentJobText
+if(currentJobText)
+{
+    const job =
+        getSelectedJob(
+            "currentJobSelect"
         );
+
+    if(job)
+    {
+        items.push({
+            type: "currentJob",
+            id: job.id,
+            name: currentJobText
+        });
     }
+}
 
     //
     // 前職
@@ -2561,12 +2581,23 @@ function updateFixedEquipment()
             previousJobSelect.selectedIndex
         ]?.text;
 
-    if(previousJobText)
-    {
-        items.push(
-            previousJobText
+if(previousJobText)
+{
+    const job =
+        getSelectedJob(
+            "previousJobSelect"
         );
+
+    if(job)
+    {
+        items.push({
+            type: "previousJob",
+            id: job.id,
+            name: previousJobText
+        });
     }
+}
+
 
     //
     // 個性1
@@ -2582,12 +2613,25 @@ function updateFixedEquipment()
             personality1Select.selectedIndex
         ]?.text;
 
-    if(personality1Text)
-    {
-        items.push(
-            personality1Text
+if(personality1Text)
+{
+    const item =
+        itemData.find(
+            x =>
+                x.id === Number(
+                    personality1Select.value
+                )
         );
+
+    if(item)
+    {
+        items.push({
+            type: "item",
+            id: item.id,
+            name: item.装備名
+        });
     }
+}
 
     //
     // 個性2
@@ -2603,12 +2647,25 @@ function updateFixedEquipment()
             personality2Select.selectedIndex
         ]?.text;
 
-    if(personality2Text)
-    {
-        items.push(
-            personality2Text
+if(personality2Text)
+{
+    const item =
+        itemData.find(
+            x =>
+                x.id === Number(
+                    personality2Select.value
+                )
         );
+
+    if(item)
+    {
+        items.push({
+            type: "item",
+            id: item.id,
+            name: item.装備名
+        });
     }
+}
         //
     // NPC固有装備
     //
@@ -2661,12 +2718,14 @@ function updateFixedEquipment()
                                 x.id === id
                         );
 
-                    if(item)
-                    {
-                        items.push(
-                            item.装備名
-                        );
-                    }
+if(item)
+{
+    items.push({
+        type: "item",
+        id: item.id,
+        name: item.装備名
+    });
+}
                 }
             );
         }
@@ -2685,15 +2744,27 @@ function updateFixedEquipment()
             materialSelect.selectedIndex
         ]?.text;
 
-    if(
-        materialText
-    )
-    {
-        items.push(
-            materialText
+if(materialText)
+{
+    const item =
+        itemData.find(
+            x =>
+                x.id === Number(
+                    materialSelect.value
+                )
         );
+
+    if(item)
+    {
+        items.push({
+            type: "item",
+            id: item.id,
+            name: item.装備名
+        });
     }
-        //
+}
+    
+    //
     // ゴーレム改造
     //
 
@@ -2706,48 +2777,55 @@ function updateFixedEquipment()
                         x.id === id
                 );
 
-            if(mod)
-            {
-                items.push(
-                    mod.名称
-                );
-            }
+if(mod)
+{
+    items.push({
+        type: "golem",
+        id: mod.id,
+        name: mod.名称
+    });
+}
         }
     );
 
     state.fixedEquipment =
         items;
 
-    items.forEach(
-        item =>
-        {
-            const div =
-                document.createElement(
-                    "div"
-                );
-    div.addEventListener(
-    "mouseenter",
-    event =>
+items.forEach(
+    item =>
     {
-        showTooltip(
-            item,
-            event.clientX,
-            event.clientY
+        const div =
+            document.createElement("div");
+
+        // 装備名を表示
+        div.textContent =
+            item.name;
+
+        // カーソルを乗せた時
+        div.addEventListener(
+            "mouseenter",
+            event =>
+            {
+                showTooltip(
+                    item,
+                    event.clientX,
+                    event.clientY
+                );
+            }
+        );
+
+        // カーソルが離れた時
+        div.addEventListener(
+            "mouseleave",
+            hideTooltip
+        );
+
+        // 画面に追加
+        area.appendChild(
+            div
         );
     }
 );
-div.addEventListener(
-    "mouseleave",
-    hideTooltip
-);
-div.textContent =
-    item;
-
-            area.appendChild(
-                div
-            );
-        }
-    );
 }
 function currentJobChanged()
 {
@@ -2808,7 +2886,7 @@ function openEquipmentPopup(
     .style.display =
         "block";
 }
-function showTooltip(text, x, y)
+function showTooltip(item, x, y)
 {
     const tooltip =
         document.getElementById(
@@ -2817,141 +2895,127 @@ function showTooltip(text, x, y)
 
     tooltip.innerHTML = "";
 
-    // 現在選択されている種族
-    const raceSelect =
-        document.getElementById(
-            "raceSelect"
-        );
+    // -----------------------
+    // 種族
+    // -----------------------
 
-    const selectedRaceName =
-        raceSelect.options[
-            raceSelect.selectedIndex
-        ]?.text ?? "";
-
-    // 表示対象が種族か判定
-    const race =
-        raceData.find(
-            r =>
-                r.種族名 === text
-        );
-
-// 前職の取得
-
-const previousJob =
-    getSelectedJob(
-        "previousJobSelect"
-    );
-
-// 現職の取得
-
-const currentJob =
-    getSelectedJob(
-        "currentJobSelect"
-    );
-
-// 前職・現職の表示名
-
-const previousJobName =
-    document.getElementById(
-        "previousJobSelect"
-    ).selectedOptions[0]?.text;
-
-const currentJobName =
-    document.getElementById(
-        "currentJobSelect"
-    ).selectedOptions[0]?.text;
-
-
-// 種族
-
-if(
-    race &&
-    text === selectedRaceName
-)
-{
-    buildRaceTooltip(
-        race,
-        tooltip
-    );
-}
-
-// 前職
-
-else if(
-    previousJob &&
-    text === previousJobName
-)
-{
-    buildJobTooltip(
-        previousJob,
-        "previous",
-        tooltip
-    );
-}
-
-// 現職
-
-else if(
-    currentJob &&
-    text === currentJobName
-)
-{
-    buildJobTooltip(
-        currentJob,
-        "current",
-        tooltip
-    );
-}
-
-// 装備・ゴーレム改造
-
-else
-{
-    // 装備JSONから検索
-    const item =
-        itemData.find(
-            x =>
-                x.装備名 === text
-        );
-
-    // ゴーレム改造JSONから検索
-    const golemMod =
-        golemModData.find(
-            x =>
-                x.名称 === text
-        );
-
-    if(item)
+    if(item.type === "race")
     {
-        buildItemTooltip(
-            item,
-            tooltip
-        );
-    }
-    else if(golemMod)
-    {
-        buildItemTooltip(
-            golemMod,
-            tooltip
-        );
-    }
-    else
-    {
-        // 対応データがない場合
-        const title =
-            document.createElement(
-                "h3"
+        const race =
+            raceData.find(
+                r => r.id === item.id
             );
 
-        title.textContent =
-            text;
-
-        tooltip.appendChild(
-            title
-        );
+        if(race)
+        {
+            buildRaceTooltip(
+                race,
+                tooltip
+            );
+        }
     }
-}
+
+    // -----------------------
+    // 前職
+    // -----------------------
+
+    else if(item.type === "previousJob")
+    {
+        const job =
+            jobData.find(
+                j => j.id === item.id
+            );
+
+        if(job)
+        {
+            buildJobTooltip(
+                job,
+                "previous",
+                tooltip
+            );
+        }
+    }
+
+    // -----------------------
+    // 現職
+    // -----------------------
+
+    else if(item.type === "currentJob")
+    {
+        const job =
+            jobData.find(
+                j => j.id === item.id
+            );
+
+        if(job)
+        {
+            buildJobTooltip(
+                job,
+                "current",
+                tooltip
+            );
+        }
+    }
+
+    // -----------------------
+    // 装備
+    // -----------------------
+
+    else if(item.type === "item")
+    {
+        const equipment =
+            itemData.find(
+                x => x.id === item.id
+            );
+
+        if(equipment)
+        {
+            buildItemTooltip(
+                equipment,
+                tooltip
+            );
+        }
+    }
+
+    // -----------------------
+    // ゴーレム改造
+    // -----------------------
+
+    else if(item.type === "golem")
+    {
+        const modification =
+            golemModData.find(
+                x => x.id === item.id
+            );
+
+        if(modification)
+        {
+            buildItemTooltip(
+                modification,
+                tooltip
+            );
+        }
+    }
+
+    // -----------------------
+    // 表示対象が見つからない場合
+    // -----------------------
+
+    if(tooltip.childElementCount === 0)
+    {
+        const title =
+            document.createElement("h3");
+
+        title.textContent =
+            item.name;
+
+        tooltip.appendChild(title);
+    }
+
+    // -----------------------
     // 表示位置
+    // -----------------------
+
     tooltip.style.left =
         `${x + 10}px`;
 
