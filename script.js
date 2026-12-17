@@ -34,8 +34,9 @@ const BASE_STATS = [
 ];
 let golemModData = [];
 let skillData = [];
-let tooltipVisible =
-    false;
+let tooltipVisible = false;
+let tooltipHideTimer = null;
+let skillTooltipHideTimer = null;
 
 const state = {
     npc: "",
@@ -572,6 +573,42 @@ document
         "mouseleave",
         hideTooltip
     );
+const skillTooltip =
+    document.getElementById(
+        "skillTooltip"
+    );
+
+// 二段目へ入ったとき
+skillTooltip.addEventListener(
+    "mouseenter",
+    () =>
+    {
+        clearTimeout(tooltipHideTimer);
+        clearTimeout(skillTooltipHideTimer);
+    }
+);
+
+// 二段目から離れたとき
+skillTooltip.addEventListener(
+    "mouseleave",
+    () =>
+    {
+        scheduleHideSkillTooltip();
+        hideTooltip();
+    }
+);
+
+// 親ツールチップをスクロールした場合
+document.getElementById(
+    "tooltip"
+).addEventListener(
+    "scroll",
+    () =>
+    {
+        skillTooltip.style.display =
+            "none";
+    }
+);
 }
 
 
@@ -3016,42 +3053,81 @@ function showTooltip(item, x, y)
     // 表示位置
     // -----------------------
 
-    tooltip.style.left =
-        `${x + 10}px`;
+// 非表示タイマーを解除
+clearTimeout(tooltipHideTimer);
+clearTimeout(skillTooltipHideTimer);
 
-    tooltip.style.top =
-        `${y + 10}px`;
+// 古いスキル詳細を閉じる
+document.getElementById(
+    "skillTooltip"
+).style.display = "none";
 
-    tooltip.style.display =
-        "block";
+// 先に表示してサイズを取得
+tooltip.style.left = "0px";
+tooltip.style.top = "0px";
+tooltip.style.display = "block";
 
-    tooltipVisible = true;
+const rect =
+    tooltip.getBoundingClientRect();
+
+const margin = 8;
+
+// 画面右端を超えないようにする
+const left = Math.max(
+    margin,
+    Math.min(
+        x + 10,
+        window.innerWidth - rect.width - margin
+    )
+);
+
+// 画面下端を超えないようにする
+const top = Math.max(
+    margin,
+    Math.min(
+        y + 10,
+        window.innerHeight - rect.height - margin
+    )
+);
+
+tooltip.style.left = `${left}px`;
+tooltip.style.top = `${top}px`;
+
+tooltipVisible = true;
 }
 function hideTooltip()
 {
-    setTimeout(
+    clearTimeout(tooltipHideTimer);
+
+    tooltipHideTimer = setTimeout(
         () =>
         {
             const tooltip =
-                document
-                .getElementById(
+                document.getElementById(
                     "tooltip"
                 );
 
+            const skillTooltip =
+                document.getElementById(
+                    "skillTooltip"
+                );
+
+            // どちらかにカーソルがあれば維持
             if(
-                !tooltip.matches(
-                    ":hover"
-                )
+                tooltip.matches(":hover") ||
+                skillTooltip.matches(":hover")
             )
             {
-                tooltip.style.display =
-                    "none";
-
-                tooltipVisible =
-                    false;
+                return;
             }
+
+            tooltip.style.display = "none";
+
+            skillTooltip.style.display = "none";
+
+            tooltipVisible = false;
         },
-        100
+        180
     );
 }
 function createTooltipSkill(
@@ -3059,7 +3135,7 @@ function createTooltipSkill(
     description
 )
 {
-    // スキル全体を包む要素
+    // スキル全体の領域
     const wrapper =
         document.createElement("div");
 
@@ -3078,20 +3154,37 @@ function createTooltipSkill(
 
     skill.tabIndex = 0;
 
-    // スキル詳細
-    const subTooltip =
-        document.createElement("div");
+    // カーソルが乗ったとき
+    wrapper.addEventListener(
+        "mouseenter",
+        () =>
+        {
+            showSkillTooltip(
+                description,
+                wrapper
+            );
+        }
+    );
 
-    subTooltip.className =
-        "tooltip-sub";
+    // キーボード操作にも対応
+    skill.addEventListener(
+        "focus",
+        () =>
+        {
+            showSkillTooltip(
+                description,
+                wrapper
+            );
+        }
+    );
 
-    subTooltip.textContent =
-        description;
+    // カーソルが離れたとき
+    wrapper.addEventListener(
+        "mouseleave",
+        scheduleHideSkillTooltip
+    );
 
-    // 組み立て
     wrapper.appendChild(skill);
-
-    wrapper.appendChild(subTooltip);
 
     return wrapper;
 }
@@ -3650,4 +3743,121 @@ function buildItemTooltip(
             }
         );
     }
+}
+function showSkillTooltip(
+    description,
+    anchor
+)
+{
+    // 非表示タイマーを解除
+    clearTimeout(tooltipHideTimer);
+    clearTimeout(skillTooltipHideTimer);
+
+    const tooltip =
+        document.getElementById(
+            "skillTooltip"
+        );
+
+    // スキル詳細を設定
+    tooltip.textContent =
+        description ?? "詳細情報なし";
+
+    // 先に表示してサイズを取得
+    tooltip.style.left = "0px";
+    tooltip.style.top = "0px";
+    tooltip.style.display = "block";
+
+    const anchorRect =
+        anchor.getBoundingClientRect();
+
+    const tooltipRect =
+        tooltip.getBoundingClientRect();
+
+    const margin = 8;
+
+    // 基本は右側に表示
+    let left =
+        anchorRect.right;
+
+    // 右端に収まらない場合は左側
+    if(
+        left + tooltipRect.width >
+        window.innerWidth - margin
+    )
+    {
+        left =
+            anchorRect.left -
+            tooltipRect.width;
+    }
+
+    // 左端にも収まらない場合
+    left = Math.max(
+        margin,
+        Math.min(
+            left,
+            window.innerWidth -
+            tooltipRect.width -
+            margin
+        )
+    );
+
+    // 縦位置
+    let top =
+        anchorRect.top;
+
+    top = Math.max(
+        margin,
+        Math.min(
+            top,
+            window.innerHeight -
+            tooltipRect.height -
+            margin
+        )
+    );
+
+    tooltip.style.left =
+        `${left}px`;
+
+    tooltip.style.top =
+        `${top}px`;
+}
+function scheduleHideSkillTooltip()
+{
+    clearTimeout(skillTooltipHideTimer);
+
+    skillTooltipHideTimer = setTimeout(
+        () =>
+        {
+            const skillTooltip =
+                document.getElementById(
+                    "skillTooltip"
+                );
+
+            const focusedSkill =
+                document.activeElement;
+
+            const parentTooltip =
+                document.getElementById(
+                    "tooltip"
+                );
+
+            const focusedOnSkill =
+                focusedSkill?.classList?.contains(
+                    "tooltip-skill"
+                ) &&
+                parentTooltip.contains(focusedSkill);
+
+            if(
+                skillTooltip.matches(":hover") ||
+                focusedOnSkill
+            )
+            {
+                return;
+            }
+
+            skillTooltip.style.display =
+                "none";
+        },
+        180
+    );
 }
