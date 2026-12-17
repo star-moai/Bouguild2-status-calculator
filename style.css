@@ -397,3 +397,72 @@ input:disabled {
     font-size: 16px;
     font-weight: bold;
 }
+/* =========================
+   選択肢プレビュー
+========================= */
+
+.select-preview-wrapper {
+    position: relative;
+    display: inline-block;
+    margin-left: 6px;
+}
+
+.select-preview-button {
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.select-preview-menu {
+    position: absolute;
+
+    top: 100%;
+    left: 0;
+
+    min-width: 180px;
+    max-height: 300px;
+
+    overflow-y: auto;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 5px;
+
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+
+    z-index: 9000;
+}
+
+.select-preview-menu[hidden] {
+    display: none;
+}
+
+.select-preview-option {
+    display: block;
+
+    width: 100%;
+
+    padding: 6px 10px;
+
+    text-align: left;
+
+    background: white;
+    border: none;
+
+    cursor: pointer;
+}
+
+.select-preview-option:hover {
+    background: #e8f0fe;
+}
+
+.select-preview-option:disabled {
+    color: #999;
+    cursor: default;
+}
+
+.select-preview-option:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+}
