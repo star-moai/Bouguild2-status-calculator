@@ -4127,11 +4127,27 @@ function updatePreviewButton()
     const selectedOption =
         select.selectedOptions[0];
 
-    button.textContent =
+    const selectedText =
         selectedOption
             ? selectedOption.textContent.trim()
-            : "選択してください";
+            : "";
 
+    // 空白ならプレースホルダーを表示
+    const isEmpty =
+        selectedText === "";
+
+    button.textContent =
+        isEmpty
+            ? "選択してください"
+            : selectedText;
+
+    // 空白時の見た目を変更
+    button.classList.toggle(
+        "select-preview-placeholder",
+        isEmpty
+    );
+
+    // 無効状態を同期
     button.disabled = select.disabled;
 }
     button.setAttribute(
