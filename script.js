@@ -7,6 +7,7 @@ let raceData = [];
 let jobData = [];
 let itemData = [];
 let golemModData = [];
+let skillData = [];
 let tooltipVisible =
     false;
 
@@ -53,6 +54,8 @@ window.onload = async () =>
     await loadItemData();
 
     await loadGolemModData();
+
+    await loadSkillData();
 
     createNpcSelect();
 
@@ -156,6 +159,28 @@ async function loadGolemModData()
     console.log(
         "ゴーレム改造読込",
         golemModData.length
+    );
+}
+async function loadSkillData()
+{
+    const response =
+        await fetch(
+            "./data/スキル.json"
+        );
+
+    if(!response.ok)
+    {
+        throw new Error(
+            `スキル.json読み込み失敗: ${response.status}`
+        );
+    }
+
+    skillData =
+        await response.json();
+
+    console.log(
+        "スキル読込完了",
+        skillData.length
     );
 }
 // =======================================
@@ -2760,29 +2785,56 @@ function openEquipmentPopup(
 function showTooltip(text, x, y)
 {
     const tooltip =
-        document.getElementById("tooltip");
+        document.getElementById(
+            "tooltip"
+        );
 
     tooltip.innerHTML = "";
 
-    // 装備名などの見出し
-    const title =
-        document.createElement("div");
-
-    title.textContent = text;
-
-    title.style.fontWeight = "bold";
-    title.style.marginBottom = "8px";
-
-    tooltip.appendChild(title);
-
-    // 仮のスキルを追加
-    const skill =
-        createTooltipSkill(
-            "学習能力",
-            "スキル詳細の表示テストです。"
+    // 現在選択されている種族
+    const raceSelect =
+        document.getElementById(
+            "raceSelect"
         );
 
-    tooltip.appendChild(skill);
+    const selectedRaceName =
+        raceSelect.options[
+            raceSelect.selectedIndex
+        ]?.text ?? "";
+
+    // 表示対象が種族か判定
+    const race =
+        raceData.find(
+            r =>
+                r.種族名 === text
+        );
+
+    if(
+        race &&
+        text === selectedRaceName
+    )
+    {
+        // 種族専用ツールチップ
+        buildRaceTooltip(
+            race,
+            tooltip
+        );
+    }
+    else
+    {
+        // まだ対応していない固有装備
+        const title =
+            document.createElement(
+                "h3"
+            );
+
+        title.textContent =
+            text;
+
+        tooltip.appendChild(
+            title
+        );
+    }
 
     // 表示位置
     tooltip.style.left =
@@ -2863,4 +2915,117 @@ function createTooltipSkill(
     wrapper.appendChild(subTooltip);
 
     return wrapper;
+}
+function getSkillById(skillId)
+{
+    return skillData.find(
+        skill =>
+            Number(skill.id) ===
+            Number(skillId)
+    );
+}
+function getRaceSkills(race)
+{
+    if(!race)
+    {
+        return [];
+    }
+
+    const skillIds =
+        race.スキル ?? [];
+
+    // スキルが未登録の場合
+    if(
+        skillIds === null ||
+        skillIds === ""
+    )
+    {
+        return [];
+    }
+
+    // IDが1個の場合も配列にする
+    const ids =
+        Array.isArray(skillIds)
+            ? skillIds
+            : [skillIds];
+
+    return ids.map(
+        id => getSkillById(id)
+    ).filter(
+        skill => skill !== undefined
+    );
+}
+function buildRaceTooltip(
+    race,
+    tooltip
+)
+{
+    // 種族名
+    const title =
+        document.createElement(
+            "h3"
+        );
+
+    title.textContent =
+        race.種族名;
+
+    tooltip.appendChild(
+        title
+    );
+
+    // スキル一覧
+    const skills =
+        getRaceSkills(race);
+
+    if(skills.length === 0)
+    {
+        const message =
+            document.createElement(
+                "p"
+            );
+
+        message.textContent =
+            "スキルなし";
+
+        tooltip.appendChild(
+            message
+        );
+
+        return;
+    }
+
+    const heading =
+        document.createElement(
+            "div"
+        );
+
+    heading.textContent =
+        "スキル";
+
+    heading.style.fontWeight =
+        "bold";
+
+    heading.style.marginBottom =
+        "6px";
+
+    tooltip.appendChild(
+        heading
+    );
+
+    // 各スキルを表示
+    skills.forEach(
+        skill =>
+        {
+            const skillElement =
+                createTooltipSkill(
+                    skill.スキル名,
+                    skill.詳細 ??
+                    "詳細情報なし"
+                );
+
+            tooltip.appendChild(
+                skillElement
+            );
+        }
+    );
 }
