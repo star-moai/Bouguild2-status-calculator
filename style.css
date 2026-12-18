@@ -226,7 +226,6 @@ input:disabled {
 .tooltip-skill {
     color: #2563eb;
     cursor: pointer;
-    text-decoration: underline;
 }
 
 /* スキル名にカーソルを乗せた時 */
@@ -282,7 +281,6 @@ input:disabled {
 
     cursor: pointer;
 
-    text-decoration: underline;
 }
 
 .tooltip-skill:hover {
