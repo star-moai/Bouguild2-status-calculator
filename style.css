@@ -1007,3 +1007,35 @@ select[hidden] {
     outline: 2px solid #4477cc;
     outline-offset: 1px;
 }
+/* =========================
+   超レア称号選択
+========================= */
+
+.normal-equipment-super-rare {
+    width: 160px;
+    min-width: 120px;
+
+    height: 34px;
+
+    padding: 4px 6px;
+
+    box-sizing: border-box;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 13px;
+
+    cursor: pointer;
+}
+
+.normal-equipment-super-rare:hover {
+    border-color: #4477cc;
+}
+
+.normal-equipment-super-rare:focus {
+    outline: 2px solid #4477cc;
+    outline-offset: 1px;
+}
