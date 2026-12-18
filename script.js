@@ -315,7 +315,7 @@ async function loadSkillData()
 async function loadSuperRareData()
 {
     const response =
-        await fetch("./超レア.json");
+        await fetch("./data/超レア.json");
 
     if(!response.ok)
     {
