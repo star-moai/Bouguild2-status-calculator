@@ -2350,6 +2350,43 @@ function updateGolemArea()
     resetButton.style.display =
     "inline-block";
     
+// =======================================
+// 現在装備枠数
+// =======================================
+
+const slotInfo =
+    document.createElement("div");
+
+slotInfo.className =
+    "equipment-slot-info";
+
+const slotLabel =
+    document.createElement("span");
+
+slotLabel.textContent =
+    "現在装備枠：";
+
+const slotValue =
+    document.createElement("span");
+
+slotValue.id =
+    "equipmentSlotDisplay";
+
+slotInfo.appendChild(
+    slotLabel
+);
+
+slotInfo.appendChild(
+    slotValue
+);
+
+area.appendChild(
+    slotInfo
+);
+
+// 現在の装備枠数を反映
+updateEquipmentSlotDisplay();
+    
 const tree =
     buildModificationTree();
 
@@ -5042,6 +5079,8 @@ function updateEquipmentSlots()
     state.equipmentSlots =
         slots;
 
+    updateEquipmentSlotDisplay();
+
     console.log(
         "装備枠数:",
         state.equipmentSlots
@@ -5424,4 +5463,36 @@ function getBaseEquipmentSlots(level, hasTalent)
     );
 
     return slots;
+}
+// =======================================
+// 現在装備枠数の表示
+// =======================================
+
+function updateEquipmentSlotDisplay()
+{
+    const display =
+        document.getElementById(
+            "equipmentSlotDisplay"
+        );
+
+    if(!display)
+    {
+        return;
+    }
+
+    const slots =
+        state.equipmentSlots;
+
+    display.textContent =
+        slots === null ||
+        slots === undefined
+            ? "－"
+            : slots;
+
+    // マイナスなら赤色
+    display.classList.toggle(
+        "equipment-slots-negative",
+        typeof slots === "number" &&
+        slots < 0
+    );
 }
