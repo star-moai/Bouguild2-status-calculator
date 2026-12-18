@@ -949,12 +949,17 @@ select[hidden] {
     display: none;
 }
 
+/* =========================
+   分類選択欄
+========================= */
+
 .equipment-category-select {
     display: block;
 
     width: 100%;
+    min-height: 42px;
 
-    padding: 7px 8px;
+    padding: 8px 10px;
     margin-bottom: 6px;
 
     box-sizing: border-box;
@@ -963,9 +968,11 @@ select[hidden] {
     border: 1px solid #aaa;
     border-radius: 4px;
 
-    font-size: 14px;
-}
+    font-size: 13px;
+    line-height: normal;
 
+    cursor: pointer;
+}
 .equipment-category-select:disabled {
     background: #eee;
     color: #888;
