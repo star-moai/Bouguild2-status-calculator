@@ -783,3 +783,13 @@ select[hidden] {
 
     cursor: pointer;
 }
+.normal-equipment-invalid {
+    background-color: #ffe0e0;
+    border-color: #e08080;
+}
+
+.normal-equipment-warning {
+    color: #b00000;
+    font-size: 12px;
+    font-weight: bold;
+}
