@@ -6,6 +6,7 @@ let npcData = [];
 let raceData = [];
 let jobData = [];
 let itemData = [];
+let superRareData = [];
 // =======================================
 // 装備の能力値項目
 // =======================================
@@ -127,6 +128,8 @@ window.onload = async () =>
     await loadGolemModData();
 
     await loadSkillData();
+
+    await loadSuperRareData();
 
     createNpcSelect();
 
@@ -303,6 +306,38 @@ async function loadSkillData()
     console.log(
         "スキル読込完了",
         skillData.length
+    );
+}
+// =======================================
+// 超レア称号JSONの読み込み
+// =======================================
+
+async function loadSuperRareData()
+{
+    const response =
+        await fetch("./超レア.json");
+
+    if(!response.ok)
+    {
+        throw new Error(
+            `超レア.jsonの読み込みに失敗しました: ${response.status}`
+        );
+    }
+
+    const data =
+        await response.json();
+
+    if(!Array.isArray(data))
+    {
+        throw new Error(
+            "超レア.jsonが配列形式ではありません"
+        );
+    }
+
+    superRareData = data;
+
+    console.log(
+        `超レア称号を${superRareData.length}件読み込みました`
     );
 }
 // =======================================
@@ -5822,7 +5857,92 @@ row.insertBefore(
     titleSelect,
     content
 );
+// =======================================
+// 超レア称号選択
+// =======================================
 
+const superRareSelect =
+    document.createElement("select");
+
+superRareSelect.className =
+    "normal-equipment-super-rare";
+
+superRareSelect.setAttribute(
+    "aria-label",
+    `装備${index + 1}の超レア称号`
+);
+
+// -----------------------
+// 未設定
+// -----------------------
+
+superRareSelect.add(
+    new Option("なし", "")
+);
+
+// -----------------------
+// 超レア称号80種類
+// -----------------------
+
+superRareData.forEach(
+    title =>
+    {
+        superRareSelect.add(
+            new Option(
+                title.超レア,
+                String(title.id)
+            )
+        );
+    }
+);
+
+// -----------------------
+// 現在の設定を表示
+// -----------------------
+
+superRareSelect.value =
+    equipment.superRareId == null
+        ? ""
+        : String(equipment.superRareId);
+
+// -----------------------
+// 選択変更時
+// -----------------------
+
+superRareSelect.addEventListener(
+    "change",
+    event =>
+    {
+        const value =
+            event.target.value;
+
+        state.equipment[index].superRareId =
+            value === ""
+                ? null
+                : Number(value);
+    }
+);
+
+// -----------------------
+// 装備枠のクリック処理と分離
+// -----------------------
+
+superRareSelect.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
+    }
+);
+
+// -----------------------
+// 通常称号の左側へ配置
+// -----------------------
+
+row.insertBefore(
+    superRareSelect,
+    titleSelect
+);
 // 装備条件NGの警告
 if(isInvalid)
 {
