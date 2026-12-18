@@ -32,6 +32,21 @@ const BASE_STATS = [
     "敏捷",
     "運"
 ];
+// =======================================
+// 通常称号一覧
+// =======================================
+
+const NORMAL_EQUIPMENT_TITLES = [
+    "最低な",
+    "臭い",
+    "(無称号)",
+    "名工の",
+    "魔性の",
+    "宿った",
+    "伝説の",
+    "恐ろしい",
+    "壊れた"
+];
 let golemModData = [];
 let skillData = [];
 let tooltipVisible = false;
@@ -5735,7 +5750,72 @@ content.addEventListener(
 );
 
 row.appendChild(content);
-// 装備条件NGの警告
+// =======================================
+// 通常称号選択
+// =======================================
+
+const titleSelect =
+    document.createElement("select");
+
+titleSelect.className =
+    "normal-equipment-title";
+
+titleSelect.setAttribute(
+    "aria-label",
+    `装備${index + 1}の通常称号`
+);
+
+// -----------------------
+// 選択肢を生成
+// -----------------------
+
+NORMAL_EQUIPMENT_TITLES.forEach(
+    title =>
+    {
+        const option =
+            document.createElement("option");
+
+        option.value = title;
+        option.textContent = title;
+
+        titleSelect.appendChild(option);
+    }
+);
+
+// -----------------------
+// 現在の称号を反映
+// -----------------------
+
+titleSelect.value =
+    equipment.title ?? "(無称号)";
+
+// -----------------------
+// 称号変更時
+// -----------------------
+
+titleSelect.addEventListener(
+    "change",
+    event =>
+    {
+        state.equipment[index].title =
+            event.target.value;
+    }
+);
+
+// -----------------------
+// 装備枠のクリック処理と分離
+// -----------------------
+
+titleSelect.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
+    }
+);
+
+// 装備枠へ追加
+row.appendChild(titleSelect);// 装備条件NGの警告
 if(isInvalid)
 {
     const warning =
