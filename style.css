@@ -907,3 +907,66 @@ select[hidden] {
 
     margin-top: 10px;
 }
+/* =========================
+   装備検索モード切り替え
+========================= */
+
+.equipment-search-modes {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.equipment-search-modes button {
+    flex: 1;
+
+    padding: 7px 4px;
+
+    background: #eee;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    cursor: pointer;
+}
+
+.equipment-search-modes button.active {
+    background: #dceaff;
+    border-color: #4477cc;
+
+    font-weight: bold;
+}
+
+/* =========================
+   分類選択
+========================= */
+
+.equipment-category-area {
+    margin-bottom: 8px;
+}
+
+.equipment-category-area[hidden],
+.equipment-search-input[hidden] {
+    display: none;
+}
+
+.equipment-category-select {
+    display: block;
+
+    width: 100%;
+
+    padding: 7px 8px;
+    margin-bottom: 6px;
+
+    box-sizing: border-box;
+
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 14px;
+}
+
+.equipment-category-select:disabled {
+    background: #eee;
+    color: #888;
+}
