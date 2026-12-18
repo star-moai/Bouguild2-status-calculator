@@ -5726,3 +5726,221 @@ function updateNormalEquipmentArea()
         }
     );
 }
+// =======================================
+// 装備条件の分類
+// =======================================
+
+function classifyEquipmentConditions(item)
+{
+    const conditions =
+        Array.isArray(item.装備条件)
+            ? item.装備条件
+            : [];
+
+    const result = {
+        races: [],
+        jobs: [],
+        genders: [],
+        forbidden: []
+    };
+
+    const genderNames = [
+        "男",
+        "女",
+        "性別不明"
+    ];
+
+    const forbiddenNames = [
+        "装備不可",
+        "絶対装備不可",
+        "アンデッドマン不可"
+    ];
+
+    conditions.forEach(
+        condition =>
+        {
+            if(forbiddenNames.includes(condition))
+            {
+                result.forbidden.push(condition);
+                return;
+            }
+
+            if(genderNames.includes(condition))
+            {
+                result.genders.push(condition);
+                return;
+            }
+
+            // 職業名との照合
+            const job =
+                jobData.find(
+                    j =>
+                        j.職業名 === condition
+                );
+
+            if(job)
+            {
+                result.jobs.push(job.id);
+                return;
+            }
+
+            // 種族名との照合
+            const race =
+                raceData.find(
+                    r =>
+                        r.種族名 === condition
+                );
+
+            if(race)
+            {
+                result.races.push(condition);
+                return;
+            }
+
+            console.warn(
+                "未分類の装備条件:",
+                item.id,
+                condition
+            );
+
+            result.forbidden.push(
+                "未分類:" + condition
+            );
+        }
+    );
+
+    return result;
+}
+// =======================================
+// 種族専用装備の特例
+// =======================================
+
+const SPECIAL_EQUIPMENT_RACES = [
+    "アンデッドマン",
+    "ヒューマノイド(男)",
+    "ヒューマノイド(女)"
+];
+// =======================================
+// 装備可能判定
+// =======================================
+
+function canEquipItem(item, character)
+{
+    if(!item || !character)
+    {
+        return false;
+    }
+
+    const conditions =
+        classifyEquipmentConditions(item);
+
+    // -----------------------
+    // 常時装備不可
+    // -----------------------
+
+    if(
+        conditions.forbidden.includes("装備不可") ||
+        conditions.forbidden.includes("絶対装備不可")
+    )
+    {
+        return false;
+    }
+
+    // 未分類条件がある場合
+    if(
+        conditions.forbidden.some(
+            x => x.startsWith("未分類:")
+        )
+    )
+    {
+        return false;
+    }
+
+    // -----------------------
+    // 種族条件
+    // -----------------------
+
+    if(conditions.races.length > 0)
+    {
+        const isSpecialRace =
+            SPECIAL_EQUIPMENT_RACES.includes(
+                character.raceName
+            );
+
+        const specialForbidden =
+            conditions.forbidden.includes(
+                "アンデッドマン不可"
+            );
+
+        const raceMatched =
+            conditions.races.includes(
+                character.raceName
+            );
+
+        if(
+            !raceMatched &&
+            !(isSpecialRace && !specialForbidden)
+        )
+        {
+            return false;
+        }
+    }
+
+    // -----------------------
+    // 特例禁止
+    // -----------------------
+
+    if(
+        SPECIAL_EQUIPMENT_RACES.includes(
+            character.raceName
+        ) &&
+        conditions.forbidden.includes(
+            "アンデッドマン不可"
+        )
+    )
+    {
+        return false;
+    }
+
+    // -----------------------
+    // 性別条件
+    // -----------------------
+
+    if(conditions.genders.length > 0)
+    {
+        if(
+            !conditions.genders.includes(
+                character.gender
+            )
+        )
+        {
+            return false;
+        }
+    }
+
+    // -----------------------
+    // 職業条件
+    // -----------------------
+
+    if(conditions.jobs.length > 0)
+    {
+        const currentJobId =
+            Number(character.currentJobId);
+
+        const jobMatched =
+            conditions.jobs.some(
+                requiredId =>
+                    currentJobId ===
+                        Number(requiredId) ||
+                    currentJobId ===
+                        Number(requiredId) + 100
+            );
+
+        if(!jobMatched)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
