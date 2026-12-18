@@ -704,3 +704,82 @@ select[hidden] {
 .equipment-slots-negative {
     color: #d00000;
 }
+/* =========================
+   通常装備
+========================= */
+
+#equipmentSection {
+    margin-top: 24px;
+}
+
+.equipment-summary {
+    margin-bottom: 10px;
+
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.equipment-help {
+    margin-bottom: 12px;
+
+    font-size: 13px;
+    color: #666;
+}
+
+/* 装備1行 */
+
+.normal-equipment-row {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 8px 12px;
+    margin-bottom: 4px;
+
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+/* 有効な装備枠 */
+
+.normal-equipment-active {
+    background-color: #f0f8ff;
+}
+
+/* 無効な装備枠 */
+
+.normal-equipment-inactive {
+    background-color: #eee;
+    color: #888;
+}
+
+/* 入れ替え対象 */
+
+.normal-equipment-selected {
+    outline: 2px solid #4477cc;
+    outline-offset: -2px;
+}
+
+/* 装備番号 */
+
+.normal-equipment-number {
+    min-width: 65px;
+
+    font-weight: bold;
+}
+
+/* 装備内容 */
+
+.normal-equipment-content {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 入れ替えボタン */
+
+.normal-equipment-swap {
+    padding: 4px 10px;
+
+    cursor: pointer;
+}
