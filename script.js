@@ -6230,6 +6230,9 @@ function searchNormalEquipment(keyword)
 // 通常装備の検索・分類選択画面
 // =======================================
 
+// 装備検索画面のイベント解除用
+let equipmentSearchCleanup = null;
+
 function openEquipmentSearch(index, anchor)
 {
     // 既存の画面を閉じる
@@ -6453,7 +6456,7 @@ function openEquipmentSearch(index, anchor)
         )
         {
             results.textContent =
-                "大分類と小分類を選択してください";
+                "装備種と分類を選択してください";
 
             return;
         }
@@ -6709,9 +6712,18 @@ function openEquipmentSearch(index, anchor)
 
     document.body.appendChild(panel);
 
-    // ===================================
-    // 表示位置
-    // ===================================
+// ===================================
+// 表示位置・スクロール追従
+// ===================================
+
+function positionPanel()
+{
+    // 元のボタンが削除されていたら閉じる
+    if(!anchor.isConnected)
+    {
+        closeEquipmentSearch();
+        return;
+    }
 
     const rect =
         anchor.getBoundingClientRect();
@@ -6719,22 +6731,54 @@ function openEquipmentSearch(index, anchor)
     const panelWidth =
         panel.offsetWidth;
 
-    let left = Math.min(
-        rect.left,
+    const panelHeight =
+        panel.offsetHeight;
+
+    // -----------------------
+    // 横位置
+    // -----------------------
+
+    let left = rect.left;
+
+    left = Math.min(
+        left,
         window.innerWidth - panelWidth - 8
     );
 
     left = Math.max(8, left);
 
-    let top =
-        rect.bottom + 4;
+    // -----------------------
+    // 縦位置
+    // -----------------------
 
-    if(top + 340 > window.innerHeight)
+    // 基本はボタンの下
+    let top = rect.bottom + 4;
+
+    // 下に収まらなければ上に表示
+    if(
+        top + panelHeight >
+        window.innerHeight - 8
+    )
     {
-        top = Math.max(
-            8,
-            rect.top - 344
-        );
+        const above =
+            rect.top - panelHeight - 4;
+
+        if(above >= 8)
+        {
+            top = above;
+        }
+        else
+        {
+            // 上下とも収まらない場合
+            top = Math.max(
+                8,
+                Math.min(
+                    top,
+                    window.innerHeight -
+                    panelHeight - 8
+                )
+            );
+        }
     }
 
     panel.style.left =
@@ -6742,6 +6786,77 @@ function openEquipmentSearch(index, anchor)
 
     panel.style.top =
         `${top}px`;
+}
+
+// 初期位置を設定
+positionPanel();
+
+
+// ===================================
+// スクロール・画面サイズ変更
+// ===================================
+
+// ページ内のスクロールにも対応
+window.addEventListener(
+    "scroll",
+    positionPanel,
+    true
+);
+
+// ウィンドウサイズ変更
+window.addEventListener(
+    "resize",
+    positionPanel
+);
+
+
+// ===================================
+// 枠外クリックで閉じる
+// ===================================
+
+function handleOutsideClick(event)
+{
+    // ポップアップ内なら閉じない
+    if(panel.contains(event.target))
+    {
+        return;
+    }
+
+    closeEquipmentSearch();
+}
+
+document.addEventListener(
+    "pointerdown",
+    handleOutsideClick,
+    true
+);
+
+
+// ===================================
+// イベント解除処理
+// ===================================
+
+equipmentSearchCleanup = function()
+{
+    window.removeEventListener(
+        "scroll",
+        positionPanel,
+        true
+    );
+
+    window.removeEventListener(
+        "resize",
+        positionPanel
+    );
+
+    document.removeEventListener(
+        "pointerdown",
+        handleOutsideClick,
+        true
+    );
+
+    equipmentSearchCleanup = null;
+};
 
     // ===================================
     // Escapeキー
@@ -6765,14 +6880,22 @@ function openEquipmentSearch(index, anchor)
 
 
 // =======================================
-// 検索画面を閉じる
+// 装備検索画面を閉じる
 // =======================================
 
 function closeEquipmentSearch()
 {
+    // イベントを解除
+    if(equipmentSearchCleanup)
+    {
+        equipmentSearchCleanup();
+    }
+
+    // パネルを削除
     document.getElementById(
         "equipmentSearchPanel"
     )?.remove();
 
+    // ツールチップを閉じる
     hideTooltip();
 }
