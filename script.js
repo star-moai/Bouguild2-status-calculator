@@ -6195,7 +6195,8 @@ function searchNormalEquipment(keyword)
         "固有装備",
         "個性1",
         "個性2",
-        "魔造生物"
+        "魔造生物",
+        "合成アイテム"
     ];
 
     return itemData.filter(
