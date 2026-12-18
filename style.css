@@ -680,3 +680,27 @@ select[hidden] {
 .select-preview-unavailable::after {
     display: none;
 }
+/* =========================
+   現在装備枠数
+========================= */
+
+.equipment-slot-info {
+    margin-top: 8px;
+    margin-bottom: 12px;
+
+    padding: 8px 12px;
+
+    background-color: #f5f5f5;
+
+    border: 1px solid #ddd;
+    border-radius: 4px;
+
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* 装備枠がマイナス */
+
+.equipment-slots-negative {
+    color: #d00000;
+}
