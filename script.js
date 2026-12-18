@@ -5694,22 +5694,47 @@ if(isInvalid)
 
             row.appendChild(number);
 
-            // -----------------------
-            // 装備内容（仮表示）
-            // -----------------------
+// -----------------------
+// 装備選択ボタン
+// -----------------------
 
-            const content =
-                document.createElement("span");
+const content =
+    document.createElement("button");
 
-            content.className =
-                "normal-equipment-content";
+content.type = "button";
 
-            content.textContent =
-                equipment.itemId === null
-                    ? "未設定"
-                    : `装備ID：${equipment.itemId}`;
+content.className =
+    "normal-equipment-content normal-equipment-picker";
 
-            row.appendChild(content);
+const selectedItem =
+    itemData.find(
+        item =>
+            String(item.id) ===
+            String(equipment.itemId)
+    );
+
+content.textContent =
+    selectedItem
+        ? selectedItem.装備名
+        : "未設定";
+
+// 長い装備名は省略
+content.title =
+    selectedItem?.装備名 ?? "";
+
+// 検索画面を開く
+content.addEventListener(
+    "click",
+    event =>
+    {
+        openEquipmentSearch(
+            index,
+            event.currentTarget
+        );
+    }
+);
+
+row.appendChild(content);
 // 装備条件NGの警告
 if(isInvalid)
 {
@@ -6106,4 +6131,365 @@ function isNormalEquipmentEffective(index)
         item,
         getCurrentEquipmentCharacter()
     );
+}
+// =======================================
+// 装備検索用の文字列正規化
+// =======================================
+
+function normalizeEquipmentText(text)
+{
+    return String(text ?? "")
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(
+            /[\u30a1-\u30f6]/g,
+            char =>
+                String.fromCharCode(
+                    char.charCodeAt(0) - 0x60
+                )
+        );
+}
+
+
+// =======================================
+// 装備名・ふりがなの部分一致検索
+// =======================================
+
+function matchesEquipmentSearch(item, keyword)
+{
+    const query =
+        normalizeEquipmentText(keyword);
+
+    if(query === "")
+    {
+        return true;
+    }
+
+    const name =
+        normalizeEquipmentText(item.装備名);
+
+    const readings =
+        Array.isArray(item.ふりがな)
+            ? item.ふりがな
+            : [item.ふりがな ?? ""];
+
+    return (
+        name.includes(query) ||
+        readings.some(
+            reading =>
+                normalizeEquipmentText(reading)
+                    .includes(query)
+        )
+    );
+}
+// =======================================
+// 通常装備の検索候補取得
+// =======================================
+
+function searchNormalEquipment(keyword)
+{
+    const character =
+        getCurrentEquipmentCharacter();
+
+    const excludedCategories = [
+        "固有装備",
+        "個性1",
+        "個性2",
+        "魔造生物"
+    ];
+
+    return itemData.filter(
+        item =>
+        {
+            // 通常装備以外の分類
+            if(
+                excludedCategories.includes(
+                    item.大分類
+                )
+            )
+            {
+                return false;
+            }
+
+            // 装備条件
+            if(!canEquipItem(item, character))
+            {
+                return false;
+            }
+
+            // 名前検索
+            return matchesEquipmentSearch(
+                item,
+                keyword
+            );
+        }
+    );
+}
+// =======================================
+// 通常装備の検索画面
+// =======================================
+
+function openEquipmentSearch(index, anchor)
+{
+    // 既存の検索画面を削除
+    document.getElementById(
+        "equipmentSearchPanel"
+    )?.remove();
+
+    hideTooltip();
+
+    const panel =
+        document.createElement("div");
+
+    panel.id = "equipmentSearchPanel";
+
+    panel.className =
+        "equipment-search-panel";
+
+    // -----------------------
+    // 検索欄
+    // -----------------------
+
+    const input =
+        document.createElement("input");
+
+    input.type = "text";
+
+    input.placeholder =
+        "装備名・ふりがなで検索";
+
+    input.className =
+        "equipment-search-input";
+
+    // -----------------------
+    // 検索結果
+    // -----------------------
+
+    const results =
+        document.createElement("div");
+
+    results.className =
+        "equipment-search-results";
+
+    // -----------------------
+    // 候補一覧を表示
+    // -----------------------
+
+    function updateResults()
+    {
+        results.replaceChildren();
+
+        const items =
+            searchNormalEquipment(
+                input.value
+            );
+
+        // 大量表示を防ぐ
+        const visibleItems =
+            items.slice(0, 100);
+
+        visibleItems.forEach(
+            item =>
+            {
+                const button =
+                    document.createElement("button");
+
+                button.type = "button";
+
+                button.className =
+                    "equipment-search-result";
+
+                button.textContent =
+                    item.装備名;
+
+                // ツールチップ
+                button.addEventListener(
+                    "mouseenter",
+                    event =>
+                    {
+                        showTooltip(
+                            {
+                                type: "item",
+                                id: item.id,
+                                name: item.装備名
+                            },
+                            event.clientX,
+                            event.clientY,
+                            event.currentTarget
+                        );
+                    }
+                );
+
+                button.addEventListener(
+                    "mouseleave",
+                    hideTooltip
+                );
+
+                // 装備を決定
+                button.addEventListener(
+                    "click",
+                    () =>
+                    {
+                        state.equipment[index].itemId =
+                            item.id;
+
+                        closeEquipmentSearch();
+
+                        updateNormalEquipmentArea();
+                    }
+                );
+
+                results.appendChild(button);
+            }
+        );
+
+        if(items.length === 0)
+        {
+            results.textContent =
+                "該当する装備がありません";
+        }
+        else if(items.length > 100)
+        {
+            const message =
+                document.createElement("div");
+
+            message.className =
+                "equipment-search-notice";
+
+            message.textContent =
+                `候補${items.length}件中、先頭100件を表示しています。`;
+
+            results.appendChild(message);
+        }
+    }
+
+    input.addEventListener(
+        "input",
+        updateResults
+    );
+
+    // -----------------------
+    // 選択解除
+    // -----------------------
+
+    const clearButton =
+        document.createElement("button");
+
+    clearButton.type = "button";
+
+    clearButton.textContent =
+        "装備を外す";
+
+    clearButton.addEventListener(
+        "click",
+        () =>
+        {
+            state.equipment[index].itemId =
+                null;
+
+            closeEquipmentSearch();
+
+            updateNormalEquipmentArea();
+        }
+    );
+
+    // -----------------------
+    // 閉じるボタン
+    // -----------------------
+
+    const closeButton =
+        document.createElement("button");
+
+    closeButton.type = "button";
+
+    closeButton.textContent = "閉じる";
+
+    closeButton.addEventListener(
+        "click",
+        closeEquipmentSearch
+    );
+
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "equipment-search-actions";
+
+    actions.append(
+        clearButton,
+        closeButton
+    );
+
+    panel.append(
+        input,
+        results,
+        actions
+    );
+
+    document.body.appendChild(panel);
+
+    // -----------------------
+    // 表示位置
+    // -----------------------
+
+    const rect =
+        anchor.getBoundingClientRect();
+
+    const panelWidth =
+        panel.offsetWidth;
+
+    let left = Math.min(
+        rect.left,
+        window.innerWidth - panelWidth - 8
+    );
+
+    left = Math.max(8, left);
+
+    let top = rect.bottom + 4;
+
+    if(top + 340 > window.innerHeight)
+    {
+        top = Math.max(
+            8,
+            rect.top - 344
+        );
+    }
+
+    panel.style.left =
+        `${left}px`;
+
+    panel.style.top =
+        `${top}px`;
+
+    // 初期候補
+    updateResults();
+
+    input.focus();
+
+    // Escapeで閉じる
+    panel.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(event.key === "Escape")
+            {
+                closeEquipmentSearch();
+                anchor.focus();
+            }
+        }
+    );
+}
+
+
+// =======================================
+// 検索画面を閉じる
+// =======================================
+
+function closeEquipmentSearch()
+{
+    document.getElementById(
+        "equipmentSearchPanel"
+    )?.remove();
+
+    hideTooltip();
 }
