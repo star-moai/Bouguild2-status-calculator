@@ -6264,7 +6264,7 @@ function openEquipmentSearch(index, anchor)
         document.createElement("button");
 
     categoryModeButton.type = "button";
-    categoryModeButton.textContent = "分類から選ぶ";
+    categoryModeButton.textContent = "装備種から選ぶ";
 
     modeArea.append(
         searchModeButton,
@@ -6279,7 +6279,7 @@ function openEquipmentSearch(index, anchor)
         document.createElement("input");
 
     input.type = "text";
-    input.placeholder = "装備名・ふりがなで検索";
+    input.placeholder = "装備名で検索";
     input.className = "equipment-search-input";
 
     // ===================================
@@ -6336,7 +6336,7 @@ function openEquipmentSearch(index, anchor)
         majorSelect.replaceChildren();
 
         const placeholder =
-            new Option("大分類を選択", "");
+            new Option("装備種を選択", "");
 
         majorSelect.appendChild(placeholder);
 
@@ -6368,7 +6368,7 @@ function openEquipmentSearch(index, anchor)
         minorSelect.replaceChildren();
 
         minorSelect.add(
-            new Option("小分類を選択", "")
+            new Option("分類を選択", "")
         );
 
         const major =
