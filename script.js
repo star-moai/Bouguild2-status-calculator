@@ -61,6 +61,11 @@ const state = {
     equipmentSlots: 0,
     activeSkillIds: [],
     inactiveSkillIds: [],
+    equipment: Array.from(
+        { length: 60 },
+        () => createEmptyEquipment()
+    ),
+    selectedEquipmentIndex: null,
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -5081,6 +5086,8 @@ function updateEquipmentSlots()
 
     updateEquipmentSlotDisplay();
 
+    updateNormalEquipmentArea();
+
     console.log(
         "装備枠数:",
         state.equipmentSlots
@@ -5494,5 +5501,228 @@ function updateEquipmentSlotDisplay()
         "equipment-slots-negative",
         typeof slots === "number" &&
         slots < 0
+    );
+}
+// =======================================
+// 通常装備の初期データ
+// =======================================
+
+function createEmptyEquipment()
+{
+    return {
+        pandora: false,
+        superRareId: null,
+        title: "無称号",
+        itemId: null,
+        gemId: null
+    };
+}
+// =======================================
+// 有効な通常装備枠数
+// =======================================
+
+function getActiveEquipmentSlotCount()
+{
+    const slots =
+        Number(state.equipmentSlots);
+
+    if(!Number.isFinite(slots))
+    {
+        return 0;
+    }
+
+    return Math.max(
+        0,
+        Math.min(
+            60,
+            Math.floor(slots)
+        )
+    );
+}
+// =======================================
+// 通常装備の入れ替え
+// =======================================
+
+function selectEquipmentForSwap(index)
+{
+    const firstIndex =
+        state.selectedEquipmentIndex;
+
+    // 1個目の選択
+    if(firstIndex === null)
+    {
+        state.selectedEquipmentIndex =
+            index;
+
+        updateNormalEquipmentArea();
+
+        return;
+    }
+
+    // 同じ枠なら選択解除
+    if(firstIndex === index)
+    {
+        state.selectedEquipmentIndex =
+            null;
+
+        updateNormalEquipmentArea();
+
+        return;
+    }
+
+    // 2つの装備を入れ替える
+    [
+        state.equipment[firstIndex],
+        state.equipment[index]
+    ] = [
+        state.equipment[index],
+        state.equipment[firstIndex]
+    ];
+
+    // 選択解除
+    state.selectedEquipmentIndex =
+        null;
+
+    updateNormalEquipmentArea();
+}
+// =======================================
+// 通常装備欄の更新
+// =======================================
+
+function updateNormalEquipmentArea()
+{
+    const area =
+        document.getElementById(
+            "normalEquipmentArea"
+        );
+
+    const slotDisplay =
+        document.getElementById(
+            "normalEquipmentSlotCount"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const activeCount =
+        getActiveEquipmentSlotCount();
+
+    // 装備枠数の表示
+    if(slotDisplay)
+    {
+        const slots =
+            state.equipmentSlots;
+
+        slotDisplay.textContent =
+            slots == null
+                ? "－"
+                : String(slots);
+
+        slotDisplay.classList.toggle(
+            "equipment-slots-negative",
+            typeof slots === "number" &&
+            slots < 0
+        );
+    }
+
+    // 一覧を再生成
+    area.replaceChildren();
+
+    state.equipment.forEach(
+        (equipment, index) =>
+        {
+            const isActive =
+                index < activeCount;
+
+            const row =
+                document.createElement("div");
+
+            row.className =
+                "normal-equipment-row";
+
+            // 有効・無効
+            row.classList.add(
+                isActive
+                    ? "normal-equipment-active"
+                    : "normal-equipment-inactive"
+            );
+
+            // 入れ替え対象として選択中
+            if(
+                state.selectedEquipmentIndex ===
+                index
+            )
+            {
+                row.classList.add(
+                    "normal-equipment-selected"
+                );
+            }
+
+            // -----------------------
+            // 装備番号
+            // -----------------------
+
+            const number =
+                document.createElement("span");
+
+            number.className =
+                "normal-equipment-number";
+
+            number.textContent =
+                `装備${index + 1}`;
+
+            row.appendChild(number);
+
+            // -----------------------
+            // 装備内容（仮表示）
+            // -----------------------
+
+            const content =
+                document.createElement("span");
+
+            content.className =
+                "normal-equipment-content";
+
+            content.textContent =
+                equipment.itemId === null
+                    ? "未設定"
+                    : `装備ID：${equipment.itemId}`;
+
+            row.appendChild(content);
+
+            // -----------------------
+            // 入れ替えボタン
+            // -----------------------
+
+            const swapButton =
+                document.createElement("button");
+
+            swapButton.type = "button";
+
+            swapButton.className =
+                "normal-equipment-swap";
+
+            swapButton.textContent =
+                state.selectedEquipmentIndex ===
+                index
+                    ? "選択解除"
+                    : "入れ替え";
+
+            swapButton.addEventListener(
+                "click",
+                () =>
+                {
+                    selectEquipmentForSwap(
+                        index
+                    );
+                }
+            );
+
+            row.appendChild(swapButton);
+
+            area.appendChild(row);
+        }
     );
 }
