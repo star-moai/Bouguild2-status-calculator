@@ -6227,44 +6227,93 @@ function searchNormalEquipment(keyword)
     );
 }
 // =======================================
-// 通常装備の検索画面
+// 通常装備の検索・分類選択画面
 // =======================================
 
 function openEquipmentSearch(index, anchor)
 {
-    // 既存の検索画面を削除
-    document.getElementById(
-        "equipmentSearchPanel"
-    )?.remove();
-
-    hideTooltip();
+    // 既存の画面を閉じる
+    closeEquipmentSearch();
 
     const panel =
         document.createElement("div");
 
     panel.id = "equipmentSearchPanel";
+    panel.className = "equipment-search-panel";
 
-    panel.className =
-        "equipment-search-panel";
+    // 現在のモード
+    let mode = "search";
 
-    // -----------------------
-    // 検索欄
-    // -----------------------
+    // ===================================
+    // モード切り替え
+    // ===================================
+
+    const modeArea =
+        document.createElement("div");
+
+    modeArea.className =
+        "equipment-search-modes";
+
+    const searchModeButton =
+        document.createElement("button");
+
+    searchModeButton.type = "button";
+    searchModeButton.textContent = "名前検索";
+
+    const categoryModeButton =
+        document.createElement("button");
+
+    categoryModeButton.type = "button";
+    categoryModeButton.textContent = "分類から選ぶ";
+
+    modeArea.append(
+        searchModeButton,
+        categoryModeButton
+    );
+
+    // ===================================
+    // 名前検索
+    // ===================================
 
     const input =
         document.createElement("input");
 
     input.type = "text";
+    input.placeholder = "装備名・ふりがなで検索";
+    input.className = "equipment-search-input";
 
-    input.placeholder =
-        "装備名・ふりがなで検索";
+    // ===================================
+    // 分類選択
+    // ===================================
 
-    input.className =
-        "equipment-search-input";
+    const categoryArea =
+        document.createElement("div");
 
-    // -----------------------
-    // 検索結果
-    // -----------------------
+    categoryArea.className =
+        "equipment-category-area";
+
+    categoryArea.hidden = true;
+
+    const majorSelect =
+        document.createElement("select");
+
+    const minorSelect =
+        document.createElement("select");
+
+    majorSelect.className =
+        "equipment-category-select";
+
+    minorSelect.className =
+        "equipment-category-select";
+
+    categoryArea.append(
+        majorSelect,
+        minorSelect
+    );
+
+    // ===================================
+    // 結果一覧
+    // ===================================
 
     const results =
         document.createElement("div");
@@ -6272,22 +6321,156 @@ function openEquipmentSearch(index, anchor)
     results.className =
         "equipment-search-results";
 
-    // -----------------------
-    // 候補一覧を表示
-    // -----------------------
+    // 装備条件を満たす候補
+    function getAvailableItems()
+    {
+        return searchNormalEquipment("");
+    }
+
+    // ===================================
+    // 大分類を作成
+    // ===================================
+
+    function updateMajorCategories()
+    {
+        majorSelect.replaceChildren();
+
+        const placeholder =
+            new Option("大分類を選択", "");
+
+        majorSelect.appendChild(placeholder);
+
+        const categories =
+            [...new Set(
+                getAvailableItems().map(
+                    item => item.大分類
+                ).filter(Boolean)
+            )];
+
+        categories.forEach(
+            category =>
+            {
+                majorSelect.add(
+                    new Option(category, category)
+                );
+            }
+        );
+
+        majorSelect.value = "";
+    }
+
+    // ===================================
+    // 小分類を作成
+    // ===================================
+
+    function updateMinorCategories()
+    {
+        minorSelect.replaceChildren();
+
+        minorSelect.add(
+            new Option("小分類を選択", "")
+        );
+
+        const major =
+            majorSelect.value;
+
+        minorSelect.disabled = !major;
+
+        if(!major)
+        {
+            return;
+        }
+
+        const categories =
+            [...new Set(
+                getAvailableItems()
+                    .filter(
+                        item =>
+                            item.大分類 === major
+                    )
+                    .map(
+                        item => item.小分類
+                    )
+                    .filter(Boolean)
+            )];
+
+        categories.forEach(
+            category =>
+            {
+                minorSelect.add(
+                    new Option(category, category)
+                );
+            }
+        );
+
+        minorSelect.value = "";
+    }
+
+    // ===================================
+    // 装備候補を取得
+    // ===================================
+
+    function getFilteredItems()
+    {
+        // 名前検索
+        if(mode === "search")
+        {
+            return searchNormalEquipment(
+                input.value
+            );
+        }
+
+        // 分類検索
+        const major =
+            majorSelect.value;
+
+        const minor =
+            minorSelect.value;
+
+        if(!major || !minor)
+        {
+            return [];
+        }
+
+        return getAvailableItems().filter(
+            item =>
+                item.大分類 === major &&
+                item.小分類 === minor
+        );
+    }
+
+    // ===================================
+    // 候補一覧を生成
+    // ===================================
 
     function updateResults()
     {
         results.replaceChildren();
 
-        const items =
-            searchNormalEquipment(
-                input.value
-            );
+        if(
+            mode === "category" &&
+            (!majorSelect.value || !minorSelect.value)
+        )
+        {
+            results.textContent =
+                "大分類と小分類を選択してください";
 
-        // 大量表示を防ぐ
+            return;
+        }
+
+        const items =
+            getFilteredItems();
+
         const visibleItems =
             items.slice(0, 100);
+
+        if(items.length === 0)
+        {
+            results.textContent =
+                "該当する装備がありません";
+
+            return;
+        }
 
         visibleItems.forEach(
             item =>
@@ -6303,7 +6486,10 @@ function openEquipmentSearch(index, anchor)
                 button.textContent =
                     item.装備名;
 
+                // -----------------------
                 // ツールチップ
+                // -----------------------
+
                 button.addEventListener(
                     "mouseenter",
                     event =>
@@ -6326,7 +6512,10 @@ function openEquipmentSearch(index, anchor)
                     hideTooltip
                 );
 
-                // 装備を決定
+                // -----------------------
+                // 装備を確定
+                // -----------------------
+
                 button.addEventListener(
                     "click",
                     () =>
@@ -6335,7 +6524,6 @@ function openEquipmentSearch(index, anchor)
                             item.id;
 
                         closeEquipmentSearch();
-
                         updateNormalEquipmentArea();
                     }
                 );
@@ -6344,70 +6532,156 @@ function openEquipmentSearch(index, anchor)
             }
         );
 
-        if(items.length === 0)
+        // 候補が100件を超える
+        if(items.length > 100)
         {
-            results.textContent =
-                "該当する装備がありません";
-        }
-        else if(items.length > 100)
-        {
-            const message =
+            const notice =
                 document.createElement("div");
 
-            message.className =
+            notice.className =
                 "equipment-search-notice";
 
-            message.textContent =
+            notice.textContent =
                 `候補${items.length}件中、先頭100件を表示しています。`;
 
-            results.appendChild(message);
+            results.appendChild(notice);
         }
     }
 
-    input.addEventListener(
-        "input",
-        updateResults
+    // ===================================
+    // モード切り替え処理
+    // ===================================
+
+    function setMode(newMode)
+    {
+        mode = newMode;
+
+        const isSearch =
+            mode === "search";
+
+        input.hidden = !isSearch;
+        categoryArea.hidden = isSearch;
+
+        searchModeButton.classList.toggle(
+            "active",
+            isSearch
+        );
+
+        categoryModeButton.classList.toggle(
+            "active",
+            !isSearch
+        );
+
+        searchModeButton.setAttribute(
+            "aria-pressed",
+            String(isSearch)
+        );
+
+        categoryModeButton.setAttribute(
+            "aria-pressed",
+            String(!isSearch)
+        );
+
+        hideTooltip();
+
+        if(!isSearch)
+        {
+            updateMajorCategories();
+            updateMinorCategories();
+        }
+
+        updateResults();
+
+        if(isSearch)
+        {
+            input.focus();
+        }
+        else
+        {
+            majorSelect.focus();
+        }
+    }
+
+    searchModeButton.addEventListener(
+        "click",
+        () => setMode("search")
     );
 
-    // -----------------------
-    // 選択解除
-    // -----------------------
+    categoryModeButton.addEventListener(
+        "click",
+        () => setMode("category")
+    );
+
+    // ===================================
+    // 入力変更
+    // ===================================
+
+    input.addEventListener(
+        "input",
+        () =>
+        {
+            hideTooltip();
+            updateResults();
+        }
+    );
+
+    majorSelect.addEventListener(
+        "change",
+        () =>
+        {
+            hideTooltip();
+            updateMinorCategories();
+            updateResults();
+        }
+    );
+
+    minorSelect.addEventListener(
+        "change",
+        () =>
+        {
+            hideTooltip();
+            updateResults();
+        }
+    );
+
+    // ===================================
+    // 装備を外す
+    // ===================================
 
     const clearButton =
         document.createElement("button");
 
     clearButton.type = "button";
-
-    clearButton.textContent =
-        "装備を外す";
+    clearButton.textContent = "装備を外す";
 
     clearButton.addEventListener(
         "click",
         () =>
         {
-            state.equipment[index].itemId =
-                null;
+            state.equipment[index].itemId = null;
 
             closeEquipmentSearch();
-
             updateNormalEquipmentArea();
         }
     );
 
-    // -----------------------
-    // 閉じるボタン
-    // -----------------------
+    // ===================================
+    // 閉じる
+    // ===================================
 
     const closeButton =
         document.createElement("button");
 
     closeButton.type = "button";
-
     closeButton.textContent = "閉じる";
 
     closeButton.addEventListener(
         "click",
-        closeEquipmentSearch
+        () =>
+        {
+            closeEquipmentSearch();
+            anchor.focus();
+        }
     );
 
     const actions =
@@ -6421,17 +6695,23 @@ function openEquipmentSearch(index, anchor)
         closeButton
     );
 
+    // ===================================
+    // 画面へ追加
+    // ===================================
+
     panel.append(
+        modeArea,
         input,
+        categoryArea,
         results,
         actions
     );
 
     document.body.appendChild(panel);
 
-    // -----------------------
+    // ===================================
     // 表示位置
-    // -----------------------
+    // ===================================
 
     const rect =
         anchor.getBoundingClientRect();
@@ -6446,7 +6726,8 @@ function openEquipmentSearch(index, anchor)
 
     left = Math.max(8, left);
 
-    let top = rect.bottom + 4;
+    let top =
+        rect.bottom + 4;
 
     if(top + 340 > window.innerHeight)
     {
@@ -6462,12 +6743,10 @@ function openEquipmentSearch(index, anchor)
     panel.style.top =
         `${top}px`;
 
-    // 初期候補
-    updateResults();
+    // ===================================
+    // Escapeキー
+    // ===================================
 
-    input.focus();
-
-    // Escapeで閉じる
     panel.addEventListener(
         "keydown",
         event =>
@@ -6479,6 +6758,9 @@ function openEquipmentSearch(index, anchor)
             }
         }
     );
+
+    // 初期表示
+    setMode("search");
 }
 
 
