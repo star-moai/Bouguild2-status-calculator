@@ -5527,7 +5527,7 @@ function createEmptyEquipment()
     return {
         pandora: false,
         superRareId: null,
-        title: "無称号",
+        title: "(無称号)",
         itemId: null,
         gemId: null
     };
@@ -5815,7 +5815,15 @@ titleSelect.addEventListener(
 );
 
 // 装備枠へ追加
-row.appendChild(titleSelect);// 装備条件NGの警告
+row.appendChild(titleSelect);
+            
+// 装備種の直前に通常称号を配置
+row.insertBefore(
+    titleSelect,
+    content
+);
+
+// 装備条件NGの警告
 if(isInvalid)
 {
     const warning =
