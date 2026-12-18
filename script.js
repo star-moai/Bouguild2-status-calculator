@@ -5392,3 +5392,36 @@ function updateActiveSkills()
     state.inactiveSkillIds =
         inactive;
 }
+// =======================================
+// ベース装備枠数の取得
+// =======================================
+
+function getBaseEquipmentSlots(level, hasTalent)
+{
+    const table =
+        hasTalent
+            ? SLOT_LEVEL_TALENT
+            : SLOT_LEVEL_NORMAL;
+
+    if(
+        !Number.isInteger(level) ||
+        level < 1
+    )
+    {
+        return null;
+    }
+
+    let slots = 0;
+
+    table.forEach(
+        (requiredLevel, index) =>
+        {
+            if(level >= requiredLevel)
+            {
+                slots = index + 1;
+            }
+        }
+    );
+
+    return slots;
+}
