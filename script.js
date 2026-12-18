@@ -5977,7 +5977,7 @@ function canEquipItem(item, character)
     return true;
 }
 // =======================================
-// 現在の装備条件判定用キャラクター情報
+// 装備条件判定用キャラクター情報
 // =======================================
 
 function getCurrentEquipmentCharacter()
@@ -5985,7 +5985,13 @@ function getCurrentEquipmentCharacter()
     const fixedEquipment =
         state.fixedEquipment ?? [];
 
+    const isNPC =
+        state.npc !== "ユーザーメイク";
+
+    // -----------------------
     // 種族
+    // -----------------------
+
     const raceEquipment =
         fixedEquipment.find(
             item => item.type === "race"
@@ -5998,23 +6004,63 @@ function getCurrentEquipmentCharacter()
                 String(raceEquipment?.id)
         );
 
+    let raceName =
+        race?.種族名 ??
+        raceEquipment?.name ??
+        null;
+
+    // -----------------------
+    // 性別
+    // -----------------------
+
+    let gender = null;
+
+    if(isNPC)
+    {
+        // NPC名から取得
+        const npc =
+            npcData.find(
+                n =>
+                    n.名前 === state.npc
+            );
+
+        gender =
+            npc?.性別 ?? null;
+    }
+    else
+    {
+        // ユーザーメイクは種族データ
+        gender =
+            race?.性別 ?? null;
+    }
+
+    // 表記を統一
+    if(gender === "不明")
+    {
+        gender = "性別不明";
+    }
+
+    // -----------------------
     // 現職
+    // -----------------------
+
     const currentJobEquipment =
         fixedEquipment.find(
-            item => item.type === "currentJob"
+            item =>
+                item.type === "currentJob"
         );
 
+    const currentJobId =
+        currentJobEquipment?.id ?? null;
+
+    // -----------------------
+    // 判定用情報を返す
+    // -----------------------
+
     return {
-        raceName:
-            race?.種族名 ??
-            raceEquipment?.name ??
-            null,
-
-        gender: null,
-
-        currentJobId:
-            currentJobEquipment?.id ??
-            null
+        raceName,
+        gender,
+        currentJobId
     };
 }
 // =======================================
