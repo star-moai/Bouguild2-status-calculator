@@ -5633,14 +5633,27 @@ function updateNormalEquipmentArea()
     state.equipment.forEach(
         (equipment, index) =>
         {
-            const isActive =
-                index < activeCount;
+const isActive =
+    index < activeCount;
 
-            const row =
-                document.createElement("div");
+// 装備条件を確認
+const hasItem =
+    equipment.itemId != null;
 
-            row.className =
-                "normal-equipment-row";
+const isEffective =
+    hasItem &&
+    isNormalEquipmentEffective(index);
+
+const isInvalid =
+    isActive &&
+    hasItem &&
+    !isEffective;
+
+const row =
+    document.createElement("div");
+
+row.className =
+    "normal-equipment-row";
 
             // 有効・無効
             row.classList.add(
@@ -5648,7 +5661,13 @@ function updateNormalEquipmentArea()
                     ? "normal-equipment-active"
                     : "normal-equipment-inactive"
             );
-
+// 装備条件NGなら警告表示
+if(isInvalid)
+{
+    row.classList.add(
+        "normal-equipment-invalid"
+    );
+}
             // 入れ替え対象として選択中
             if(
                 state.selectedEquipmentIndex ===
@@ -5691,7 +5710,20 @@ function updateNormalEquipmentArea()
                     : `装備ID：${equipment.itemId}`;
 
             row.appendChild(content);
+// 装備条件NGの警告
+if(isInvalid)
+{
+    const warning =
+        document.createElement("span");
 
+    warning.className =
+        "normal-equipment-warning";
+
+    warning.textContent =
+        "装備条件を満たしていません";
+
+    row.appendChild(warning);
+}
             // -----------------------
             // 入れ替えボタン
             // -----------------------
@@ -5943,4 +5975,89 @@ function canEquipItem(item, character)
     }
 
     return true;
+}
+// =======================================
+// 現在の装備条件判定用キャラクター情報
+// =======================================
+
+function getCurrentEquipmentCharacter()
+{
+    const fixedEquipment =
+        state.fixedEquipment ?? [];
+
+    // 種族
+    const raceEquipment =
+        fixedEquipment.find(
+            item => item.type === "race"
+        );
+
+    const race =
+        raceData.find(
+            r =>
+                String(r.id) ===
+                String(raceEquipment?.id)
+        );
+
+    // 現職
+    const currentJobEquipment =
+        fixedEquipment.find(
+            item => item.type === "currentJob"
+        );
+
+    return {
+        raceName:
+            race?.種族名 ??
+            raceEquipment?.name ??
+            null,
+
+        gender: null,
+
+        currentJobId:
+            currentJobEquipment?.id ??
+            null
+    };
+}
+// =======================================
+// 通常装備の有効判定
+// =======================================
+
+function isNormalEquipmentEffective(index)
+{
+    // 装備枠の範囲外
+    if(
+        index < 0 ||
+        index >= getActiveEquipmentSlotCount()
+    )
+    {
+        return false;
+    }
+
+    const equipment =
+        state.equipment[index];
+
+    // 装備未設定
+    if(
+        !equipment ||
+        equipment.itemId == null
+    )
+    {
+        return false;
+    }
+
+    const item =
+        itemData.find(
+            x =>
+                String(x.id) ===
+                String(equipment.itemId)
+        );
+
+    if(!item)
+    {
+        return false;
+    }
+
+    return canEquipItem(
+        item,
+        getCurrentEquipmentCharacter()
+    );
 }
