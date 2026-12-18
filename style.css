@@ -226,14 +226,12 @@ input:disabled {
 .tooltip-skill {
     color: #2563eb;
     cursor: pointer;
-    text-decoration: underline;
 }
 
 /* スキル名にカーソルを乗せた時 */
 
 .tooltip-skill:hover {
     color: #1d4ed8;
-    text-decoration: underline;
 }
 
 /* スキル名と詳細表示をまとめる領域 */
