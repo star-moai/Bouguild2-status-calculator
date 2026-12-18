@@ -975,3 +975,35 @@ select[hidden] {
     background: #eee;
     color: #888;
 }
+/* =========================
+   通常装備の通常称号
+========================= */
+
+.normal-equipment-title {
+    width: 120px;
+    min-width: 100px;
+
+    height: 34px;
+
+    padding: 4px 6px;
+
+    box-sizing: border-box;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 13px;
+
+    cursor: pointer;
+}
+
+.normal-equipment-title:hover {
+    border-color: #4477cc;
+}
+
+.normal-equipment-title:focus {
+    outline: 2px solid #4477cc;
+    outline-offset: 1px;
+}
