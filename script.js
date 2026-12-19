@@ -6211,7 +6211,7 @@ const selectedItem =
 content.textContent =
     selectedItem
         ? selectedItem.装備名
-        : "未設定";
+        : "(装備なし)";
 
 // 長い装備名は省略
 content.title =
@@ -6261,7 +6261,7 @@ const selectedGem =
 gemButton.textContent =
     selectedGem
         ? `[${selectedGem.装備名}]`
-        : "なし";
+        : "(宝石改造なし)";
 
 gemButton.title =
     selectedGem?.装備名 ?? "";
