@@ -4690,6 +4690,7 @@ function updatePreviewButton()
     // 候補を生成する
     function updateMenu()
     {
+    currentTouchPreview = null;
         menu.replaceChildren();
 
 Array.from(select.options)
