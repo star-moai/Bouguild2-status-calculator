@@ -1007,8 +1007,9 @@ select[hidden] {
     outline: 2px solid #4477cc;
     outline-offset: 1px;
 }
+
 /* =========================
-   超レア称号選択
+   超レア称号選択ボタン
 ========================= */
 
 .normal-equipment-super-rare {
@@ -1017,7 +1018,7 @@ select[hidden] {
 
     height: 34px;
 
-    padding: 4px 6px;
+    padding: 4px 8px;
 
     box-sizing: border-box;
 
@@ -1028,14 +1029,106 @@ select[hidden] {
 
     font-size: 13px;
 
+    text-align: left;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
     cursor: pointer;
 }
 
 .normal-equipment-super-rare:hover {
-    border-color: #4477cc;
+    background: #f0f5ff;
 }
 
-.normal-equipment-super-rare:focus {
-    outline: 2px solid #4477cc;
-    outline-offset: 1px;
+/* =========================
+   超レア検索画面
+========================= */
+
+.super-rare-search-panel {
+    position: fixed;
+
+    width: 320px;
+    max-width: calc(100vw - 16px);
+
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 10px;
+
+    background: white;
+
+    border: 1px solid #999;
+    border-radius: 6px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.25);
+
+    z-index: 9500;
+}
+
+/* 検索入力欄 */
+
+.super-rare-search-input {
+    width: 100%;
+
+    padding: 8px;
+
+    box-sizing: border-box;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 14px;
+}
+
+/* 検索結果 */
+
+.super-rare-search-results {
+    max-height: 240px;
+    overflow-y: auto;
+
+    margin-top: 8px;
+}
+
+/* 検索候補 */
+
+.super-rare-search-result {
+    display: block;
+
+    width: 100%;
+
+    padding: 7px 10px;
+
+    text-align: left;
+
+    background: white;
+    border: none;
+
+    cursor: pointer;
+}
+
+.super-rare-search-result:hover,
+.super-rare-search-result:focus-visible {
+    background: #e8f0fe;
+}
+
+/* 現在選択中 */
+
+.super-rare-search-result.selected {
+    background: #dceaff;
+    font-weight: bold;
+}
+
+/* 操作ボタン */
+
+.super-rare-search-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    margin-top: 10px;
 }
