@@ -7590,7 +7590,6 @@ function openSuperRareSearch(index, anchor)
 
     function updateResults()
     {
-        previewState.selectedId = null;
         results.replaceChildren();
 
         const items =
@@ -7639,26 +7638,18 @@ function openSuperRareSearch(index, anchor)
                 // -----------------------
                 // 選択確定
                 // -----------------------
-button.addEventListener(
-    "click",
-    event =>
-    {
-        handleTouchTooltipSelection(
-            event,
-            item,
-            previewState,
-            () =>
-            {
-                state.equipment[index].superRareId =
-                    Number(item.id);
+                button.addEventListener(
+                    "click",
+                    () =>
+                    {
+                        state.equipment[index].superRareId =
+                            Number(item.id);
 
-                closeSuperRareSearch();
+                        closeSuperRareSearch();
 
-                updateNormalEquipmentArea();
-            },
-        );
-    }
-);
+                        updateNormalEquipmentArea();
+                    }
+                );
 
 
                 results.appendChild(
