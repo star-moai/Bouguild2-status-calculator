@@ -65,6 +65,13 @@ const state = {
     personality2: "",
     level: 1,
     maxLevel: 1,
+// =======================================
+// 行動率設定
+// =======================================
+    attackActionRate: 0,
+    priestMagicRate: 0,
+    mageMagicRate: 0,
+    dragonBreathRate: 30,
     strength: 0,
     intelligence: 0,
     spirit: 0,
@@ -151,6 +158,7 @@ window.onload = async () =>
 
     initializeLevelInput();
     
+    createActionRateControls();
     setupEventListeners();
 
     updateNpcPeriods(
@@ -561,6 +569,293 @@ function initializeLevelInput()
         );
 
     input.value = "1";
+}
+// =======================================
+// 行動率設定UI
+// =======================================
+
+function createActionRateControls()
+{
+    // 二重生成を防止
+    if(document.getElementById("actionRateArea"))
+    {
+        return;
+    }
+
+    const equipmentArea =
+        document.getElementById(
+            "normalEquipmentArea"
+        );
+
+    if(!equipmentArea)
+    {
+        console.warn(
+            "通常装備欄が見つかりません"
+        );
+        return;
+    }
+
+    // ===================================
+    // 設定項目
+    // ===================================
+
+    const settings = [
+        {
+            key: "attackActionRate",
+            label: "攻撃行動率",
+            min: 0,
+            max: 100
+        },
+        {
+            key: "priestMagicRate",
+            label: "僧侶魔法使用率",
+            min: 0,
+            max: 100
+        },
+        {
+            key: "mageMagicRate",
+            label: "魔法使い魔法使用率",
+            min: 0,
+            max: 100
+        },
+        {
+            key: "dragonBreathRate",
+            label: "ドラゴンブレス使用率",
+            min: 30,
+            max: 70
+        }
+    ];
+
+    // ===================================
+    // 全体の領域を作成
+    // ===================================
+
+    const area =
+        document.createElement("section");
+
+    area.id = "actionRateArea";
+    area.className = "action-rate-area";
+
+    const heading =
+        document.createElement("h3");
+
+    heading.textContent = "行動率設定";
+
+    area.appendChild(heading);
+
+    // ===================================
+    // 数値補正
+    // ===================================
+
+    function normalizeRate(value, min, max)
+    {
+        const number = Number(value);
+
+        if(!Number.isFinite(number))
+        {
+            return min;
+        }
+
+        return Math.max(
+            min,
+            Math.min(
+                max,
+                Math.round(number)
+            )
+        );
+    }
+
+    // ===================================
+    // 各項目を生成
+    // ===================================
+
+    settings.forEach(
+        setting =>
+        {
+            const row =
+                document.createElement("div");
+
+            row.className =
+                "action-rate-row";
+
+            // ラベル
+            const label =
+                document.createElement("label");
+
+            label.className =
+                "action-rate-label";
+
+            label.textContent =
+                setting.label;
+
+            // スライダー
+            const slider =
+                document.createElement("input");
+
+            slider.type = "range";
+
+            slider.id =
+                `${setting.key}Slider`;
+
+            slider.min = setting.min;
+            slider.max = setting.max;
+            slider.step = 1;
+
+            slider.className =
+                "action-rate-slider";
+
+            slider.setAttribute(
+                "aria-label",
+                setting.label
+            );
+
+            // 数値入力
+            const numberInput =
+                document.createElement("input");
+
+            numberInput.type = "number";
+
+            numberInput.id =
+                `${setting.key}Input`;
+
+            numberInput.min = setting.min;
+            numberInput.max = setting.max;
+            numberInput.step = 1;
+
+            numberInput.inputMode = "numeric";
+
+            numberInput.className =
+                "action-rate-number";
+
+            label.htmlFor = numberInput.id;
+
+            // %表示
+            const percent =
+                document.createElement("span");
+
+            percent.textContent = "%";
+
+            // ===================================
+            // 値の反映
+            // ===================================
+
+            function setValue(value)
+            {
+                const corrected =
+                    normalizeRate(
+                        value,
+                        setting.min,
+                        setting.max
+                    );
+
+                state[setting.key] =
+                    corrected;
+
+                slider.value =
+                    String(corrected);
+
+                numberInput.value =
+                    String(corrected);
+            }
+
+            // 初期値
+            setValue(
+                state[setting.key]
+            );
+
+            // ===================================
+            // スライダー操作
+            // ===================================
+
+            slider.addEventListener(
+                "input",
+                () =>
+                {
+                    setValue(
+                        slider.value
+                    );
+                }
+            );
+
+            // ===================================
+            // 数値の直接入力
+            // ===================================
+
+            numberInput.addEventListener(
+                "input",
+                () =>
+                {
+                    // 入力途中の空欄は許可
+                    if(
+                        numberInput.value === "" ||
+                        numberInput.validity.badInput
+                    )
+                    {
+                        return;
+                    }
+
+                    const value =
+                        Number(numberInput.value);
+
+                    if(!Number.isFinite(value))
+                    {
+                        return;
+                    }
+
+                    // 入力中も範囲内の値を反映
+                    const corrected =
+                        normalizeRate(
+                            value,
+                            setting.min,
+                            setting.max
+                        );
+
+                    state[setting.key] =
+                        corrected;
+
+                    slider.value =
+                        String(corrected);
+                }
+            );
+
+            // 入力確定時に補正
+            numberInput.addEventListener(
+                "change",
+                () =>
+                {
+                    setValue(
+                        numberInput.value
+                    );
+                }
+            );
+
+            // ===================================
+            // 画面へ追加
+            // ===================================
+
+            const inputArea =
+                document.createElement("div");
+
+            inputArea.className =
+                "action-rate-inputs";
+
+            inputArea.append(
+                slider,
+                numberInput,
+                percent
+            );
+
+            row.append(
+                label,
+                inputArea
+            );
+
+            area.appendChild(row);
+        }
+    );
+
+    // 通常装備一覧の直前に配置
+    equipmentArea.before(area);
 }
 function clearGolemArea()
 {
