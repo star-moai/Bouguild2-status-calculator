@@ -1173,3 +1173,37 @@ select[hidden] {
     outline: 2px solid #4477cc;
     outline-offset: 2px;
 }
+/* =========================
+   装備数ペナルティ
+========================= */
+
+.normal-equipment-penalty {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    min-width: 44px;
+    height: 34px;
+
+    box-sizing: border-box;
+
+    font-size: 13px;
+    font-weight: bold;
+
+    color: #555;
+
+    white-space: nowrap;
+}
+
+/* ペナルティ発生中 */
+
+.normal-equipment-penalty.has-penalty {
+    color: #b00000;
+
+    background: #fff0f0;
+
+    border: 1px solid #e0aaaa;
+    border-radius: 4px;
+}
