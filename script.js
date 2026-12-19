@@ -5858,89 +5858,59 @@ row.insertBefore(
     content
 );
 // =======================================
-// 超レア称号選択
+// 超レア称号選択ボタン
 // =======================================
 
-const superRareSelect =
-    document.createElement("select");
+const superRareButton =
+    document.createElement("button");
 
-superRareSelect.className =
+superRareButton.type = "button";
+
+superRareButton.className =
     "normal-equipment-super-rare";
 
-superRareSelect.setAttribute(
-    "aria-label",
-    `装備${index + 1}の超レア称号`
-);
-
 // -----------------------
-// 未設定
+// 現在の超レア称号
 // -----------------------
 
-superRareSelect.add(
-    new Option("なし", "")
-);
+const selectedSuperRare =
+    superRareData.find(
+        item =>
+            String(item.id) ===
+            String(equipment.superRareId)
+    );
+
+superRareButton.textContent =
+    selectedSuperRare
+        ? selectedSuperRare.超レア
+        : "(超レアなし)";
+
+superRareButton.title =
+    selectedSuperRare?.超レア ?? "";
 
 // -----------------------
-// 超レア称号80種類
+// 検索画面を開く
 // -----------------------
 
-superRareData.forEach(
-    title =>
+superRareButton.addEventListener(
+    "click",
+    event =>
     {
-        superRareSelect.add(
-            new Option(
-                title.超レア,
-                String(title.id)
-            )
+        event.stopPropagation();
+
+        openSuperRareSearch(
+            index,
+            event.currentTarget
         );
     }
 );
 
 // -----------------------
-// 現在の設定を表示
-// -----------------------
-
-superRareSelect.value =
-    equipment.superRareId == null
-        ? ""
-        : String(equipment.superRareId);
-
-// -----------------------
-// 選択変更時
-// -----------------------
-
-superRareSelect.addEventListener(
-    "change",
-    event =>
-    {
-        const value =
-            event.target.value;
-
-        state.equipment[index].superRareId =
-            value === ""
-                ? null
-                : Number(value);
-    }
-);
-
-// -----------------------
-// 装備枠のクリック処理と分離
-// -----------------------
-
-superRareSelect.addEventListener(
-    "click",
-    event =>
-    {
-        event.stopPropagation();
-    }
-);
-
-// -----------------------
-// 通常称号の左側へ配置
+// 通常称号の左側に配置
 // -----------------------
 
 row.insertBefore(
-    superRareSelect,
+    superRareButton,
     titleSelect
 );
 // 装備条件NGの警告
@@ -6376,6 +6346,39 @@ function matchesEquipmentSearch(item, keyword)
     const name =
         normalizeEquipmentText(item.装備名);
 
+    const readings =
+        Array.isArray(item.ふりがな)
+            ? item.ふりがな
+            : [item.ふりがな ?? ""];
+
+    return (
+        name.includes(query) ||
+        readings.some(
+            reading =>
+                normalizeEquipmentText(reading)
+                    .includes(query)
+        )
+    );
+}
+// =======================================
+// 超レア称号の名前・ふりがな検索
+// =======================================
+
+function matchesSuperRareSearch(item, keyword)
+{
+    const query =
+        normalizeEquipmentText(keyword);
+
+    if(query === "")
+    {
+        return true;
+    }
+
+    // 超レア称号名
+    const name =
+        normalizeEquipmentText(item.超レア);
+
+    // ふりがな
     const readings =
         Array.isArray(item.ふりがな)
             ? item.ふりがな
@@ -7106,4 +7109,357 @@ function closeEquipmentSearch()
 
     // ツールチップを閉じる
     hideTooltip();
+}
+// 超レア検索画面のイベント解除用
+let superRareSearchCleanup = null;
+
+// =======================================
+// 超レア検索画面を閉じる
+// =======================================
+
+function closeSuperRareSearch()
+{
+    if(superRareSearchCleanup)
+    {
+        superRareSearchCleanup();
+    }
+
+    document.getElementById(
+        "superRareSearchPanel"
+    )?.remove();
+}
+
+// =======================================
+// 超レア称号の検索画面
+// =======================================
+
+function openSuperRareSearch(index, anchor)
+{
+    closeSuperRareSearch();
+
+    // 他の装備検索画面があれば閉じる
+    closeEquipmentSearch();
+
+    const panel =
+        document.createElement("div");
+
+    panel.id =
+        "superRareSearchPanel";
+
+    panel.className =
+        "super-rare-search-panel";
+
+    // ===================================
+    // 検索入力欄
+    // ===================================
+
+    const input =
+        document.createElement("input");
+
+    input.type = "text";
+
+    input.placeholder =
+        "超レア称号名で検索";
+
+    input.className =
+        "super-rare-search-input";
+
+    // ===================================
+    // 検索結果
+    // ===================================
+
+    const results =
+        document.createElement("div");
+
+    results.className =
+        "super-rare-search-results";
+
+    // ===================================
+    // 検索結果を更新
+    // ===================================
+
+    function updateResults()
+    {
+        results.replaceChildren();
+
+        const items =
+            superRareData.filter(
+                item =>
+                    matchesSuperRareSearch(
+                        item,
+                        input.value
+                    )
+            );
+
+        if(items.length === 0)
+        {
+            results.textContent =
+                "該当する超レア称号がありません";
+
+            return;
+        }
+
+        items.forEach(
+            item =>
+            {
+                const button =
+                    document.createElement("button");
+
+                button.type = "button";
+
+                button.className =
+                    "super-rare-search-result";
+
+                button.textContent =
+                    item.超レア;
+
+                // 現在選択中の称号
+                if(
+                    String(
+                        state.equipment[index].superRareId
+                    ) === String(item.id)
+                )
+                {
+                    button.classList.add(
+                        "selected"
+                    );
+                }
+
+                // -----------------------
+                // 選択確定
+                // -----------------------
+
+                button.addEventListener(
+                    "click",
+                    () =>
+                    {
+                        state.equipment[index].superRareId =
+                            Number(item.id);
+
+                        closeSuperRareSearch();
+
+                        updateNormalEquipmentArea();
+                    }
+                );
+
+                results.appendChild(
+                    button
+                );
+            }
+        );
+    }
+
+    // 入力するたびに検索
+    input.addEventListener(
+        "input",
+        updateResults
+    );
+
+    // ===================================
+    // 「なし」に戻す
+    // ===================================
+
+    const clearButton =
+        document.createElement("button");
+
+    clearButton.type = "button";
+
+    clearButton.textContent =
+        "超レアなしに戻す";
+
+    clearButton.addEventListener(
+        "click",
+        () =>
+        {
+            state.equipment[index].superRareId =
+                null;
+
+            closeSuperRareSearch();
+
+            updateNormalEquipmentArea();
+        }
+    );
+
+    // ===================================
+    // 閉じる
+    // ===================================
+
+    const closeButton =
+        document.createElement("button");
+
+    closeButton.type = "button";
+
+    closeButton.textContent =
+        "閉じる";
+
+    closeButton.addEventListener(
+        "click",
+        closeSuperRareSearch
+    );
+
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "super-rare-search-actions";
+
+    actions.append(
+        clearButton,
+        closeButton
+    );
+
+    panel.append(
+        input,
+        results,
+        actions
+    );
+
+    document.body.appendChild(panel);
+
+    // ===================================
+    // 表示位置
+    // ===================================
+
+    function positionPanel()
+    {
+        if(!anchor.isConnected)
+        {
+            closeSuperRareSearch();
+            return;
+        }
+
+        const rect =
+            anchor.getBoundingClientRect();
+
+        const panelWidth =
+            panel.offsetWidth;
+
+        const panelHeight =
+            panel.offsetHeight;
+
+        let left = Math.min(
+            rect.left,
+            window.innerWidth - panelWidth - 8
+        );
+
+        left = Math.max(8, left);
+
+        let top =
+            rect.bottom + 4;
+
+        if(
+            top + panelHeight >
+            window.innerHeight - 8
+        )
+        {
+            const above =
+                rect.top - panelHeight - 4;
+
+            if(above >= 8)
+            {
+                top = above;
+            }
+            else
+            {
+                top = Math.max(
+                    8,
+                    Math.min(
+                        top,
+                        window.innerHeight -
+                        panelHeight - 8
+                    )
+                );
+            }
+        }
+
+        panel.style.left =
+            `${left}px`;
+
+        panel.style.top =
+            `${top}px`;
+    }
+
+    // ===================================
+    // 枠外クリック
+    // ===================================
+
+    function handleOutsideClick(event)
+    {
+        if(panel.contains(event.target))
+        {
+            return;
+        }
+
+        closeSuperRareSearch();
+    }
+
+    // ===================================
+    // イベント登録
+    // ===================================
+
+    window.addEventListener(
+        "scroll",
+        positionPanel,
+        true
+    );
+
+    window.addEventListener(
+        "resize",
+        positionPanel
+    );
+
+    document.addEventListener(
+        "pointerdown",
+        handleOutsideClick,
+        true
+    );
+
+    // ===================================
+    // イベント解除
+    // ===================================
+
+    superRareSearchCleanup = function()
+    {
+        window.removeEventListener(
+            "scroll",
+            positionPanel,
+            true
+        );
+
+        window.removeEventListener(
+            "resize",
+            positionPanel
+        );
+
+        document.removeEventListener(
+            "pointerdown",
+            handleOutsideClick,
+            true
+        );
+
+        superRareSearchCleanup = null;
+    };
+
+    // ===================================
+    // Escapeキー
+    // ===================================
+
+    panel.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(event.key === "Escape")
+            {
+                closeSuperRareSearch();
+                anchor.focus();
+            }
+        }
+    );
+
+    // 初期表示
+    updateResults();
+
+    positionPanel();
+
+    input.focus();
 }
