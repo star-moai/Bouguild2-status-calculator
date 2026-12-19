@@ -4971,6 +4971,62 @@ function getGemModifiedValue(statName, value)
     return value / 2;
 }
 // =======================================
+// スマホ用：ツールチップ確認後に選択
+// =======================================
+
+function handleTouchTooltipSelection(
+    event,
+    item,
+    previewState,
+    onSelect,
+    gemModification = false
+)
+{
+    const isTouch =
+        event.pointerType === "touch" ||
+        (
+            event.pointerType == null &&
+            window.matchMedia(
+                "(hover: none) and (pointer: coarse)"
+            ).matches
+        );
+
+    // PCでは従来どおり1クリックで確定
+    if(!isTouch)
+    {
+        onSelect();
+        return;
+    }
+
+    const itemId = String(item.id);
+
+    // 1回目：詳細を表示
+    if(previewState.selectedId !== itemId)
+    {
+        previewState.selectedId = itemId;
+
+        showTooltip(
+            {
+                type: "item",
+                id: item.id,
+                name: item.装備名,
+                gemModification
+            },
+            event.clientX,
+            event.clientY,
+            event.currentTarget
+        );
+
+        return;
+    }
+
+    // 2回目：選択を確定
+    previewState.selectedId = null;
+
+    hideTooltip();
+    onSelect();
+}
+// =======================================
 // 進行度の選択待ち判定
 // =======================================
 
@@ -6876,7 +6932,9 @@ function openEquipmentSearch(index, anchor)
 
     results.className =
         "equipment-search-results";
-
+const previewState = {
+    selectedId: null
+};
     // 装備条件を満たす候補
     function getAvailableItems()
     {
@@ -7001,6 +7059,7 @@ function openEquipmentSearch(index, anchor)
 
     function updateResults()
     {
+        previewState.selectedId = null;
         results.replaceChildren();
 
         if(
@@ -7072,17 +7131,26 @@ function openEquipmentSearch(index, anchor)
                 // 装備を確定
                 // -----------------------
 
-                button.addEventListener(
-                    "click",
-                    () =>
-                    {
-                        state.equipment[index].itemId =
-                            item.id;
+button.addEventListener(
+    "click",
+    event =>
+    {
+        handleTouchTooltipSelection(
+            event,
+            item,
+            previewState,
+            () =>
+            {
+                state.equipment[index].itemId =
+                    item.id;
 
-                        closeEquipmentSearch();
-                        updateNormalEquipmentArea();
-                    }
-                );
+                closeEquipmentSearch();
+
+                updateNormalEquipmentArea();
+            }
+        );
+    }
+);
 
                 results.appendChild(button);
             }
@@ -7522,6 +7590,7 @@ function openSuperRareSearch(index, anchor)
 
     function updateResults()
     {
+        previewState.selectedId = null;
         results.replaceChildren();
 
         const items =
@@ -7570,19 +7639,27 @@ function openSuperRareSearch(index, anchor)
                 // -----------------------
                 // 選択確定
                 // -----------------------
+button.addEventListener(
+    "click",
+    event =>
+    {
+        handleTouchTooltipSelection(
+            event,
+            item,
+            previewState,
+            () =>
+            {
+                state.equipment[index].superRareId =
+                    Number(item.id);
 
-                button.addEventListener(
-                    "click",
-                    () =>
-                    {
-                        state.equipment[index].superRareId =
-                            Number(item.id);
+                closeSuperRareSearch();
 
-                        closeSuperRareSearch();
+                updateNormalEquipmentArea();
+            },
+        );
+    }
+);
 
-                        updateNormalEquipmentArea();
-                    }
-                );
 
                 results.appendChild(
                     button
@@ -7866,12 +7943,16 @@ function openGemSearch(index, anchor)
     results.className =
         "gem-search-results";
 
+const previewState = {
+    selectedId: null
+};
     // ===================================
     // 検索結果を更新
     // ===================================
 
     function updateResults()
     {
+        previewState.selectedId = null;
         hideTooltip();
 
         results.replaceChildren();
@@ -7945,18 +8026,27 @@ function openGemSearch(index, anchor)
                 // 宝石を確定
                 // -----------------------
 
-                button.addEventListener(
-                    "click",
-                    () =>
-                    {
-                        state.equipment[index].gemId =
-                            Number(item.id);
+button.addEventListener(
+    "click",
+    event =>
+    {
+        handleTouchTooltipSelection(
+            event,
+            item,
+            previewState,
+            () =>
+            {
+                state.equipment[index].gemId =
+                    Number(item.id);
 
-                        closeGemSearch();
+                closeGemSearch();
 
-                        updateNormalEquipmentArea();
-                    }
-                );
+                updateNormalEquipmentArea();
+            },
+            true
+        );
+    }
+);
 
                 results.appendChild(button);
             }
