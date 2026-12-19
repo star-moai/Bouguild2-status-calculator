@@ -5913,6 +5913,72 @@ row.insertBefore(
     superRareButton,
     titleSelect
 );
+// =======================================
+// パンドラ設定
+// =======================================
+
+// ラベル
+const pandoraLabel =
+    document.createElement("label");
+
+pandoraLabel.className =
+    "normal-equipment-pandora";
+
+// チェックボックス
+const pandoraCheckbox =
+    document.createElement("input");
+
+pandoraCheckbox.type = "checkbox";
+
+pandoraCheckbox.checked =
+    equipment.pandora === true;
+
+// パンドラの表示文字
+const pandoraText =
+    document.createElement("span");
+
+pandoraText.textContent =
+    "†";
+
+// チェックボックスと文字を追加
+pandoraLabel.append(
+    pandoraCheckbox,
+    pandoraText
+);
+
+// -----------------------
+// ON/OFF変更時
+// -----------------------
+
+pandoraCheckbox.addEventListener(
+    "change",
+    event =>
+    {
+        state.equipment[index].pandora =
+            event.target.checked;
+    }
+);
+
+// -----------------------
+// 装備枠のクリック処理と分離
+// -----------------------
+
+pandoraLabel.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
+    }
+);
+
+// -----------------------
+// 超レア称号の左側へ配置
+// -----------------------
+
+row.insertBefore(
+    pandoraLabel,
+    superRareButton
+);
 // 装備条件NGの警告
 if(isInvalid)
 {
