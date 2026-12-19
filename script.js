@@ -7638,6 +7638,7 @@ function openSuperRareSearch(index, anchor)
                 // -----------------------
                 // 選択確定
                 // -----------------------
+
                 button.addEventListener(
                     "click",
                     () =>
@@ -7650,7 +7651,6 @@ function openSuperRareSearch(index, anchor)
                         updateNormalEquipmentArea();
                     }
                 );
-
 
                 results.appendChild(
                     button
