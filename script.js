@@ -5917,66 +5917,61 @@ row.insertBefore(
 // パンドラ設定
 // =======================================
 
-// ラベル
-const pandoraLabel =
-    document.createElement("label");
+// 正方形のボタン
+const pandoraButton =
+    document.createElement("button");
 
-pandoraLabel.className =
+pandoraButton.type = "button";
+
+pandoraButton.className =
     "normal-equipment-pandora";
 
-// チェックボックス
-const pandoraCheckbox =
-    document.createElement("input");
+// 初期状態を表示
+function updatePandoraButton()
+{
+    const isOn =
+        state.equipment[index].pandora === true;
 
-pandoraCheckbox.type = "checkbox";
+    pandoraButton.textContent =
+        isOn ? "†" : "";
 
-pandoraCheckbox.checked =
-    equipment.pandora === true;
+    pandoraButton.setAttribute(
+        "aria-pressed",
+        String(isOn)
+    );
 
-// パンドラの表示文字
-const pandoraText =
-    document.createElement("span");
+    pandoraButton.title =
+        isOn
+            ? "パンドラ：ON"
+            : "パンドラ：OFF";
+}
 
-pandoraText.textContent =
-    "†";
-
-// チェックボックスと文字を追加
-pandoraLabel.append(
-    pandoraCheckbox,
-    pandoraText
-);
-
-// -----------------------
-// ON/OFF変更時
-// -----------------------
-
-pandoraCheckbox.addEventListener(
-    "change",
-    event =>
-    {
-        state.equipment[index].pandora =
-            event.target.checked;
-    }
-);
+// 初期表示
+updatePandoraButton();
 
 // -----------------------
-// 装備枠のクリック処理と分離
+// クリックでON/OFF
 // -----------------------
 
-pandoraLabel.addEventListener(
+pandoraButton.addEventListener(
     "click",
     event =>
     {
         event.stopPropagation();
+
+        state.equipment[index].pandora =
+            !state.equipment[index].pandora;
+
+        updatePandoraButton();
     }
 );
 
 // -----------------------
-// 超レア称号の左側へ配置
+// 超レア称号の左側に配置
 // -----------------------
 
 row.insertBefore(
-    pandoraLabel,
+    pandoraButton,
     superRareButton
 );
 // 装備条件NGの警告
