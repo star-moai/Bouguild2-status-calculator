@@ -3301,6 +3301,9 @@ function showTooltip(item, x, y, anchor = null)
                 x => x.id === item.id
             );
 
+        const isGemModification =
+            itemData.gemModification === true;
+ 
         if(equipment)
         {
             buildItemTooltip(
@@ -3999,6 +4002,10 @@ function buildItemTooltip(
     // 戦闘能力値
     // -----------------------
 
+const displayValue =
+    isGemModification
+        ? getGemModifiedValue(statName, value)
+        : value;
     appendStatSection(
         item,
         BATTLE_STATS,
@@ -4023,6 +4030,8 @@ function buildItemTooltip(
     // スキル
     // -----------------------
 
+if(!isGemModification)
+{
     const skills =
         getItemSkills(item);
 
@@ -4056,6 +4065,7 @@ function buildItemTooltip(
             }
         );
     }
+}
 }
 function showSkillTooltip(
     description,
@@ -4912,6 +4922,26 @@ function positionTooltip(
 
     tooltip.style.top =
         `${top}px`;
+}
+// =======================================
+// 宝石改造の戦闘能力値補正
+// =======================================
+
+function getGemModifiedValue(statName, value)
+{
+    if(typeof value !== "number")
+    {
+        return value;
+    }
+
+    // 魔法防御力だけ1/4
+    if(statName === "魔法防御力")
+    {
+        return value / 4;
+    }
+
+    // その他の戦闘能力値は1/2
+    return value / 2;
 }
 // =======================================
 // 進行度の選択待ち判定
@@ -7831,7 +7861,8 @@ function openGemSearch(index, anchor)
                             {
                                 type: "item",
                                 id: item.id,
-                                name: item.装備名
+                                name: item.装備名,
+                                gemModification: true
                             },
                             event.clientX,
                             event.clientY,
