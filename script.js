@@ -6150,35 +6150,73 @@ if(isInvalid)
 
     row.appendChild(warning);
 }
-            // -----------------------
-            // 入れ替えボタン
-            // -----------------------
+// =======================================
+// 装備入れ替えボタン
+// =======================================
 
-            const swapButton =
-                document.createElement("button");
+const swapButton =
+    document.createElement("button");
 
-            swapButton.type = "button";
+swapButton.type = "button";
 
-            swapButton.className =
-                "normal-equipment-swap";
+swapButton.className =
+    "normal-equipment-swap";
 
-            swapButton.textContent =
-                state.selectedEquipmentIndex ===
-                index
-                    ? "選択解除"
-                    : "入れ替え";
+// 現在選択中かどうか
+const isSwapSelected =
+    state.selectedEquipmentIndex === index;
 
-            swapButton.addEventListener(
-                "click",
-                () =>
-                {
-                    selectEquipmentForSwap(
-                        index
-                    );
-                }
-            );
+// -----------------------
+// 表示
+// -----------------------
 
-            row.appendChild(swapButton);
+swapButton.textContent = "⇄";
+
+// 選択状態
+swapButton.classList.toggle(
+    "selected",
+    isSwapSelected
+);
+
+// ツールチップ
+swapButton.title =
+    isSwapSelected
+        ? "入れ替え選択を解除"
+        : `装備${index + 1}を入れ替え対象に選択`;
+
+// アクセシビリティ
+swapButton.setAttribute(
+    "aria-label",
+    swapButton.title
+);
+
+swapButton.setAttribute(
+    "aria-pressed",
+    String(isSwapSelected)
+);
+
+// -----------------------
+// クリック時
+// -----------------------
+
+swapButton.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
+
+        selectEquipmentForSwap(index);
+    }
+);
+
+// -----------------------
+// 装備番号の左側に配置
+// -----------------------
+
+row.insertBefore(
+    swapButton,
+    number
+);
 
             area.appendChild(row);
         }
