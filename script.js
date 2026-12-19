@@ -5995,11 +5995,15 @@ penaltyDisplay.textContent =
         ? ""
         : `${penalty}%`;
 
-// ペナルティがある場合
+// =======================================
+// ペナルティに応じた色分け
+// =======================================
+
 if(penalty !== null)
 {
     penaltyDisplay.classList.add(
-        "has-penalty"
+        "has-penalty",
+        `penalty-${penalty}`
     );
 
     penaltyDisplay.title =
