@@ -1682,3 +1682,17 @@ select[hidden] {
     }
 
 }
+/* =========================
+   スマホのツールチップ操作
+========================= */
+
+@media (hover: none) and (pointer: coarse) {
+
+    #tooltip,
+    #skillTooltip {
+        pointer-events: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+}
