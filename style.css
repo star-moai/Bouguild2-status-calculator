@@ -1626,3 +1626,39 @@ select[hidden] {
 
     box-sizing: border-box;
 }
+/* =========================
+   iPhoneの入力欄自動拡大対策
+========================= */
+
+@media (hover: none) and (pointer: coarse) {
+
+    /* 装備検索 */
+
+    .equipment-search-input {
+        font-size: 16px;
+    }
+
+    /* 超レア検索 */
+
+    .super-rare-search-input {
+        font-size: 16px;
+    }
+
+    /* 宝石検索 */
+
+    .gem-search-input {
+        font-size: 16px;
+    }
+
+    /* 分類選択 */
+
+    .equipment-category-select {
+        font-size: 16px;
+    }
+
+    /* 通常称号 */
+
+    .normal-equipment-title {
+        font-size: 16px;
+    }
+}
