@@ -854,8 +854,16 @@ function createActionRateControls()
         }
     );
 
-    // 通常装備一覧の直前に配置
-    equipmentArea.before(area);
+// =======================================
+// 行動率設定欄を指定位置へ配置
+// =======================================
+
+const mount =
+    document.getElementById(
+        "actionRateMount"
+    );
+
+mount.appendChild(area);
 }
 function clearGolemArea()
 {
