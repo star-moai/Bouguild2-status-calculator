@@ -1883,3 +1883,137 @@ select[hidden] {
         flex: 0 0 34px;
     }
 }
+/* =========================
+   通常装備レイアウト最終調整
+========================= */
+
+/* 装備枠全体 */
+
+.normal-equipment-row {
+    display: flex;
+    flex-wrap: wrap;
+
+    align-items: center;
+
+    gap: 6px;
+
+    width: 100%;
+    min-width: 0;
+
+    box-sizing: border-box;
+}
+
+/* 装備番号 */
+
+.normal-equipment-row .normal-equipment-number {
+    flex: 0 0 52px;
+    min-width: 0;
+}
+
+/* ペナルティ */
+
+.normal-equipment-row .normal-equipment-penalty {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+}
+
+/* パンドラ */
+
+.normal-equipment-row .normal-equipment-pandora {
+    flex: 0 0 34px;
+}
+
+/* 超レア */
+
+.normal-equipment-row .normal-equipment-super-rare {
+    flex: 0 1 7.5em;
+
+    width: 7.5em;
+    min-width: 0;
+}
+
+/* 通常称号 */
+
+.normal-equipment-row .normal-equipment-title {
+    flex: 0 0 6.5em;
+
+    width: 6.5em;
+    min-width: 0;
+}
+
+/* 装備種 */
+
+.normal-equipment-row .normal-equipment-picker {
+    flex: 1 1 100px;
+
+    width: auto;
+    min-width: 80px;
+}
+
+/* 宝石改造 */
+
+.normal-equipment-row .normal-equipment-gem {
+    flex: 0 1 10.5em;
+
+    width: 10.5em;
+    min-width: 0;
+}
+
+/* インフォメーション */
+
+.normal-equipment-row .normal-equipment-info {
+    flex: 0 0 34px;
+
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+
+    margin-left: auto;
+}
+/* =========================
+   装備選択ボタンの高さ統一
+========================= */
+
+.normal-equipment-row .normal-equipment-picker,
+.normal-equipment-row .normal-equipment-super-rare,
+.normal-equipment-row .normal-equipment-gem,
+.normal-equipment-row .normal-equipment-title {
+    height: 34px;
+    min-height: 34px;
+
+    box-sizing: border-box;
+
+    padding-top: 4px;
+    padding-bottom: 4px;
+
+    line-height: normal;
+}
+/* =========================
+   スマホ用レイアウト
+========================= */
+
+@media (max-width: 600px) {
+
+    /* 装備種は横幅いっぱい */
+
+    .normal-equipment-row .normal-equipment-picker {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    /* 宝石改造 */
+
+    .normal-equipment-row .normal-equipment-gem {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
+
+    /* インフォメーション */
+
+    .normal-equipment-row .normal-equipment-info {
+        flex: 0 0 34px;
+
+        margin-left: auto;
+    }
+}
