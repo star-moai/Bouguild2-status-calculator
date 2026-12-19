@@ -7919,7 +7919,7 @@ function openGemSearch(index, anchor)
     input.type = "text";
 
     input.placeholder =
-        "宝石名・ふりがなで検索";
+        "宝石名で検索";
 
     input.className =
         "gem-search-input";
