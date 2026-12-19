@@ -4384,6 +4384,69 @@ function formatStat(
     );
 }
 // =======================================
+// 浮動小数点誤差の軽減
+// =======================================
+
+function normalizeCalculatedNumber(value)
+{
+    const number = Number(value);
+
+    if(!Number.isFinite(number))
+    {
+        return 0;
+    }
+
+    // 有効数字14桁で微小な計算誤差を軽減
+    const normalized =
+        Number(number.toPrecision(14));
+
+    return Object.is(normalized, -0)
+        ? 0
+        : normalized;
+}
+
+
+// =======================================
+// 五捨五超入
+// =======================================
+
+function roundHalfDown(value, digits = 0)
+{
+    const number =
+        normalizeCalculatedNumber(value);
+
+    const factor =
+        10 ** digits;
+
+    const absolute =
+        Math.abs(number);
+
+    const scaled =
+        normalizeCalculatedNumber(
+            absolute * factor
+        );
+
+    const integer =
+        Math.floor(scaled);
+
+    const fraction =
+        normalizeCalculatedNumber(
+            scaled - integer
+        );
+
+    // 0.5ちょうどは切り捨て
+    // 0.5を超えた場合だけ切り上げ
+    const rounded =
+        fraction > 0.5
+            ? integer + 1
+            : integer;
+
+    return normalizeCalculatedNumber(
+        Math.sign(number) *
+        rounded / factor
+    );
+}
+// =======================================
 // 能力値一覧の表示
 // =======================================
 
@@ -7452,17 +7515,25 @@ function calculateSingleEquipment(index)
     // 計算結果
     // -----------------------------------
 
-    const result = {
-        itemId: item.id,
-        gemId: gem?.id ?? null,
-        superRareId: superRare?.id ?? null,
-        title: equipment.title,
-        pandora: equipment.pandora === true,
+const result = {
+    itemId: item.id,
+    gemId: gem?.id ?? null,
+    superRareId: superRare?.id ?? null,
+    title: equipment.title,
+    pandora: equipment.pandora === true,
 
-        battleStats: {},
-        baseStats: {},
-        skillIds: []
-    };
+    // 装備の完全名称
+    displayName: getFullEquipmentName(
+        equipment,
+        item,
+        superRare,
+        gem
+    ),
+
+    battleStats: {},
+    baseStats: {},
+    skillIds: []
+};
 
     // ===================================
     // 戦闘能力値
@@ -7558,8 +7629,23 @@ function calculateSingleEquipment(index)
                 }
             }
 
-            result.battleStats[statName] =
-                value;
+// ===================================
+// 保持する数値を確定
+// ===================================
+
+// 浮動小数点誤差を軽減
+value =
+    normalizeCalculatedNumber(value);
+
+// 最大HPだけ小数点以下を切り捨て
+if(statName === "最大HP")
+{
+    value = Math.floor(value);
+}
+
+// 計算結果を保持
+result.battleStats[statName] =
+    value;
         }
     );
 
@@ -7578,8 +7664,10 @@ function calculateSingleEquipment(index)
                     ? Number(gem[statName]) || 0
                     : 0;
 
-            result.baseStats[statName] =
-                itemValue + gemValue;
+result.baseStats[statName] =
+    normalizeCalculatedNumber(
+        itemValue + gemValue
+    );
         }
     );
 
@@ -7628,6 +7716,103 @@ function calculateSingleEquipment(index)
     // 宝石のスキルは追加しない
 
     return result;
+}
+// =======================================
+// 装備合計値の表示用数値
+// =======================================
+
+function getEquipmentDisplayValue(
+    statName,
+    value
+)
+{
+    // 最大HPは保持時に切り捨て済み
+    if(statName === "最大HP")
+    {
+        return value;
+    }
+
+    // 必殺率は浮動小数点誤差のみ補正
+    if(statName === "必殺率")
+    {
+        return normalizeCalculatedNumber(value);
+    }
+
+    // 攻撃回数は小数第2位で五捨五超入
+    if(statName === "攻撃回数")
+    {
+        return roundHalfDown(value, 1);
+    }
+
+    // その他は整数に五捨五超入
+    return roundHalfDown(value, 0);
+}
+// =======================================
+// 装備の完全名称を生成
+// =======================================
+
+function getFullEquipmentName(
+    equipment,
+    item,
+    superRare,
+    gem
+)
+{
+    // 装備本体がない場合
+    if(!item)
+    {
+        return "";
+    }
+
+    let name = "";
+
+    // -----------------------
+    // パンドラ
+    // -----------------------
+
+    if(equipment.pandora === true)
+    {
+        name += "†";
+    }
+
+    // -----------------------
+    // 超レア称号
+    // -----------------------
+
+    if(superRare)
+    {
+        name += superRare.超レア;
+    }
+
+    // -----------------------
+    // 通常称号
+    // -----------------------
+
+    if(
+        equipment.title &&
+        equipment.title !== "(無称号)" &&
+        equipment.title !== "無称号"
+    )
+    {
+        name += equipment.title;
+    }
+
+    // -----------------------
+    // 装備本体
+    // -----------------------
+
+    name += item.装備名;
+
+    // -----------------------
+    // 宝石改造
+    // -----------------------
+
+    if(gem)
+    {
+        name += `[${gem.装備名}]`;
+    }
+
+    return name;
 }
 // =======================================
 // 通常装備60枠分の計算結果を更新
@@ -9380,39 +9565,69 @@ function openEquipmentDetail(index, anchor)
                     String(calculated.itemId)
             );
 
-        // -----------------------------------
-        // 見出し
-        // -----------------------------------
+// ===================================
+// 装備の完全名称
+// ===================================
 
-        const title =
-            document.createElement("h3");
+const title =
+    document.createElement("h3");
 
-        title.textContent =
-            item?.装備名 ?? "装備詳細";
+title.textContent =
+    calculated.displayName ??
+    item?.装備名 ??
+    "装備詳細";
 
-        panel.appendChild(title);
+panel.appendChild(title);
 
-        // -----------------------------------
-        // 戦闘能力値
-        // -----------------------------------
+// ===================================
+// 戦闘能力値の表示用データ
+// ===================================
 
-        appendStatSection(
-            calculated.battleStats,
-            BATTLE_STATS,
-            "戦闘能力値",
-            panel
-        );
+const displayBattleStats = {};
 
-        // -----------------------------------
-        // 基本能力値
-        // -----------------------------------
+BATTLE_STATS.forEach(
+    statName =>
+    {
+        displayBattleStats[statName] =
+            getEquipmentDisplayValue(
+                statName,
+                calculated.battleStats[statName]
+            );
+    }
+);
 
-        appendStatSection(
-            calculated.baseStats,
-            BASE_STATS,
-            "基本能力値補正",
-            panel
-        );
+appendStatSection(
+    displayBattleStats,
+    BATTLE_STATS,
+    "戦闘能力値",
+    panel
+);
+
+
+// ===================================
+// 基本能力値の表示用データ
+// ===================================
+
+const displayBaseStats = {};
+
+BASE_STATS.forEach(
+    statName =>
+    {
+        displayBaseStats[statName] =
+            getEquipmentDisplayValue(
+                statName,
+                calculated.baseStats[statName]
+            );
+    }
+);
+
+appendStatSection(
+    displayBaseStats,
+    BASE_STATS,
+    "基本能力値補正",
+    panel
+);
+
 
         // -----------------------------------
         // スキル
