@@ -3311,6 +3311,27 @@ function showTooltip(item, x, y, anchor = null)
         }
     }
 
+// -----------------------
+// 超レア称号
+// -----------------------
+
+else if(item.type === "superRare")
+{
+    const superRare =
+        superRareData.find(
+            x =>
+                String(x.id) ===
+                String(item.id)
+        );
+
+    if(superRare)
+    {
+        buildSuperRareTooltip(
+            superRare,
+            tooltip
+        );
+    }
+}
     // -----------------------
     // ゴーレム改造
     // -----------------------
@@ -3418,7 +3439,10 @@ const isTouchDevice =
 if(
     isTouchDevice &&
     anchor &&
-    item.type === "item"
+    (
+        item.type === "item" ||
+        item.type === "superRare"
+    )
 )
 {
     positionMobileTooltip(
@@ -4221,6 +4245,59 @@ function buildItemTooltip(
             );
         }
     }
+}
+// =======================================
+// 超レア称号のツールチップ
+// =======================================
+
+function buildSuperRareTooltip(
+    superRare,
+    tooltip
+)
+{
+    // -----------------------
+    // 超レア称号名
+    // -----------------------
+
+    const title =
+        document.createElement("h3");
+
+    title.textContent =
+        superRare.超レア;
+
+    tooltip.appendChild(title);
+
+    // -----------------------
+    // スキル一覧
+    // -----------------------
+
+    const skills =
+        getItemSkills(superRare);
+
+    if(skills.length === 0)
+    {
+        return;
+    }
+
+    const heading =
+        document.createElement("h4");
+
+    heading.textContent = "スキル";
+
+    tooltip.appendChild(heading);
+
+    skills.forEach(
+        skill =>
+        {
+            const element =
+                createTooltipSkill(
+                    skill.スキル名,
+                    skill.詳細 ?? "詳細情報なし"
+                );
+
+            tooltip.appendChild(element);
+        }
+    );
 }
 function showSkillTooltip(
     description,
@@ -5102,43 +5179,48 @@ function getGemModifiedValue(statName, value)
 // スマホ用：ツールチップ確認後に選択
 // =======================================
 
+// =======================================
+// スマホ用：ツールチップ確認後に選択
+// =======================================
+
 function handleTouchTooltipSelection(
     event,
     item,
     previewState,
     onSelect,
-    gemModification = false
+    gemModification = false,
+    tooltipType = "item"
 )
 {
-// =======================================
-// タッチ操作かどうか
-// =======================================
+    const isTouch =
+        event.pointerType === "touch" ||
+        window.matchMedia(
+            "(hover: none) and (pointer: coarse)"
+        ).matches;
 
-const isTouch =
-    event.pointerType === "touch" ||
-    window.matchMedia(
-        "(hover: none) and (pointer: coarse)"
-    ).matches;
-
-    // PCでは従来どおり1クリックで確定
+    // PCでは1クリックで確定
     if(!isTouch)
     {
         onSelect();
         return;
     }
 
-    const itemId = String(item.id);
+    const itemId =
+        String(item.id);
 
-    // 1回目：詳細を表示
+    // 1回目：詳細表示
     if(previewState.selectedId !== itemId)
     {
         previewState.selectedId = itemId;
 
         showTooltip(
             {
-                type: "item",
+                type: tooltipType,
                 id: item.id,
-                name: item.装備名,
+                name:
+                    tooltipType === "superRare"
+                        ? item.超レア
+                        : item.装備名,
                 gemModification
             },
             event.clientX,
@@ -5149,7 +5231,7 @@ const isTouch =
         return;
     }
 
-    // 2回目：選択を確定
+    // 2回目：選択確定
     previewState.selectedId = null;
 
     hideTooltip();
@@ -7711,13 +7793,18 @@ function openSuperRareSearch(index, anchor)
 
     results.className =
         "super-rare-search-results";
-
+    
+const previewState = {
+    selectedId: null
+};
     // ===================================
     // 検索結果を更新
     // ===================================
 
     function updateResults()
     {
+previewState.selectedId = null;
+hideTooltip();
         results.replaceChildren();
 
         const items =
@@ -7767,18 +7854,58 @@ function openSuperRareSearch(index, anchor)
                 // 選択確定
                 // -----------------------
 
-                button.addEventListener(
-                    "click",
-                    () =>
-                    {
-                        state.equipment[index].superRareId =
-                            Number(item.id);
+// -----------------------
+// PC：マウスホバーで詳細表示
+// -----------------------
 
-                        closeSuperRareSearch();
+button.addEventListener(
+    "mouseenter",
+    event =>
+    {
+        showTooltip(
+            {
+                type: "superRare",
+                id: item.id,
+                name: item.超レア
+            },
+            event.clientX,
+            event.clientY,
+            event.currentTarget
+        );
+    }
+);
 
-                        updateNormalEquipmentArea();
-                    }
-                );
+button.addEventListener(
+    "mouseleave",
+    hideTooltip
+);
+
+// -----------------------
+// 選択確定
+// -----------------------
+
+button.addEventListener(
+    "click",
+    event =>
+    {
+        handleTouchTooltipSelection(
+            event,
+            item,
+            previewState,
+            () =>
+            {
+                state.equipment[index].superRareId =
+                    Number(item.id);
+
+                closeSuperRareSearch();
+
+                updateNormalEquipmentArea();
+            },
+            false,
+            "superRare"
+        );
+    }
+);
 
                 results.appendChild(
                     button
