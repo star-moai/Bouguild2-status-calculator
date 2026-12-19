@@ -1662,3 +1662,23 @@ select[hidden] {
         font-size: 16px;
     }
 }
+/* =========================
+   スマホの分類選択欄
+========================= */
+
+@media (hover: none) and (pointer: coarse) {
+
+    .equipment-category-select {
+        font-size: 16px;
+
+        height: 46px;
+        min-height: 46px;
+
+        padding: 8px 12px;
+
+        line-height: normal;
+
+        box-sizing: border-box;
+    }
+
+}
