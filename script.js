@@ -3305,7 +3305,7 @@ function showTooltip(item, x, y, anchor = null)
         {
             buildItemTooltip(
                 equipment,
-                tooltip
+                tooltip,
                 item.gemModification === true
            );
         }
