@@ -3300,16 +3300,14 @@ function showTooltip(item, x, y, anchor = null)
             itemData.find(
                 x => x.id === item.id
             );
-
-        const isGemModification =
-            itemData.gemModification === true;
  
         if(equipment)
         {
             buildItemTooltip(
                 equipment,
                 tooltip
-            );
+                item.gemModification === true
+           );
         }
     }
 
@@ -3978,7 +3976,8 @@ function getItemSkills(item)
 
 function buildItemTooltip(
     item,
-    tooltip
+    tooltip,
+    isGemModification = false
 )
 {
     // -----------------------
@@ -3986,38 +3985,69 @@ function buildItemTooltip(
     // -----------------------
 
     const title =
-        document.createElement(
-            "h3"
-        );
+        document.createElement("h3");
 
     title.textContent =
         item.装備名;
 
-    tooltip.appendChild(
-        title
-    );
+    tooltip.appendChild(title);
 
 
     // -----------------------
     // 戦闘能力値
     // -----------------------
 
-const displayValue =
-    isGemModification
-        ? getGemModifiedValue(statName, value)
-        : value;
-    appendStatSection(
-        item,
-        BATTLE_STATS,
-        "戦闘能力値",
-        tooltip
-    );
+    if(isGemModification)
+    {
+        // 元データを書き換えないようコピー
+        const modifiedItem = {
+            ...item
+        };
+
+        // 宝石改造用の倍率を適用
+        BATTLE_STATS.forEach(
+            statName =>
+            {
+                const value =
+                    item[statName];
+
+                if(typeof value !== "number")
+                {
+                    return;
+                }
+
+                modifiedItem[statName] =
+                    getGemModifiedValue(
+                        statName,
+                        value
+                    );
+            }
+        );
+
+        appendStatSection(
+            modifiedItem,
+            BATTLE_STATS,
+            "戦闘能力値",
+            tooltip
+        );
+    }
+    else
+    {
+        // 通常装備は従来どおり
+        appendStatSection(
+            item,
+            BATTLE_STATS,
+            "戦闘能力値",
+            tooltip
+        );
+    }
 
 
     // -----------------------
     // 基本能力値補正
     // -----------------------
 
+    // 宝石改造でも変更しない
     appendStatSection(
         item,
         BASE_STATS,
@@ -4030,42 +4060,39 @@ const displayValue =
     // スキル
     // -----------------------
 
-if(!isGemModification)
-{
-    const skills =
-        getItemSkills(item);
-
-    if(skills.length > 0)
+    // 宝石改造ではスキルを表示しない
+    if(!isGemModification)
     {
-        const heading =
-            document.createElement(
-                "h4"
-            );
+        const skills =
+            getItemSkills(item);
 
-        heading.textContent =
-            "スキル";
+        if(skills.length > 0)
+        {
+            const heading =
+                document.createElement("h4");
 
-        tooltip.appendChild(
-            heading
-        );
+            heading.textContent =
+                "スキル";
 
-        skills.forEach(
-            skill =>
-            {
-                const element =
-                    createTooltipSkill(
-                        skill.スキル名,
-                        skill.詳細 ??
-                        "詳細情報なし"
+            tooltip.appendChild(heading);
+
+            skills.forEach(
+                skill =>
+                {
+                    const element =
+                        createTooltipSkill(
+                            skill.スキル名,
+                            skill.詳細 ??
+                            "詳細情報なし"
+                        );
+
+                    tooltip.appendChild(
+                        element
                     );
-
-                tooltip.appendChild(
-                    element
-                );
-            }
-        );
+                }
+            );
+        }
     }
-}
 }
 function showSkillTooltip(
     description,
