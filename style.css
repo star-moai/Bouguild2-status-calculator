@@ -1413,6 +1413,13 @@ select[hidden] {
    装備設定項目の幅
 ========================= */
 
+/* 装備番号 */
+
+.normal-equipment-row .normal-equipment-number {
+    flex: 0 0 65px;
+    min-width: 0;
+}
+
 /* 装備数ペナルティ */
 
 .normal-equipment-row .normal-equipment-penalty {
@@ -1432,26 +1439,26 @@ select[hidden] {
 /* 超レア称号 */
 
 .normal-equipment-row .normal-equipment-super-rare {
-    flex: 1 1 150px;
+    flex: 0 1 7.5em;
 
-    width: auto;
-    min-width: 120px;
+    width: 7.5em;
+    min-width: 0;
     max-width: 100%;
 }
 
 /* 通常称号 */
 
 .normal-equipment-row .normal-equipment-title {
-    flex: 0 1 110px;
+    flex: 0 0 6.5em;
 
-    width: 110px;
-    min-width: 100px;
+    width: 6.5em;
+    min-width: 0;
 }
 
 /* 装備種 */
 
 .normal-equipment-row .normal-equipment-picker {
-    flex: 2 1 200px;
+    flex: 1 1 180px;
 
     width: auto;
     min-width: 0;
@@ -1460,11 +1467,17 @@ select[hidden] {
 /* 宝石改造 */
 
 .normal-equipment-row .normal-equipment-gem {
-    flex: 1 1 140px;
+    flex: 0 1 10.5em;
 
-    width: auto;
-    min-width: 110px;
+    width: 10.5em;
+    min-width: 0;
     max-width: 100%;
+}
+
+/* 入れ替え */
+
+.normal-equipment-row .normal-equipment-swap {
+    flex: 0 0 auto;
 }
 /* =========================
    スマホ表示
@@ -1473,11 +1486,14 @@ select[hidden] {
 @media (max-width: 600px) {
 
     .normal-equipment-row {
-        padding: 6px;
-
         gap: 6px;
+        padding: 6px;
+    }
 
-        align-items: center;
+    /* 装備番号 */
+
+    .normal-equipment-row .normal-equipment-number {
+        flex: 0 0 60px;
     }
 
     /* ペナルティ */
@@ -1495,38 +1511,43 @@ select[hidden] {
     /* 超レア称号 */
 
     .normal-equipment-row .normal-equipment-super-rare {
-        flex: 1 1 140px;
+        flex: 1 1 110px;
 
-        min-width: 110px;
+        min-width: 0;
     }
 
     /* 通常称号 */
 
     .normal-equipment-row .normal-equipment-title {
-        flex: 1 1 110px;
+        flex: 0 0 90px;
 
-        min-width: 100px;
-        width: auto;
+        width: 90px;
+        min-width: 0;
     }
 
     /* 装備種 */
 
     .normal-equipment-row .normal-equipment-picker {
         flex: 1 1 100%;
-
         min-width: 0;
     }
 
     /* 宝石改造 */
 
     .normal-equipment-row .normal-equipment-gem {
-        flex: 1 1 140px;
+        flex: 1 1 120px;
 
-        min-width: 110px;
+        min-width: 0;
+    }
+
+    /* 入れ替え */
+
+    .normal-equipment-row .normal-equipment-swap {
+        flex: 0 0 auto;
     }
 }
 /* =========================
-   長い装備名の省略表示
+   長い名称の省略表示
 ========================= */
 
 .normal-equipment-picker,
@@ -1535,6 +1556,24 @@ select[hidden] {
     white-space: nowrap;
 
     overflow: hidden;
-
     text-overflow: ellipsis;
+}
+/* =========================
+   装備枠の余白調整
+========================= */
+
+.normal-equipment-row {
+    display: flex;
+    flex-wrap: wrap;
+
+    align-items: center;
+
+    gap: 6px;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 6px 8px;
+
+    box-sizing: border-box;
 }
