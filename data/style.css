@@ -1,0 +1,1628 @@
+body {
+
+    font-family: sans-serif;
+
+    max-width: 800px;
+
+    margin: 20px auto;
+
+    padding: 20px;
+
+}
+
+h1 {
+
+    margin-bottom: 30px;
+
+}
+
+label {
+
+    display: inline-block;
+
+    width: 120px;
+
+    margin-top: 10px;
+
+}
+
+select {
+
+    width: 320px;
+
+    height: 30px;
+
+}
+
+input {
+
+    height: 25px;
+
+}
+
+select:disabled,
+input:disabled {
+
+    background-color: #dddddd;
+
+}
+
+#levelInput {
+
+    width: 60px;
+
+    text-align: right;
+
+}
+
+#maxLevelLabel {
+
+    margin-left: 10px;
+
+}
+#characterCreation {
+
+    border: 1px solid #cccccc;
+
+    padding: 20px;
+
+    border-radius: 8px;
+
+}
+#equipmentCreation {
+
+    border: 1px solid #cccccc;
+
+    padding: 20px;
+
+    border-radius: 8px;
+
+}
+#golemContainer {
+    display: none;
+}
+.golem-active,
+.golem-inactive {
+
+    margin-top: 2px;
+
+    margin-bottom: 2px;
+
+    border-radius: 4px;
+    
+    color: white;
+
+    border: none;
+
+    padding: 4px 10px;
+
+    cursor: pointer;
+
+}.golem-active {
+
+    background-color: #4caf50;
+
+}
+
+.golem-inactive {
+
+    background-color: #a9a9a9;
+
+}
+#golemArea div {
+
+    margin-top: 3px;
+
+    margin-bottom: 3px;
+
+}
+/* ゴーレム改造の小分類 */
+
+.golem-group {
+    margin-bottom: 8px;
+}
+
+/* 小分類の見出し */
+
+.golem-group-header {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+
+    padding: 8px 12px;
+
+    background-color: #e4e8ed;
+    color: #222;
+
+    border: 1px solid #aaa;
+    border-radius: 5px;
+
+    text-align: left;
+    font-size: 16px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+/* マウスを乗せた時 */
+
+.golem-group-header:hover {
+    background-color: #d2d9e2;
+}
+
+/* 展開された改造一覧 */
+
+.golem-group-content {
+    margin-top: 8px;
+    margin-bottom: 12px;
+    padding-left: 10px;
+}
+.golemHeader {
+
+    text-align: right;
+
+    margin-bottom: 10px;
+
+}
+.popup {
+
+    display: none;
+
+    position: fixed;
+
+    top: 10%;
+
+    left: 10%;
+
+    width: 80%;
+
+    max-height: 80%;
+
+    overflow-y: auto;
+
+    background-color: white;
+
+    border: 2px solid black;
+
+    padding: 20px;
+
+    z-index: 1000;
+}
+/* =========================
+   親ツールチップ
+========================= */
+
+.tooltip {
+    display: none;
+
+    position: fixed;
+    z-index: 9999;
+
+    box-sizing: border-box;
+
+    width: max-content;
+    max-width: min(450px, 90vw);
+    max-height: 75vh;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    padding: 12px;
+
+    background-color: white;
+    color: #222;
+
+    border: 1px solid #666;
+    border-radius: 6px;
+
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.25);
+
+    line-height: 1.5;
+
+    pointer-events: auto;
+}
+/* ツールチップ内のスキル名 */
+
+.tooltip-skill {
+    color: #2563eb;
+    cursor: pointer;
+}
+
+/* スキル名にカーソルを乗せた時 */
+
+.tooltip-skill:hover {
+    color: #1d4ed8;
+}
+
+/* スキル名と詳細表示をまとめる領域 */
+
+.tooltip-skill-wrapper {
+    position: relative;
+    width: fit-content;
+}
+
+/* =========================
+   二段目ツールチップ
+========================= */
+
+.skill-tooltip {
+    display: none;
+
+    position: fixed;
+    z-index: 10000;
+
+    box-sizing: border-box;
+
+    width: max-content;
+    max-width: min(320px, 85vw);
+    max-height: 75vh;
+
+    overflow-y: auto;
+
+    padding: 12px;
+
+    background-color: #f8fafc;
+    color: #222;
+
+    border: 1px solid #666;
+    border-radius: 6px;
+
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.25);
+
+    line-height: 1.5;
+
+    pointer-events: auto;
+}
+
+/* スキル名 */
+
+.tooltip-skill {
+    color: #2563eb;
+
+    cursor: pointer;
+
+}
+
+.tooltip-skill:hover {
+    color: #1d4ed8;
+}
+
+.tooltip-skill-wrapper {
+    width: fit-content;
+    margin-bottom: 4px;
+}
+///////////
+/* ツールチップ内の見出し */
+
+.tooltip h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+/* スキル分類の見出し */
+
+.tooltip h4 {
+    margin-top: 12px;
+    margin-bottom: 5px;
+
+    padding-bottom: 3px;
+
+    border-bottom: 1px solid #ccc;
+}
+///////////
+/* 装備詳細ツールチップ */
+
+.tooltip {
+    max-width: 450px;
+    max-height: 75vh;
+
+    overflow-y: auto;
+
+    line-height: 1.5;
+}
+
+/* 能力値・スキルの見出し */
+
+.tooltip h4 {
+    margin-top: 12px;
+    margin-bottom: 5px;
+
+    padding-bottom: 4px;
+
+    border-bottom: 1px solid #ccc;
+
+    color: #333;
+}
+
+/* 能力値の余白 */
+
+.tooltip h4 + div {
+    margin-top: 4px;
+}
+/* =========================
+   固有装備一覧
+========================= */
+
+/* 1行分 */
+
+.fixed-equipment-row {
+    display: block;
+
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+/* 装備名 */
+
+.fixed-equipment-name {
+    display: inline-block;
+
+    width: fit-content;
+
+    padding: 2px 4px;
+}
+
+/* ツールチップがある装備 */
+
+.fixed-equipment-hover {
+    cursor: help;
+}
+
+/* カーソルを乗せたとき */
+
+.fixed-equipment-hover:hover {
+    background-color: #e8f0fe;
+
+    border-radius: 4px;
+}
+
+/* インデント */
+
+.fixed-equipment-indent {
+    padding-left: 20px;
+}
+
+/* NPC固有装備・ゴーレム改造見出し */
+
+.fixed-equipment-heading {
+    margin-top: 16px;
+    margin-bottom: 8px;
+
+    padding-bottom: 4px;
+
+    border-bottom: 1px solid #ccc;
+
+    font-size: 16px;
+    font-weight: bold;
+}
+/* =========================
+   選択肢プレビュー
+========================= */
+
+.select-preview-wrapper {
+    position: relative;
+    display: inline-block;
+    margin-left: 0;
+    vertical-align: middle;
+}
+
+/* 選択欄本体 */
+
+/* 選択欄本体 */
+
+.select-preview-button {
+    min-width: 180px;
+    min-height: 40px;
+
+    box-sizing: border-box;
+
+    padding: 6px 28px 6px 10px;
+
+    font-size: 14px;
+    line-height: 1.5;
+
+    text-align: left;
+
+    background-color: white;
+    color: #222;
+
+    border: 1px solid #999;
+    border-radius: 4px;
+
+    cursor: pointer;
+
+    position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 右端の矢印 */
+
+.select-preview-button::after {
+    content: "▼";
+
+    position: absolute;
+
+    right: 10px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    font-size: 10px;
+
+    color: #666;
+}
+
+/* カーソルを乗せたとき */
+
+.select-preview-button:hover {
+    background-color: #f5f8ff;
+    border-color: #6699cc;
+}
+
+/* 開いているとき */
+
+.select-preview-button[aria-expanded="true"] {
+    border-color: #4477cc;
+    background-color: #f5f8ff;
+}
+
+/* 無効状態 */
+
+.select-preview-button:disabled {
+    background-color: #eee;
+    color: #888;
+    cursor: default;
+}
+
+/* 元のセレクトボックス */
+
+select[hidden] {
+    display: none !important;
+}
+
+
+.select-preview-menu {
+    position: absolute;
+
+    top: 100%;
+    left: 0;
+
+    min-width: 180px;
+    max-height: 300px;
+
+    overflow-y: auto;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 5px;
+
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+
+    z-index: 9000;
+    width: 100%;
+    min-width: 0;
+
+    box-sizing: border-box;
+}
+
+.select-preview-menu[hidden] {
+    display: none;
+}
+
+.select-preview-option {
+    display: block;
+
+    width: 100%;
+
+    padding: 6px 10px;
+
+    text-align: left;
+
+    background: white;
+    border: none;
+
+    cursor: pointer;
+}
+
+.select-preview-option:hover {
+    background: #e8f0fe;
+}
+
+.select-preview-option:disabled {
+    color: #999;
+    cursor: default;
+}
+
+.select-preview-option:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+}
+/* =========================
+   ゴーレム改造ツールチップ
+========================= */
+
+.golem-tooltip-target {
+    display: inline-block;
+
+    width: fit-content;
+
+    cursor: help;
+
+    padding: 2px 4px;
+
+    border-radius: 4px;
+}
+
+.golem-tooltip-target:hover {
+    background-color: #e8f0fe;
+}
+/* 未選択時の文字色 */
+
+.select-preview-placeholder {
+    color: #888;
+}
+/* =========================
+   選択不可の表示
+========================= */
+
+.select-preview-unavailable {
+    color: #888;
+
+    text-align: center;
+
+    background-color: #eee;
+
+    cursor: not-allowed;
+}
+
+/* 選択不可なら矢印を消す */
+
+.select-preview-unavailable::after {
+    display: none;
+}
+/* =========================
+   選択不可の表示
+========================= */
+
+.select-preview-unavailable {
+    color: #888;
+
+    text-align: center;
+
+    background-color: #eee;
+
+    cursor: not-allowed;
+}
+
+/* 選択不可なら矢印を消す */
+
+.select-preview-unavailable::after {
+    display: none;
+}
+/* =========================
+   キャラメイク選択欄の統一
+========================= */
+
+/* プレビュー式の選択欄 */
+
+.select-preview-wrapper {
+    width: 320px;
+    max-width: 100%;
+    margin-left: 0;
+
+    box-sizing: border-box;
+}
+
+.select-preview-button {
+    width: 100%;
+    min-width: 0;
+
+    height: 40px;
+    min-height: 40px;
+
+    box-sizing: border-box;
+
+    padding: 6px 28px 6px 10px;
+
+    font-size: 14px;
+    line-height: 1.5;
+
+    border: 1px solid #999;
+    border-radius: 4px;
+}
+
+/* =========================
+   NPC・進行度を含む共通選択欄
+========================= */
+
+.select-preview-wrapper {
+    width: 320px;
+    max-width: 100%;
+    margin-left: 0;
+    box-sizing: border-box;
+}
+
+.select-preview-button {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    min-width: 0;
+
+    box-sizing: border-box;
+
+    padding: 6px 28px 6px 10px;
+
+    font-size: 14px;
+
+    text-align: left;
+}
+
+/* 無効状態 */
+
+.select-preview-button:disabled {
+    color: #888;
+    background-color: #eee;
+}
+
+/* 使用不可を表す横棒 */
+
+.select-preview-unavailable {
+    text-align: center;
+}
+
+/* 横棒のときだけ矢印を非表示 */
+
+.select-preview-unavailable::after {
+    display: none;
+}
+/* =========================
+   現在装備枠数
+========================= */
+
+.equipment-slot-info {
+    margin-top: 8px;
+    margin-bottom: 12px;
+
+    padding: 8px 12px;
+
+    background-color: #f5f5f5;
+
+    border: 1px solid #ddd;
+    border-radius: 4px;
+
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* 装備枠がマイナス */
+
+.equipment-slots-negative {
+    color: #d00000;
+}
+/* =========================
+   通常装備
+========================= */
+
+#equipmentSection {
+    margin-top: 24px;
+}
+
+.equipment-summary {
+    margin-bottom: 10px;
+
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.equipment-help {
+    margin-bottom: 12px;
+
+    font-size: 13px;
+    color: #666;
+}
+
+/* 装備1行 */
+
+
+/* 有効な装備枠 */
+
+
+/* 無効な装備枠 */
+
+
+/* 入れ替え対象 */
+
+
+/* 装備番号 */
+
+
+/* 装備内容 */
+
+
+/* =========================
+   装備入れ替えボタン
+========================= */
+
+
+/* マウスを重ねたとき */
+
+
+/* 入れ替え対象として選択中 */
+
+
+/* キーボード操作 */
+
+
+/* =========================
+   通常装備の検索
+========================= */
+
+
+/* 検索画面 */
+
+.equipment-search-panel {
+    position: fixed;
+
+    width: 320px;
+    max-width: calc(100vw - 16px);
+
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 10px;
+
+    background: white;
+
+    border: 1px solid #999;
+    border-radius: 6px;
+
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+
+    z-index: 9500;
+}
+
+/* 検索入力欄 */
+
+.equipment-search-input {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 8px;
+
+    font-size: 14px;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+}
+
+/* 結果一覧 */
+
+.equipment-search-results {
+    max-height: 240px;
+    overflow-y: auto;
+
+    margin-top: 8px;
+}
+
+/* 候補 */
+
+.equipment-search-result {
+    display: block;
+
+    width: 100%;
+
+    padding: 7px 10px;
+
+    text-align: left;
+
+    background: white;
+    border: none;
+
+    cursor: pointer;
+}
+
+.equipment-search-result:hover,
+.equipment-search-result:focus-visible {
+    background: #e8f0fe;
+}
+
+/* 注意表示 */
+
+.equipment-search-notice {
+    padding: 8px;
+    font-size: 12px;
+    color: #666;
+}
+
+/* 操作ボタン */
+
+.equipment-search-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    margin-top: 10px;
+}
+/* =========================
+   装備検索モード切り替え
+========================= */
+
+.equipment-search-modes {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.equipment-search-modes button {
+    flex: 1;
+
+    padding: 7px 4px;
+
+    background: #eee;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    cursor: pointer;
+}
+
+.equipment-search-modes button.active {
+    background: #dceaff;
+    border-color: #4477cc;
+
+    font-weight: bold;
+}
+
+/* =========================
+   分類選択
+========================= */
+
+.equipment-category-area {
+    margin-bottom: 8px;
+}
+
+.equipment-category-area[hidden],
+.equipment-search-input[hidden] {
+    display: none;
+}
+
+/* =========================
+   分類選択欄
+========================= */
+
+.equipment-category-select {
+    display: block;
+
+    width: 100%;
+    min-height: 42px;
+
+    padding: 8px 10px;
+    margin-bottom: 6px;
+
+    box-sizing: border-box;
+
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 13px;
+    line-height: normal;
+
+    cursor: pointer;
+}
+.equipment-category-select:disabled {
+    background: #eee;
+    color: #888;
+}
+/* =========================
+   通常装備の通常称号
+========================= */
+
+
+/* =========================
+   超レア称号選択ボタン
+========================= */
+
+
+/* =========================
+   超レア検索画面
+========================= */
+
+.super-rare-search-panel {
+    position: fixed;
+
+    width: 320px;
+    max-width: calc(100vw - 16px);
+
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 10px;
+
+    background: white;
+
+    border: 1px solid #999;
+    border-radius: 6px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.25);
+
+    z-index: 9500;
+}
+
+/* 検索入力欄 */
+
+.super-rare-search-input {
+    width: 100%;
+
+    padding: 8px;
+
+    box-sizing: border-box;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 14px;
+}
+
+/* 検索結果 */
+
+.super-rare-search-results {
+    max-height: 240px;
+    overflow-y: auto;
+
+    margin-top: 8px;
+}
+
+/* 検索候補 */
+
+.super-rare-search-result {
+    display: block;
+
+    width: 100%;
+
+    padding: 7px 10px;
+
+    text-align: left;
+
+    background: white;
+    border: none;
+
+    cursor: pointer;
+}
+
+.super-rare-search-result:hover,
+.super-rare-search-result:focus-visible {
+    background: #e8f0fe;
+}
+
+/* 現在選択中 */
+
+.super-rare-search-result.selected {
+    background: #dceaff;
+    font-weight: bold;
+}
+
+/* 操作ボタン */
+
+.super-rare-search-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    margin-top: 10px;
+}
+/* =========================
+   パンドラ設定
+========================= */
+
+
+/* =========================
+   装備数ペナルティ
+========================= */
+
+
+/* =========================
+   装備数ペナルティの色分け
+========================= */
+
+/* 共通設定 */
+
+
+/* 90%：薄いピンク */
+
+
+/* 80%：グレー */
+
+
+/* 70%：淡い青緑 */
+
+
+/* 60% */
+
+
+/* 50% */
+
+
+/* 40% */
+
+
+/* 30% */
+
+
+/* 20% */
+
+
+/* 10% */
+
+
+/* 1%：鮮やかなターコイズ */
+
+
+/* =========================
+   宝石改造の選択ボタン
+========================= */
+
+
+/* =========================
+   宝石検索画面
+========================= */
+
+.gem-search-panel {
+    position: fixed;
+
+    width: 320px;
+    max-width: calc(100vw - 16px);
+
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 10px;
+
+    background: white;
+
+    border: 1px solid #999;
+    border-radius: 6px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.25);
+
+    z-index: 9500;
+}
+
+/* 検索入力欄 */
+
+.gem-search-input {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 8px;
+
+    font-size: 14px;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+}
+
+/* 検索結果 */
+
+.gem-search-results {
+    max-height: 240px;
+    overflow-y: auto;
+
+    margin-top: 8px;
+}
+
+/* 検索候補 */
+
+.gem-search-result {
+    display: block;
+
+    width: 100%;
+
+    padding: 7px 10px;
+
+    text-align: left;
+
+    background: white;
+    border: none;
+
+    cursor: pointer;
+}
+
+.gem-search-result:hover,
+.gem-search-result:focus-visible {
+    background: #e8f0fe;
+}
+
+/* 選択中 */
+
+.gem-search-result.selected {
+    background: #dceaff;
+    font-weight: bold;
+}
+
+/* 操作ボタン */
+
+.gem-search-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    margin-top: 10px;
+}
+/* =========================
+   通常装備のレスポンシブ対応
+========================= */
+
+
+/* =========================
+   装備設定項目の幅
+========================= */
+
+/* 装備番号 */
+
+
+/* 装備数ペナルティ */
+
+
+/* パンドラ */
+
+
+/* 超レア称号 */
+
+
+/* 通常称号 */
+
+
+/* 装備種 */
+
+
+/* 宝石改造 */
+
+
+/* 入れ替え */
+
+
+/* =========================
+   スマホ表示
+========================= */
+
+@media (max-width: 600px) {
+
+
+    /* ペナルティ */
+
+
+    /* パンドラ */
+
+
+    /* 超レア称号 */
+
+
+    /* 通常称号 */
+
+
+    /* 装備種 */
+
+
+    /* 宝石改造 */
+
+
+/* 入れ替え */
+
+
+}
+/* =========================
+   長い名称の省略表示
+========================= */
+
+.normal-equipment-picker,
+.normal-equipment-super-rare,
+
+/* =========================
+   装備枠の余白調整
+========================= */
+
+
+/* =========================
+   iPhoneの入力欄自動拡大対策
+========================= */
+
+@media (hover: none) and (pointer: coarse) {
+
+    /* 装備検索 */
+
+    .equipment-search-input {
+        font-size: 16px;
+    }
+
+    /* 超レア検索 */
+
+    .super-rare-search-input {
+        font-size: 16px;
+    }
+
+    /* 宝石検索 */
+
+    .gem-search-input {
+        font-size: 16px;
+    }
+
+    /* 分類選択 */
+
+    .equipment-category-select {
+        font-size: 16px;
+    }
+
+    /* 通常称号 */
+
+
+}
+/* =========================
+   スマホの分類選択欄
+========================= */
+
+@media (hover: none) and (pointer: coarse) {
+
+    .equipment-category-select {
+        font-size: 16px;
+
+        height: 46px;
+        min-height: 46px;
+
+        padding: 8px 12px;
+
+        line-height: normal;
+
+        box-sizing: border-box;
+    }
+
+}
+/* =========================
+   スマホのツールチップ操作
+========================= */
+
+@media (hover: none) and (pointer: coarse) {
+
+    #tooltip,
+    #skillTooltip {
+        pointer-events: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+}
+/* =========================
+   行動率設定
+========================= */
+
+.action-rate-area {
+    width: 100%;
+    box-sizing: border-box;
+
+    margin: 16px 0;
+    padding: 12px;
+
+    background: #f8fbff;
+
+    border: 1px solid #ccd8e8;
+    border-radius: 6px;
+}
+
+.action-rate-area h3 {
+    margin: 0 0 12px;
+    font-size: 17px;
+}
+
+/* 各項目 */
+
+.action-rate-row {
+    display: grid;
+
+    grid-template-columns:
+        minmax(150px, 190px)
+        minmax(0, 1fr);
+
+    align-items: center;
+
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.action-rate-label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* 操作部分 */
+
+.action-rate-inputs {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+    min-width: 0;
+}
+
+/* スライダー */
+
+.action-rate-slider {
+    flex: 1;
+    min-width: 0;
+
+    cursor: pointer;
+}
+
+/* 数値入力 */
+
+.action-rate-number {
+    width: 65px;
+    min-width: 65px;
+
+    padding: 6px;
+
+    box-sizing: border-box;
+
+    text-align: right;
+
+    font-size: 16px;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+}
+
+/* =========================
+   スマホ表示
+========================= */
+
+@media (max-width: 600px) {
+
+    .action-rate-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .action-rate-label {
+        font-size: 14px;
+    }
+
+    .action-rate-slider {
+        width: 100%;
+    }
+
+}
+/* =========================
+   装備合計値インフォメーション
+========================= */
+
+
+/* =========================
+   装備合計値詳細パネル
+========================= */
+
+.equipment-detail-panel {
+    position: fixed;
+
+    width: 320px;
+    max-width: calc(100vw - 16px);
+    max-height: min(70vh, 500px);
+
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 14px;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 6px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.25);
+
+    z-index: 9600;
+}
+
+.equipment-detail-panel h3 {
+    margin: 0 0 10px;
+}
+
+.equipment-detail-panel h4 {
+    margin: 12px 0 6px;
+}
+
+.equipment-detail-panel > button {
+    display: block;
+    margin: 12px 0 0 auto;
+    padding: 6px 12px;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .equipment-detail-panel {
+        max-height: 60vh;
+        font-size: 14px;
+    }
+
+
+}
+
+
+/* ======================================================
+   通常装備: 統合レイアウト / PC・スマホ共通
+   表示順は JS 側の DOM 順に従う
+====================================================== */
+.normal-equipment-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+.normal-equipment-active { background-color: #f0f8ff; }
+.normal-equipment-inactive { background-color: #eee; color: #888; }
+.normal-equipment-invalid { background-color: #ffe0e0; border-color: #e08080; }
+.normal-equipment-selected { outline: 2px solid #4477cc; outline-offset: -2px; }
+.normal-equipment-warning { color: #b00000; font-size: 12px; font-weight: bold; }
+.normal-equipment-row .normal-equipment-number {
+    flex: 0 0 52px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: bold;
+}
+.normal-equipment-row .normal-equipment-penalty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 34px;
+    box-sizing: border-box;
+    color: #555;
+    font-size: 13px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.normal-equipment-penalty.has-penalty {
+    color: #202020;
+    border: 1px solid rgba(0, 0, 0, .15);
+    border-radius: 4px;
+}
+.normal-equipment-penalty.penalty-90 { background-color: #e8d0ce; }
+.normal-equipment-penalty.penalty-80 { background-color: #ccc; }
+.normal-equipment-penalty.penalty-70 { background-color: #b4d0d0; }
+.normal-equipment-penalty.penalty-60 { background-color: #96caca; }
+.normal-equipment-penalty.penalty-50 { background-color: #7bcaca; }
+.normal-equipment-penalty.penalty-40 { background-color: #60c9c9; }
+.normal-equipment-penalty.penalty-30 { background-color: #48c8c8; }
+.normal-equipment-penalty.penalty-20 { background-color: #30c7c7; }
+.normal-equipment-penalty.penalty-10 { background-color: #18c5c3; }
+.normal-equipment-penalty.penalty-1  { background-color: #00c6c0; }
+.normal-equipment-row .normal-equipment-pandora,
+.normal-equipment-row .normal-equipment-swap,
+.normal-equipment-row .normal-equipment-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 34px;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0;
+    box-sizing: border-box;
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.normal-equipment-row .normal-equipment-swap {
+    flex-basis: 30px;
+    width: 30px;
+    min-width: 30px;
+    color: #333;
+    font-size: 20px;
+    font-weight: bold;
+}
+.normal-equipment-row .normal-equipment-swap:hover { border-color: #4477cc; }
+.normal-equipment-row .normal-equipment-swap.selected {
+    background: #4477cc;
+    border-color: #4477cc;
+    color: white;
+}
+.normal-equipment-row .normal-equipment-swap:focus-visible,
+.normal-equipment-row .normal-equipment-pandora:focus-visible,
+.normal-equipment-row .normal-equipment-info:focus-visible {
+    outline: 2px solid #4477cc;
+    outline-offset: 2px;
+}
+.normal-equipment-row .normal-equipment-pandora {
+    color: #222;
+    font-size: 22px;
+    font-weight: bold;
+    user-select: none;
+}
+.normal-equipment-row .normal-equipment-pandora:hover { border-color: #4477cc; }
+.normal-equipment-row .normal-equipment-info {
+    margin-left: auto;
+    color: #2878c8;
+    font-size: 22px;
+}
+.normal-equipment-row .normal-equipment-info:hover { background: #e8f0fe; }
+.normal-equipment-row .normal-equipment-picker,
+.normal-equipment-row .normal-equipment-super-rare,
+.normal-equipment-row .normal-equipment-gem {
+    height: 34px;
+    min-height: 34px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 4px 8px;
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    color: #222;
+    font-size: 13px;
+    line-height: normal;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.normal-equipment-row .normal-equipment-picker:hover,
+.normal-equipment-row .normal-equipment-super-rare:hover,
+.normal-equipment-row .normal-equipment-gem:hover { background: #f0f5ff; }
+.normal-equipment-row .normal-equipment-super-rare { flex: 0 1 7.5em; width: 7.5em; }
+.normal-equipment-row .normal-equipment-gem { flex: 0 1 10.5em; width: 10.5em; }
+.normal-equipment-row .normal-equipment-picker { flex: 1 1 100px; width: auto; min-width: 80px; }
+.normal-equipment-row .normal-equipment-title {
+    flex: 0 0 6.5em;
+    width: 6.5em;
+    min-width: 0;
+    height: 34px;
+    min-height: 34px;
+    box-sizing: border-box;
+    padding: 4px 6px;
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: normal;
+    cursor: pointer;
+}
+.normal-equipment-row .normal-equipment-title:hover { border-color: #4477cc; }
+.normal-equipment-row .normal-equipment-title:focus { outline: 2px solid #4477cc; outline-offset: 1px; }
+
+/* モバイル: 折り返して装備種のタップ領域を広く確保 */
+@media (max-width: 600px) {
+    .normal-equipment-row { gap: 6px; padding: 6px; }
+    .normal-equipment-row .normal-equipment-super-rare { flex: 1 1 110px; }
+    .normal-equipment-row .normal-equipment-title { flex: 0 0 90px; width: 90px; }
+    .normal-equipment-row .normal-equipment-picker { flex: 1 1 100%; min-width: 0; }
+    .normal-equipment-row .normal-equipment-gem { flex: 1 1 120px; }
+}
+/* iPhoneの自動拡大対策を保持 */
+@media (hover: none) and (pointer: coarse) {
+    .normal-equipment-row .normal-equipment-title { font-size: 16px; }
+}
