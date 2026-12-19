@@ -1197,13 +1197,75 @@ select[hidden] {
     white-space: nowrap;
 }
 
-/* ペナルティ発生中 */
+/* =========================
+   装備数ペナルティの色分け
+========================= */
+
+/* 共通設定 */
 
 .normal-equipment-penalty.has-penalty {
-    color: #b00000;
+    color: #202020;
 
-    background: #fff0f0;
-
-    border: 1px solid #e0aaaa;
+    border: 1px solid rgba(0, 0, 0, 0.15);
     border-radius: 4px;
+}
+
+/* 90%：薄いピンク */
+
+.normal-equipment-penalty.penalty-90 {
+    background-color: #e8d0ce;
+}
+
+/* 80%：グレー */
+
+.normal-equipment-penalty.penalty-80 {
+    background-color: #cccccc;
+}
+
+/* 70%：淡い青緑 */
+
+.normal-equipment-penalty.penalty-70 {
+    background-color: #b4d0d0;
+}
+
+/* 60% */
+
+.normal-equipment-penalty.penalty-60 {
+    background-color: #96caca;
+}
+
+/* 50% */
+
+.normal-equipment-penalty.penalty-50 {
+    background-color: #7bcaca;
+}
+
+/* 40% */
+
+.normal-equipment-penalty.penalty-40 {
+    background-color: #60c9c9;
+}
+
+/* 30% */
+
+.normal-equipment-penalty.penalty-30 {
+    background-color: #48c8c8;
+}
+
+/* 20% */
+
+.normal-equipment-penalty.penalty-20 {
+    background-color: #30c7c7;
+}
+
+/* 10% */
+
+.normal-equipment-penalty.penalty-10 {
+    background-color: #18c5c3;
+}
+
+/* 1%：鮮やかなターコイズ */
+
+.normal-equipment-penalty.penalty-1 {
+    background-color: #00c6c0;
 }
