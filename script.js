@@ -2490,6 +2490,18 @@ const isEnabled =
 button.textContent =
     node.名称;
 attachGolemTooltip(button, node);
+// =======================================
+// ゴーレム改造のスマホ対応
+// =======================================
+
+addTouchPreview(
+    button,
+    {
+        type: "golem",
+        id: node.id,
+        name: node.名称
+    }
+);
 if(isEnabled)
 {
     button.className =
@@ -3121,34 +3133,60 @@ items.forEach(
             );
         }
 
-        // -----------------------
-        // ツールチップ
-        // -----------------------
+// =======================================
+// 固有装備一覧のツールチップ
+// =======================================
 
-        if(item.type !== "untransferred")
+if(item.type !== "untransferred")
+{
+    label.classList.add(
+        "fixed-equipment-hover"
+    );
+
+    // PC：マウスホバー
+    label.addEventListener(
+        "mouseenter",
+        event =>
         {
-            label.classList.add(
-                "fixed-equipment-hover"
-            );
-
-            label.addEventListener(
-                "mouseenter",
-                event =>
-                {
-                    showTooltip(
-                        item,
-                        event.clientX,
-                        event.clientY,
-                        event.currentTarget
-                    );
-                }
-            );
-
-            label.addEventListener(
-                "mouseleave",
-                hideTooltip
+            showTooltip(
+                item,
+                event.clientX,
+                event.clientY,
+                event.currentTarget
             );
         }
+    );
+
+    label.addEventListener(
+        "mouseleave",
+        hideTooltip
+    );
+
+    // スマホ：タップで詳細表示
+    label.addEventListener(
+        "click",
+        event =>
+        {
+            const isTouch =
+                event.pointerType === "touch" ||
+                window.matchMedia(
+                    "(hover: none) and (pointer: coarse)"
+                ).matches;
+
+            if(!isTouch)
+            {
+                return;
+            }
+
+            showTooltip(
+                item,
+                event.clientX,
+                event.clientY,
+                event.currentTarget
+            );
+        }
+    );
+}
 
         // -----------------------
         // 画面へ追加
@@ -4681,27 +4719,37 @@ Array.from(select.options)
                 const item =
                     getTooltipItem(option);
 
-                // ツールチップ
-                if(item && !row.disabled)
-                {
-                    row.addEventListener(
-                        "mouseenter",
-                        event =>
-                        {
-                            showTooltip(
-                                item,
-                                event.clientX,
-                                event.clientY,
-                                event.currentTarget
-                            );
-                        }
-                    );
+// =======================================
+// ツールチップ・スマホ対応
+// =======================================
 
-                    row.addEventListener(
-                        "mouseleave",
-                        hideTooltip
-                    );
-                }
+if(item && !row.disabled)
+{
+    // PC：マウスホバー
+    row.addEventListener(
+        "mouseenter",
+        event =>
+        {
+            showTooltip(
+                item,
+                event.clientX,
+                event.clientY,
+                event.currentTarget
+            );
+        }
+    );
+
+    row.addEventListener(
+        "mouseleave",
+        hideTooltip
+    );
+
+    // スマホ：1回目に詳細、2回目に選択
+    addTouchPreview(
+        row,
+        item
+    );
+}
 
                 // 候補をクリックした場合
                 row.addEventListener(
@@ -4885,14 +4933,18 @@ if(
         refresh
     );
 }
-// メニュー外をクリックしたら閉じる
+// =======================================
+// メニュー外クリックで閉じる
+// =======================================
+
 document.addEventListener(
     "pointerdown",
     event =>
     {
         if(
-            !wrapper.contains(
-                event.target
+            !isInsideSearchOrTooltip(
+                event,
+                wrapper
             )
         )
         {
