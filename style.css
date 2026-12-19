@@ -1269,3 +1269,124 @@ select[hidden] {
 .normal-equipment-penalty.penalty-1 {
     background-color: #00c6c0;
 }
+/* =========================
+   宝石改造の選択ボタン
+========================= */
+
+.normal-equipment-gem {
+    width: 150px;
+    min-width: 120px;
+    height: 34px;
+
+    padding: 4px 8px;
+
+    box-sizing: border-box;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 13px;
+    text-align: left;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    cursor: pointer;
+}
+
+.normal-equipment-gem:hover {
+    background: #f0f5ff;
+}
+
+/* =========================
+   宝石検索画面
+========================= */
+
+.gem-search-panel {
+    position: fixed;
+
+    width: 320px;
+    max-width: calc(100vw - 16px);
+
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 10px;
+
+    background: white;
+
+    border: 1px solid #999;
+    border-radius: 6px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.25);
+
+    z-index: 9500;
+}
+
+/* 検索入力欄 */
+
+.gem-search-input {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 8px;
+
+    font-size: 14px;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+}
+
+/* 検索結果 */
+
+.gem-search-results {
+    max-height: 240px;
+    overflow-y: auto;
+
+    margin-top: 8px;
+}
+
+/* 検索候補 */
+
+.gem-search-result {
+    display: block;
+
+    width: 100%;
+
+    padding: 7px 10px;
+
+    text-align: left;
+
+    background: white;
+    border: none;
+
+    cursor: pointer;
+}
+
+.gem-search-result:hover,
+.gem-search-result:focus-visible {
+    background: #e8f0fe;
+}
+
+/* 選択中 */
+
+.gem-search-result.selected {
+    background: #dceaff;
+    font-weight: bold;
+}
+
+/* 操作ボタン */
+
+.gem-search-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    margin-top: 10px;
+}
