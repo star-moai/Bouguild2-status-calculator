@@ -5974,6 +5974,46 @@ row.insertBefore(
     pandoraButton,
     superRareButton
 );
+
+// =======================================
+// 装備数ペナルティ表示
+// =======================================
+
+const penaltyDisplay =
+    document.createElement("span");
+
+penaltyDisplay.className =
+    "normal-equipment-penalty";
+
+// ペナルティ計算
+const penalty =
+    getEquipmentPenalty(index);
+
+// 表示内容
+penaltyDisplay.textContent =
+    penalty === null
+        ? ""
+        : `${penalty}%`;
+
+// ペナルティがある場合
+if(penalty !== null)
+{
+    penaltyDisplay.classList.add(
+        "has-penalty"
+    );
+
+    penaltyDisplay.title =
+        `同じ装備による装備数ペナルティ：${penalty}%`;
+}
+
+// -----------------------
+// パンドラの左側に配置
+// -----------------------
+
+row.insertBefore(
+    penaltyDisplay,
+    pandoraButton
+);
 // 装備条件NGの警告
 if(isInvalid)
 {
@@ -6370,6 +6410,64 @@ function isNormalEquipmentEffective(index)
         item,
         getCurrentEquipmentCharacter()
     );
+}
+// =======================================
+// 装備数ペナルティの計算
+// =======================================
+
+function getEquipmentPenalty(index)
+{
+    // この装備枠自体が無効なら計算しない
+    if(!isNormalEquipmentEffective(index))
+    {
+        return null;
+    }
+
+    const equipment =
+        state.equipment[index];
+
+    const targetId =
+        String(equipment.itemId);
+
+    let count = 0;
+
+    // -----------------------
+    // 同じ装備種の数を集計
+    // -----------------------
+
+    state.equipment.forEach(
+        (other, otherIndex) =>
+        {
+            // 有効な装備だけを集計
+            if(!isNormalEquipmentEffective(otherIndex))
+            {
+                return;
+            }
+
+            if(
+                String(other.itemId) === targetId
+            )
+            {
+                count++;
+            }
+        }
+    );
+
+    // -----------------------
+    // ペナルティ倍率
+    // -----------------------
+
+    if(count < 3)
+    {
+        return null;
+    }
+
+    if(count >= 12)
+    {
+        return 1;
+    }
+
+    return 120 - count * 10;
 }
 // =======================================
 // 装備検索用の文字列正規化
