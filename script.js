@@ -3436,13 +3436,13 @@ const isTouchDevice =
         "(hover: none) and (pointer: coarse)"
     ).matches;
 
+// =======================================
+// スマホ用ツールチップ位置調整
+// =======================================
+
 if(
     isTouchDevice &&
-    anchor &&
-    (
-        item.type === "item" ||
-        item.type === "superRare"
-    )
+    anchor
 )
 {
     positionMobileTooltip(
@@ -5236,6 +5236,74 @@ function handleTouchTooltipSelection(
 
     hideTooltip();
     onSelect();
+}
+// =======================================
+// キャラメイク選択肢のスマホ対応
+// =======================================
+
+// 現在、詳細を確認している選択肢
+let currentTouchPreview = null;
+
+function addTouchPreview(
+    element,
+    tooltipItem
+)
+{
+    element.addEventListener(
+        "click",
+        event =>
+        {
+            // キーボードによる選択は通常どおり
+            if(event.detail === 0)
+            {
+                return;
+            }
+
+            // タッチ操作かどうか
+            const isTouch =
+                event.pointerType === "touch" ||
+                window.matchMedia(
+                    "(hover: none) and (pointer: coarse)"
+                ).matches;
+
+            // PCでは通常どおり
+            if(!isTouch)
+            {
+                return;
+            }
+
+            // 同じ選択肢を2回目にタップ
+            if(currentTouchPreview === element)
+            {
+                currentTouchPreview = null;
+
+                hideTooltip();
+
+                // 既存の選択処理へ進む
+                return;
+            }
+
+            // -----------------------
+            // 1回目のタップ
+            // -----------------------
+
+            currentTouchPreview = element;
+
+            // 既存の選択処理を実行させない
+            event.preventDefault();
+
+            event.stopImmediatePropagation();
+
+            // ツールチップを表示
+            showTooltip(
+                tooltipItem,
+                event.clientX,
+                event.clientY,
+                element
+            );
+        },
+        true
+    );
 }
 // =======================================
 // 進行度の選択待ち判定
