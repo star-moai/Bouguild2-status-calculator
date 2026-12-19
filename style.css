@@ -1390,3 +1390,151 @@ select[hidden] {
 
     margin-top: 10px;
 }
+/* =========================
+   通常装備のレスポンシブ対応
+========================= */
+
+.normal-equipment-row {
+    display: flex;
+    flex-wrap: wrap;
+
+    align-items: center;
+
+    gap: 6px;
+
+    width: 100%;
+    min-width: 0;
+
+    box-sizing: border-box;
+
+    padding: 8px;
+}
+/* =========================
+   装備設定項目の幅
+========================= */
+
+/* 装備数ペナルティ */
+
+.normal-equipment-row .normal-equipment-penalty {
+    flex: 0 0 50px;
+    width: 50px;
+    min-width: 50px;
+}
+
+/* パンドラ */
+
+.normal-equipment-row .normal-equipment-pandora {
+    flex: 0 0 34px;
+    width: 34px;
+    min-width: 34px;
+}
+
+/* 超レア称号 */
+
+.normal-equipment-row .normal-equipment-super-rare {
+    flex: 1 1 150px;
+
+    width: auto;
+    min-width: 120px;
+    max-width: 100%;
+}
+
+/* 通常称号 */
+
+.normal-equipment-row .normal-equipment-title {
+    flex: 0 1 110px;
+
+    width: 110px;
+    min-width: 100px;
+}
+
+/* 装備種 */
+
+.normal-equipment-row .normal-equipment-picker {
+    flex: 2 1 200px;
+
+    width: auto;
+    min-width: 0;
+}
+
+/* 宝石改造 */
+
+.normal-equipment-row .normal-equipment-gem {
+    flex: 1 1 140px;
+
+    width: auto;
+    min-width: 110px;
+    max-width: 100%;
+}
+/* =========================
+   スマホ表示
+========================= */
+
+@media (max-width: 600px) {
+
+    .normal-equipment-row {
+        padding: 6px;
+
+        gap: 6px;
+
+        align-items: center;
+    }
+
+    /* ペナルティ */
+
+    .normal-equipment-row .normal-equipment-penalty {
+        flex: 0 0 50px;
+    }
+
+    /* パンドラ */
+
+    .normal-equipment-row .normal-equipment-pandora {
+        flex: 0 0 34px;
+    }
+
+    /* 超レア称号 */
+
+    .normal-equipment-row .normal-equipment-super-rare {
+        flex: 1 1 140px;
+
+        min-width: 110px;
+    }
+
+    /* 通常称号 */
+
+    .normal-equipment-row .normal-equipment-title {
+        flex: 1 1 110px;
+
+        min-width: 100px;
+        width: auto;
+    }
+
+    /* 装備種 */
+
+    .normal-equipment-row .normal-equipment-picker {
+        flex: 1 1 100%;
+
+        min-width: 0;
+    }
+
+    /* 宝石改造 */
+
+    .normal-equipment-row .normal-equipment-gem {
+        flex: 1 1 140px;
+
+        min-width: 110px;
+    }
+}
+/* =========================
+   長い装備名の省略表示
+========================= */
+
+.normal-equipment-picker,
+.normal-equipment-super-rare,
+.normal-equipment-gem {
+    white-space: nowrap;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+}
