@@ -48,6 +48,21 @@ const NORMAL_EQUIPMENT_TITLES = [
     "恐ろしい",
     "壊れた"
 ];
+// =======================================
+// 通常称号の戦闘能力値倍率
+// =======================================
+
+const NORMAL_TITLE_MULTIPLIERS = {
+    "最低な": 0.5,
+    "臭い": 0.8,
+    "(無称号)": 1,
+    "名工の": 1.33,
+    "魔性の": 1.58,
+    "宿った": 2.1,
+    "伝説の": 2.75,
+    "恐ろしい": 3.5,
+    "壊れた": 5
+};
 let golemModData = [];
 let skillData = [];
 let tooltipVisible = false;
@@ -88,6 +103,7 @@ const state = {
         { length: 60 },
         () => createEmptyEquipment()
     ),
+    equipmentCalculated: Array(60).fill(null),
     selectedEquipmentIndex: null,
 };
 
@@ -6425,6 +6441,8 @@ function updateNormalEquipmentArea()
         );
     }
 
+    // 装備能力値を再計算
+    updateEquipmentCalculated();
     // 一覧を再生成
     area.replaceChildren();
 
@@ -6643,6 +6661,7 @@ titleSelect.addEventListener(
     {
         state.equipment[index].title =
             event.target.value;
+        updateEquipmentCalculated();
     }
 );
 
@@ -6772,6 +6791,7 @@ pandoraButton.addEventListener(
             !state.equipment[index].pandora;
 
         updatePandoraButton();
+        updateEquipmentCalculated();
     }
 );
 
@@ -6908,7 +6928,39 @@ row.insertBefore(
     swapButton,
     number
 );
+// =======================================
+// 装備合計値インフォメーション
+// =======================================
 
+const infoButton =
+    document.createElement("button");
+
+infoButton.type = "button";
+infoButton.className =
+    "normal-equipment-info";
+
+infoButton.textContent = "ⓘ";
+
+infoButton.setAttribute(
+    "aria-label",
+    `装備${index + 1}の能力値詳細`
+);
+
+infoButton.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
+
+        openEquipmentDetail(
+            index,
+            event.currentTarget
+        );
+    }
+);
+
+// 各装備枠の右端
+row.appendChild(infoButton);
             area.appendChild(row);
         }
     );
@@ -7319,6 +7371,275 @@ function getEquipmentPenalty(index)
     }
 
     return 120 - count * 10;
+}
+// =======================================
+// 装備1枠分の能力値計算
+// =======================================
+
+function calculateSingleEquipment(index)
+{
+    const equipment =
+        state.equipment[index];
+
+    // -----------------------------------
+    // 装備本体が未設定なら計算しない
+    // -----------------------------------
+
+    if(
+        !equipment ||
+        equipment.itemId == null
+    )
+    {
+        return null;
+    }
+
+    const item =
+        itemData.find(
+            x =>
+                String(x.id) ===
+                String(equipment.itemId)
+        );
+
+    if(!item)
+    {
+        return null;
+    }
+
+    // -----------------------------------
+    // 宝石改造
+    // -----------------------------------
+
+    const gem =
+        equipment.gemId == null
+            ? null
+            : itemData.find(
+                x =>
+                    x.大分類 === "宝石" &&
+                    String(x.id) ===
+                    String(equipment.gemId)
+            ) ?? null;
+
+    // -----------------------------------
+    // 超レア称号
+    // -----------------------------------
+
+    const superRare =
+        equipment.superRareId == null
+            ? null
+            : superRareData.find(
+                x =>
+                    String(x.id) ===
+                    String(equipment.superRareId)
+            ) ?? null;
+
+    // -----------------------------------
+    // 通常称号倍率
+    // -----------------------------------
+
+    const titleMultiplier =
+        NORMAL_TITLE_MULTIPLIERS[
+            equipment.title
+        ] ?? 1;
+
+    // -----------------------------------
+    // 小手かどうか
+    // -----------------------------------
+
+    const isGlove =
+        item.大分類 === "小手";
+
+    // -----------------------------------
+    // 計算結果
+    // -----------------------------------
+
+    const result = {
+        itemId: item.id,
+        gemId: gem?.id ?? null,
+        superRareId: superRare?.id ?? null,
+        title: equipment.title,
+        pandora: equipment.pandora === true,
+
+        battleStats: {},
+        baseStats: {},
+        skillIds: []
+    };
+
+    // ===================================
+    // 戦闘能力値
+    // ===================================
+
+    BATTLE_STATS.forEach(
+        statName =>
+        {
+            const itemValue =
+                Number(item[statName]) || 0;
+
+            let gemValue = 0;
+
+            if(gem)
+            {
+                const originalValue =
+                    Number(gem[statName]) || 0;
+
+                gemValue =
+                    getGemModifiedValue(
+                        statName,
+                        originalValue
+                    );
+            }
+
+            // ① 装備本体＋宝石
+            let value =
+                itemValue + gemValue;
+
+            // 攻撃回数の特例
+            const isAttackCount =
+                statName === "攻撃回数";
+
+            // 必殺率の特例
+            const isCritical =
+                statName === "必殺率";
+
+            // ===================================
+            // ② 通常称号
+            // ===================================
+
+            const applyTitle =
+                !isCritical &&
+                (
+                    !isAttackCount ||
+                    isGlove
+                );
+
+            if(applyTitle)
+            {
+                if(value > 0)
+                {
+                    value *= titleMultiplier;
+                }
+                else if(value < 0)
+                {
+                    value /= titleMultiplier;
+                }
+            }
+
+            // ===================================
+            // ③ 超レア称号
+            // ===================================
+
+            if(superRare)
+            {
+                const applySuperRare =
+                    !isCritical &&
+                    (
+                        !isAttackCount ||
+                        isGlove
+                    );
+
+                if(applySuperRare)
+                {
+                    value *= 2;
+                }
+            }
+
+            // ===================================
+            // ④ パンドラ
+            // ===================================
+
+            if(equipment.pandora === true)
+            {
+                const applyPandora =
+                    !isAttackCount ||
+                    isGlove;
+
+                if(applyPandora)
+                {
+                    value *= 1.5;
+                }
+            }
+
+            result.battleStats[statName] =
+                value;
+        }
+    );
+
+    // ===================================
+    // 基本能力値
+    // ===================================
+
+    BASE_STATS.forEach(
+        statName =>
+        {
+            const itemValue =
+                Number(item[statName]) || 0;
+
+            const gemValue =
+                gem
+                    ? Number(gem[statName]) || 0
+                    : 0;
+
+            result.baseStats[statName] =
+                itemValue + gemValue;
+        }
+    );
+
+    // ===================================
+    // スキル
+    // ===================================
+
+    function appendSkillIds(source)
+    {
+        if(!source)
+        {
+            return;
+        }
+
+        const skills =
+            source.スキル ?? [];
+
+        const ids =
+            Array.isArray(skills)
+                ? skills
+                : [skills];
+
+        ids.forEach(
+            id =>
+            {
+                if(
+                    id === null ||
+                    id === undefined ||
+                    id === ""
+                )
+                {
+                    return;
+                }
+
+                result.skillIds.push(
+                    Number(id)
+                );
+            }
+        );
+    }
+
+    // 装備本体 → 超レアの順
+    appendSkillIds(item);
+    appendSkillIds(superRare);
+
+    // 宝石のスキルは追加しない
+
+    return result;
+}
+// =======================================
+// 通常装備60枠分の計算結果を更新
+// =======================================
+
+function updateEquipmentCalculated()
+{
+    state.equipmentCalculated =
+        state.equipment.map(
+            (equipment, index) =>
+                calculateSingleEquipment(index)
+        );
 }
 // =======================================
 // 装備検索用の文字列正規化
@@ -8996,4 +9317,281 @@ function isInsideSearchOrTooltip(
     }
 
     return false;
+}
+// =======================================
+// 装備合計値の詳細パネル
+// =======================================
+
+function closeEquipmentDetail()
+{
+    const panel =
+        document.getElementById(
+            "equipmentDetailPanel"
+        );
+
+    if(!panel)
+    {
+        return;
+    }
+
+    panel._cleanup?.();
+
+    panel.remove();
+
+    document.getElementById(
+        "skillTooltip"
+    ).style.display = "none";
+}
+
+function openEquipmentDetail(index, anchor)
+{
+    closeEquipmentDetail();
+
+    const calculated =
+        state.equipmentCalculated[index];
+
+    const panel =
+        document.createElement("div");
+
+    panel.id = "equipmentDetailPanel";
+    panel.className =
+        "equipment-detail-panel";
+
+    // -----------------------------------
+    // 装備が未設定の場合
+    // -----------------------------------
+
+    if(!calculated)
+    {
+        const message =
+            document.createElement("p");
+
+        message.textContent =
+            "装備を選んでください";
+
+        panel.appendChild(message);
+    }
+    else
+    {
+        const item =
+            itemData.find(
+                x =>
+                    String(x.id) ===
+                    String(calculated.itemId)
+            );
+
+        // -----------------------------------
+        // 見出し
+        // -----------------------------------
+
+        const title =
+            document.createElement("h3");
+
+        title.textContent =
+            item?.装備名 ?? "装備詳細";
+
+        panel.appendChild(title);
+
+        // -----------------------------------
+        // 戦闘能力値
+        // -----------------------------------
+
+        appendStatSection(
+            calculated.battleStats,
+            BATTLE_STATS,
+            "戦闘能力値",
+            panel
+        );
+
+        // -----------------------------------
+        // 基本能力値
+        // -----------------------------------
+
+        appendStatSection(
+            calculated.baseStats,
+            BASE_STATS,
+            "基本能力値補正",
+            panel
+        );
+
+        // -----------------------------------
+        // スキル
+        // -----------------------------------
+
+        if(calculated.skillIds.length > 0)
+        {
+            const heading =
+                document.createElement("h4");
+
+            heading.textContent = "スキル";
+
+            panel.appendChild(heading);
+
+            calculated.skillIds.forEach(
+                id =>
+                {
+                    const skill =
+                        getSkillById(id);
+
+                    if(!skill)
+                    {
+                        const missing =
+                            document.createElement("div");
+
+                        missing.textContent =
+                            `スキルID：${id}`;
+
+                        panel.appendChild(missing);
+                        return;
+                    }
+
+                    const element =
+                        createTooltipSkill(
+                            skill.スキル名,
+                            skill.詳細 ??
+                            "詳細情報なし"
+                        );
+
+                    panel.appendChild(element);
+                }
+            );
+        }
+    }
+
+    // -----------------------------------
+    // 閉じるボタン
+    // -----------------------------------
+
+    const closeButton =
+        document.createElement("button");
+
+    closeButton.type = "button";
+    closeButton.textContent = "閉じる";
+
+    closeButton.addEventListener(
+        "click",
+        closeEquipmentDetail
+    );
+
+    panel.appendChild(closeButton);
+
+    document.body.appendChild(panel);
+
+    // -----------------------------------
+    // 表示位置
+    // -----------------------------------
+
+    function positionPanel()
+    {
+        if(!anchor.isConnected)
+        {
+            closeEquipmentDetail();
+            return;
+        }
+
+        const rect =
+            anchor.getBoundingClientRect();
+
+        const panelRect =
+            panel.getBoundingClientRect();
+
+        const margin = 8;
+
+        const left =
+            Math.max(
+                margin,
+                Math.min(
+                    rect.left,
+                    window.innerWidth -
+                    panelRect.width -
+                    margin
+                )
+            );
+
+        const below =
+            rect.bottom + 4;
+
+        const above =
+            rect.top -
+            panelRect.height -
+            4;
+
+        const top =
+            below + panelRect.height <=
+                window.innerHeight - margin
+                ? below
+                : above >= margin
+                    ? above
+                    : margin;
+
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+    }
+
+    positionPanel();
+
+    // -----------------------------------
+    // 枠外クリック
+    // -----------------------------------
+
+    function handleOutside(event)
+    {
+        const skillTooltip =
+            document.getElementById(
+                "skillTooltip"
+            );
+
+        if(
+            panel.contains(event.target) ||
+            anchor.contains(event.target) ||
+            skillTooltip?.contains(event.target)
+        )
+        {
+            return;
+        }
+
+        closeEquipmentDetail();
+    }
+
+    document.addEventListener(
+        "pointerdown",
+        handleOutside,
+        true
+    );
+
+    window.addEventListener(
+        "scroll",
+        positionPanel,
+        true
+    );
+
+    window.addEventListener(
+        "resize",
+        positionPanel
+    );
+
+    // パネル削除時にイベントも解除
+    const originalClose =
+        closeEquipmentDetail;
+
+    // このパネル用の解除処理を保持
+    panel._cleanup = () =>
+    {
+        document.removeEventListener(
+            "pointerdown",
+            handleOutside,
+            true
+        );
+
+        window.removeEventListener(
+            "scroll",
+            positionPanel,
+            true
+        );
+
+        window.removeEventListener(
+            "resize",
+            positionPanel
+        );
+    };
 }
