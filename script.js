@@ -3406,8 +3406,136 @@ else
     tooltip.style.top =
         `${top}px`;
 }
+// =======================================
+// スマホ用の表示位置補正
+// =======================================
 
+const isTouchDevice =
+    window.matchMedia(
+        "(hover: none) and (pointer: coarse)"
+    ).matches;
+
+if(
+    isTouchDevice &&
+    anchor &&
+    item.type === "item"
+)
+{
+    positionMobileTooltip(
+        tooltip,
+        anchor
+    );
+}
 tooltipVisible = true;
+}
+// =======================================
+// スマホ用ツールチップ位置調整
+// =======================================
+
+function positionMobileTooltip(
+    tooltip,
+    anchor
+)
+{
+    if(!anchor)
+    {
+        return;
+    }
+
+    const anchorRect =
+        anchor.getBoundingClientRect();
+
+    const margin = 8;
+
+    // スマホ画面内に収まるサイズ
+    tooltip.style.position = "fixed";
+
+    tooltip.style.maxWidth =
+        "calc(100vw - 16px)";
+
+    tooltip.style.maxHeight =
+        "45vh";
+
+    tooltip.style.overflowY =
+        "auto";
+
+    const rect =
+        tooltip.getBoundingClientRect();
+
+    // -----------------------
+    // 横位置
+    // -----------------------
+
+    // タップした候補の位置を基準にする
+    let left =
+        anchorRect.left;
+
+    left = Math.max(
+        margin,
+        Math.min(
+            left,
+            window.innerWidth -
+            rect.width -
+            margin
+        )
+    );
+
+    // -----------------------
+    // 縦位置
+    // -----------------------
+
+    const spaceBelow =
+        window.innerHeight -
+        anchorRect.bottom -
+        margin;
+
+    const spaceAbove =
+        anchorRect.top -
+        margin;
+
+    let top;
+
+    if(spaceBelow >= rect.height + 4)
+    {
+        // 候補の下側
+        top = anchorRect.bottom + 4;
+    }
+    else if(spaceAbove >= rect.height + 4)
+    {
+        // 候補の上側
+        top =
+            anchorRect.top -
+            rect.height -
+            4;
+    }
+    else if(spaceBelow >= spaceAbove)
+    {
+        top = anchorRect.bottom + 4;
+    }
+    else
+    {
+        top =
+            anchorRect.top -
+            rect.height -
+            4;
+    }
+
+    // 画面外へのはみ出し防止
+    top = Math.max(
+        margin,
+        Math.min(
+            top,
+            window.innerHeight -
+            rect.height -
+            margin
+        )
+    );
+
+    tooltip.style.left =
+        `${left}px`;
+
+    tooltip.style.top =
+        `${top}px`;
 }
 function hideTooltip()
 {
@@ -4982,14 +5110,15 @@ function handleTouchTooltipSelection(
     gemModification = false
 )
 {
-    const isTouch =
-        event.pointerType === "touch" ||
-        (
-            event.pointerType == null &&
-            window.matchMedia(
-                "(hover: none) and (pointer: coarse)"
-            ).matches
-        );
+// =======================================
+// タッチ操作かどうか
+// =======================================
+
+const isTouch =
+    event.pointerType === "touch" ||
+    window.matchMedia(
+        "(hover: none) and (pointer: coarse)"
+    ).matches;
 
     // PCでは従来どおり1クリックで確定
     if(!isTouch)
@@ -7216,14 +7345,7 @@ button.addEventListener(
 
         updateResults();
 
-        if(isSearch)
-        {
-            input.focus();
-        }
-        else
-        {
-            majorSelect.focus();
-        }
+
     }
 
     searchModeButton.addEventListener(
@@ -7871,7 +7993,6 @@ function openSuperRareSearch(index, anchor)
 
     positionPanel();
 
-    input.focus();
 }
 // 宝石検索画面のイベント解除用
 let gemSearchCleanup = null;
@@ -8260,5 +8381,4 @@ button.addEventListener(
 
     positionPanel();
 
-    input.focus();
 }
