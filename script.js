@@ -7559,14 +7559,20 @@ window.addEventListener(
 
 function handleOutsideClick(event)
 {
-    // ポップアップ内なら閉じない
-    if(panel.contains(event.target))
+    // 検索画面またはツールチップ内なら閉じない
+    if(
+        isInsideSearchOrTooltip(
+            event,
+            panel
+        )
+    )
     {
         return;
     }
 
     closeEquipmentSearch();
 }
+
 
 document.addEventListener(
     "pointerdown",
@@ -7915,15 +7921,20 @@ function openSuperRareSearch(index, anchor)
     // 枠外クリック
     // ===================================
 
-    function handleOutsideClick(event)
+function handleOutsideClick(event)
+{
+    if(
+        isInsideSearchOrTooltip(
+            event,
+            panel
+        )
+    )
     {
-        if(panel.contains(event.target))
-        {
-            return;
-        }
-
-        closeSuperRareSearch();
+        return;
     }
+
+    closeSuperRareSearch();
+}
 
     // ===================================
     // イベント登録
@@ -8299,15 +8310,20 @@ button.addEventListener(
     // 枠外クリック
     // ===================================
 
-    function handleOutsideClick(event)
+function handleOutsideClick(event)
+{
+    if(
+        isInsideSearchOrTooltip(
+            event,
+            panel
+        )
+    )
     {
-        if(panel.contains(event.target))
-        {
-            return;
-        }
-
-        closeGemSearch();
+        return;
     }
+
+    closeGemSearch();
+}
 
     // ===================================
     // イベント登録
@@ -8381,4 +8397,52 @@ button.addEventListener(
 
     positionPanel();
 
+}
+// =======================================
+// 検索画面・ツールチップ内の判定
+// =======================================
+
+function isInsideSearchOrTooltip(
+    event,
+    panel
+)
+{
+    const target =
+        event.target;
+
+    // 検索ポップアップ内
+    if(panel.contains(target))
+    {
+        return true;
+    }
+
+    // 装備などのツールチップ
+    const tooltip =
+        document.getElementById(
+            "tooltip"
+        );
+
+    if(
+        tooltip &&
+        tooltip.contains(target)
+    )
+    {
+        return true;
+    }
+
+    // スキル詳細ツールチップ
+    const skillTooltip =
+        document.getElementById(
+            "skillTooltip"
+        );
+
+    if(
+        skillTooltip &&
+        skillTooltip.contains(target)
+    )
+    {
+        return true;
+    }
+
+    return false;
 }
