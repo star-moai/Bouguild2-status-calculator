@@ -1132,3 +1132,40 @@ select[hidden] {
 
     margin-top: 10px;
 }
+/* =========================
+   パンドラ設定
+========================= */
+
+.normal-equipment-pandora {
+   *display: inline-flex;
+    align-it*ms: center;
+    justify-content: c*nter;
+
+    gap: 4px;
+
+    padding:*4px 8px;
+
+    min-width: 52px;
+   *height: 34px;
+
+    box-sizing: bor*er-box;
+
+    background: white;
+
+ *  border: 1px solid #aaa;
+    bord*r-radius: 4px;
+
+    cursor: pointe*;
+
+    user-select: none;
+}
+
+.norm*l-equipment-pandora input {
+    ma*gin: 0;
+    cursor: pointer;
+}
+
+.n*rmal-equipment-pandora span {
+    *ont-size: 16px;
+    font-weight: b*ld;
+}
