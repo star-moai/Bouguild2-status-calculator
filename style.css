@@ -774,12 +774,59 @@ select[hidden] {
     min-width: 0;
 }
 
-/* 入れ替えボタン */
+/* =========================
+   装備入れ替えボタン
+========================= */
 
-.normal-equipment-swap {
-    padding: 4px 10px;
+.normal-equipment-row .normal-equipment-swap {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    /* 正方形 */
+    flex: 0 0 30px;
+
+    width: 30px;
+    min-width: 30px;
+    height: 34px;
+
+    padding: 0;
+
+    box-sizing: border-box;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    color: #333;
+
+    font-size: 20px;
+    font-weight: bold;
 
     cursor: pointer;
+}
+
+/* マウスを重ねたとき */
+
+.normal-equipment-row .normal-equipment-swap:hover {
+    border-color: #4477cc;
+}
+
+/* 入れ替え対象として選択中 */
+
+.normal-equipment-row .normal-equipment-swap.selected {
+    background: #4477cc;
+    border-color: #4477cc;
+    color: white;
+}
+
+/* キーボード操作 */
+
+.normal-equipment-row .normal-equipment-swap:focus-visible {
+    outline: 2px solid #4477cc;
+    outline-offset: 2px;
 }
 .normal-equipment-invalid {
     background-color: #ffe0e0;
@@ -1416,8 +1463,10 @@ select[hidden] {
 /* 装備番号 */
 
 .normal-equipment-row .normal-equipment-number {
-    flex: 0 0 65px;
+    flex: 0 0 52px;
     min-width: 0;
+
+    font-size: 13px;
 }
 
 /* 装備数ペナルティ */
@@ -1490,12 +1539,12 @@ select[hidden] {
         padding: 6px;
     }
 
-    /* 装備番号 */
+.normal-equipment-row .normal-equipment-number {
+    flex: 0 0 52px;
+    min-width: 0;
 
-    .normal-equipment-row .normal-equipment-number {
-        flex: 0 0 60px;
-    }
-
+    font-size: 13px;
+}
     /* ペナルティ */
 
     .normal-equipment-row .normal-equipment-penalty {
@@ -1540,11 +1589,11 @@ select[hidden] {
         min-width: 0;
     }
 
-    /* 入れ替え */
+/* 入れ替え */
 
-    .normal-equipment-row .normal-equipment-swap {
-        flex: 0 0 auto;
-    }
+.normal-equipment-row .normal-equipment-swap {
+    flex: 0 0 30px;
+}
 }
 /* =========================
    長い名称の省略表示
