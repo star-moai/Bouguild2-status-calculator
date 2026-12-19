@@ -5786,6 +5786,67 @@ content.addEventListener(
 
 row.appendChild(content);
 // =======================================
+// 宝石改造の選択ボタン
+// =======================================
+
+const gemButton =
+    document.createElement("button");
+
+gemButton.type = "button";
+
+gemButton.className =
+    "normal-equipment-gem";
+
+// -----------------------
+// 現在選択中の宝石
+// -----------------------
+
+const selectedGem =
+    itemData.find(
+        item =>
+            item.大分類 === "宝石" &&
+            String(item.id) ===
+            String(equipment.gemId)
+    );
+
+// -----------------------
+// 表示名
+// -----------------------
+
+gemButton.textContent =
+    selectedGem
+        ? `[${selectedGem.装備名}]`
+        : "なし";
+
+gemButton.title =
+    selectedGem?.装備名 ?? "";
+
+// -----------------------
+// 検索画面を開く
+// -----------------------
+
+gemButton.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
+
+        openGemSearch(
+            index,
+            event.currentTarget
+        );
+    }
+);
+
+// -----------------------
+// 装備種の右側に配置
+// -----------------------
+
+row.insertBefore(
+    gemButton,
+    content.nextSibling
+);
+// =======================================
 // 通常称号選択
 // =======================================
 
@@ -6554,6 +6615,29 @@ function matchesSuperRareSearch(item, keyword)
                 normalizeEquipmentText(reading)
                     .includes(query)
         )
+    );
+}
+// =======================================
+// 宝石改造の検索
+// =======================================
+
+function searchGemEquipment(keyword)
+{
+    return itemData.filter(
+        item =>
+        {
+            // 宝石だけを対象にする
+            if(item.大分類 !== "宝石")
+            {
+                return false;
+            }
+
+            // 装備名・ふりがな検索
+            return matchesEquipmentSearch(
+                item,
+                keyword
+            );
+        }
     );
 }
 // =======================================
@@ -7615,6 +7699,381 @@ function openSuperRareSearch(index, anchor)
             {
                 closeSuperRareSearch();
                 anchor.focus();
+            }
+        }
+    );
+
+    // 初期表示
+    updateResults();
+
+    positionPanel();
+
+    input.focus();
+}
+// 宝石検索画面のイベント解除用
+let gemSearchCleanup = null;
+// =======================================
+// 宝石検索画面を閉じる
+// =======================================
+
+function closeGemSearch()
+{
+    if(gemSearchCleanup)
+    {
+        gemSearchCleanup();
+    }
+
+    document.getElementById(
+        "gemSearchPanel"
+    )?.remove();
+
+    hideTooltip();
+}
+// =======================================
+// 宝石改造の検索画面
+// =======================================
+
+function openGemSearch(index, anchor)
+{
+    // 他の検索画面を閉じる
+    closeGemSearch();
+    closeSuperRareSearch();
+    closeEquipmentSearch();
+
+    const panel =
+        document.createElement("div");
+
+    panel.id = "gemSearchPanel";
+    panel.className = "gem-search-panel";
+
+    // ===================================
+    // 検索入力欄
+    // ===================================
+
+    const input =
+        document.createElement("input");
+
+    input.type = "text";
+
+    input.placeholder =
+        "宝石名・ふりがなで検索";
+
+    input.className =
+        "gem-search-input";
+
+    // ===================================
+    // 検索結果
+    // ===================================
+
+    const results =
+        document.createElement("div");
+
+    results.className =
+        "gem-search-results";
+
+    // ===================================
+    // 検索結果を更新
+    // ===================================
+
+    function updateResults()
+    {
+        hideTooltip();
+
+        results.replaceChildren();
+
+        const items =
+            searchGemEquipment(input.value);
+
+        if(items.length === 0)
+        {
+            results.textContent =
+                "該当する宝石がありません";
+
+            return;
+        }
+
+        items.forEach(
+            item =>
+            {
+                const button =
+                    document.createElement("button");
+
+                button.type = "button";
+
+                button.className =
+                    "gem-search-result";
+
+                // 宝石名を[]付きで表示
+                button.textContent =
+                    `[${item.装備名}]`;
+
+                // 現在選択中の宝石
+                if(
+                    String(
+                        state.equipment[index].gemId
+                    ) === String(item.id)
+                )
+                {
+                    button.classList.add(
+                        "selected"
+                    );
+                }
+
+                // -----------------------
+                // ツールチップ
+                // -----------------------
+
+                button.addEventListener(
+                    "mouseenter",
+                    event =>
+                    {
+                        showTooltip(
+                            {
+                                type: "item",
+                                id: item.id,
+                                name: item.装備名
+                            },
+                            event.clientX,
+                            event.clientY,
+                            event.currentTarget
+                        );
+                    }
+                );
+
+                button.addEventListener(
+                    "mouseleave",
+                    hideTooltip
+                );
+
+                // -----------------------
+                // 宝石を確定
+                // -----------------------
+
+                button.addEventListener(
+                    "click",
+                    () =>
+                    {
+                        state.equipment[index].gemId =
+                            Number(item.id);
+
+                        closeGemSearch();
+
+                        updateNormalEquipmentArea();
+                    }
+                );
+
+                results.appendChild(button);
+            }
+        );
+    }
+
+    // 入力するたびに検索
+    input.addEventListener(
+        "input",
+        updateResults
+    );
+
+    // ===================================
+    // 選択解除
+    // ===================================
+
+    const clearButton =
+        document.createElement("button");
+
+    clearButton.type = "button";
+    clearButton.textContent = "なしに戻す";
+
+    clearButton.addEventListener(
+        "click",
+        () =>
+        {
+            state.equipment[index].gemId =
+                null;
+
+            closeGemSearch();
+
+            updateNormalEquipmentArea();
+        }
+    );
+
+    // ===================================
+    // 閉じるボタン
+    // ===================================
+
+    const closeButton =
+        document.createElement("button");
+
+    closeButton.type = "button";
+    closeButton.textContent = "閉じる";
+
+    closeButton.addEventListener(
+        "click",
+        () =>
+        {
+            closeGemSearch();
+
+            if(anchor.isConnected)
+            {
+                anchor.focus();
+            }
+        }
+    );
+
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "gem-search-actions";
+
+    actions.append(
+        clearButton,
+        closeButton
+    );
+
+    panel.append(
+        input,
+        results,
+        actions
+    );
+
+    document.body.appendChild(panel);
+
+    // ===================================
+    // 表示位置・スクロール追従
+    // ===================================
+
+    function positionPanel()
+    {
+        if(!anchor.isConnected)
+        {
+            closeGemSearch();
+            return;
+        }
+
+        const rect =
+            anchor.getBoundingClientRect();
+
+        const panelWidth =
+            panel.offsetWidth;
+
+        const panelHeight =
+            panel.offsetHeight;
+
+        let left = Math.min(
+            rect.left,
+            window.innerWidth - panelWidth - 8
+        );
+
+        left = Math.max(8, left);
+
+        let top = rect.bottom + 4;
+
+        if(
+            top + panelHeight >
+            window.innerHeight - 8
+        )
+        {
+            const above =
+                rect.top - panelHeight - 4;
+
+            if(above >= 8)
+            {
+                top = above;
+            }
+            else
+            {
+                top = Math.max(
+                    8,
+                    Math.min(
+                        top,
+                        window.innerHeight -
+                        panelHeight - 8
+                    )
+                );
+            }
+        }
+
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+    }
+
+    // ===================================
+    // 枠外クリック
+    // ===================================
+
+    function handleOutsideClick(event)
+    {
+        if(panel.contains(event.target))
+        {
+            return;
+        }
+
+        closeGemSearch();
+    }
+
+    // ===================================
+    // イベント登録
+    // ===================================
+
+    window.addEventListener(
+        "scroll",
+        positionPanel,
+        true
+    );
+
+    window.addEventListener(
+        "resize",
+        positionPanel
+    );
+
+    document.addEventListener(
+        "pointerdown",
+        handleOutsideClick,
+        true
+    );
+
+    // ===================================
+    // イベント解除
+    // ===================================
+
+    gemSearchCleanup = function()
+    {
+        window.removeEventListener(
+            "scroll",
+            positionPanel,
+            true
+        );
+
+        window.removeEventListener(
+            "resize",
+            positionPanel
+        );
+
+        document.removeEventListener(
+            "pointerdown",
+            handleOutsideClick,
+            true
+        );
+
+        gemSearchCleanup = null;
+    };
+
+    // ===================================
+    // Escapeキー
+    // ===================================
+
+    panel.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(event.key === "Escape")
+            {
+                closeGemSearch();
+
+                if(anchor.isConnected)
+                {
+                    anchor.focus();
+                }
             }
         }
     );
