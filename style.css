@@ -1797,3 +1797,89 @@ select[hidden] {
     }
 
 }
+/* =========================
+   装備合計値インフォメーション
+========================= */
+
+.normal-equipment-row .normal-equipment-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 34px;
+
+    width: 34px;
+    height: 34px;
+
+    padding: 0;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    color: #2878c8;
+    font-size: 22px;
+
+    cursor: pointer;
+}
+
+.normal-equipment-info:hover {
+    background: #e8f0fe;
+}
+
+/* =========================
+   装備合計値詳細パネル
+========================= */
+
+.equipment-detail-panel {
+    position: fixed;
+
+    width: 320px;
+    max-width: calc(100vw - 16px);
+    max-height: min(70vh, 500px);
+
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 14px;
+
+    background: white;
+
+    border: 1px solid #aaa;
+    border-radius: 6px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.25);
+
+    z-index: 9600;
+}
+
+.equipment-detail-panel h3 {
+    margin: 0 0 10px;
+}
+
+.equipment-detail-panel h4 {
+    margin: 12px 0 6px;
+}
+
+.equipment-detail-panel > button {
+    display: block;
+    margin: 12px 0 0 auto;
+    padding: 6px 12px;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .equipment-detail-panel {
+        max-height: 60vh;
+        font-size: 14px;
+    }
+
+    .normal-equipment-row .normal-equipment-info {
+        flex: 0 0 34px;
+    }
+}
