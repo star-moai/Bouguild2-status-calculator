@@ -1624,11 +1624,6 @@ select[hidden] {
 
 /* 1倍以外 */
 
-.equipment-multiplier-modified {
-    background: #e8f2ff;
-    border-color: #a6c8ed
-}
-
 .equipment-multiplier-modified .equipment-multiplier-value {
     color: #155caa;
 }
