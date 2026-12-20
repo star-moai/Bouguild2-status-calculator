@@ -1654,48 +1654,45 @@ select[hidden] {
     border-top: 1px solid #cbd5e1;
 }
 /* =========================
-   基本能力値＋装備補正
+   基本能力値の装備補正
 ========================= */
 
-/* 1行全体 */
+/* 基本能力値の選択欄だけ */
 
-.base-stat-equipment-row {
-    display: flex;
-    align-items: center;
-
-    gap: 8px;
-    min-width: 0;
-}
-
-/* 選択ボックス */
-
-.base-stat-equipment-row
-.select-preview-wrapper {
-    flex: 0 0 100px;
+.select-preview-wrapper.base-stat-preview {
+    position: relative;
 
     width: 100px;
-    min-width: 0;
+    min-width: 100px;
     max-width: 100px;
 }
 
 /* 選択ボタン */
 
-.base-stat-equipment-row
+.base-stat-preview
 .select-preview-button {
     width: 100%;
+
     min-width: 0;
+
     box-sizing: border-box;
 }
 
-/* 補正値全体 */
+/* 補正値 */
 
+.base-stat-preview
 .base-stat-bonus {
+    position: absolute;
+
+    left: calc(100% + 12px);
+    top: 50%;
+
+    transform: translateY(-50%);
+
     display: inline-flex;
     align-items: baseline;
 
     gap: 2px;
-
-    min-width: 0;
 
     white-space: nowrap;
 
@@ -1709,7 +1706,7 @@ select[hidden] {
     font-weight: bold;
 }
 
-/* 実際の合計値 */
+/* 上限超過時の実際の数値 */
 
 .base-stat-bonus-actual {
     color: #89929e;
@@ -1720,19 +1717,15 @@ select[hidden] {
 
 @media (max-width: 600px) {
 
-    .base-stat-equipment-row {
-        gap: 6px;
-    }
-
-    .base-stat-equipment-row
-    .select-preview-wrapper {
-        flex: 0 0 80px;
-
+    .select-preview-wrapper.base-stat-preview {
         width: 80px;
+        min-width: 80px;
         max-width: 80px;
     }
 
+    .base-stat-preview
     .base-stat-bonus {
+        left: calc(100% + 8px);
         font-size: 13px;
     }
 }
