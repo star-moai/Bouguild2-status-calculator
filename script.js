@@ -11515,35 +11515,33 @@ function createBaseStatBonusDisplays()
                 return;
             }
 
-            // 既存の選択プレビュー
-            const preview =
-                select.nextElementSibling;
-
-            if(
-                !preview?.classList.contains(
-                    "select-preview-wrapper"
-                )
-            )
-            {
-                return;
-            }
-
             // 二重生成を防止
             if(
-                preview.querySelector(
-                    ".base-stat-bonus"
+                select.parentElement?.classList.contains(
+                    "base-stat-input-group"
                 )
             )
             {
                 return;
             }
 
-            // この選択欄だけに専用クラスを付ける
-            preview.classList.add(
-                "base-stat-preview"
+            // この入力欄専用の横並び領域
+            const group =
+                document.createElement("div");
+
+            group.className =
+                "base-stat-input-group";
+
+            // 元の場所にグループを挿入
+            select.parentNode.insertBefore(
+                group,
+                select
             );
 
-            // 補正値表示
+            // セレクトボックスを移動
+            group.appendChild(select);
+
+            // 補正値の表示領域
             const bonus =
                 document.createElement("span");
 
@@ -11553,8 +11551,7 @@ function createBaseStatBonusDisplays()
             bonus.dataset.stat =
                 statName;
 
-            // プレビュー内に追加する
-            preview.appendChild(bonus);
+            group.appendChild(bonus);
         }
     );
 
