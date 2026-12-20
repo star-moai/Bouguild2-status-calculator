@@ -11490,7 +11490,7 @@ function updateEquipmentBaseStatBonuses()
         calculateEquipmentBaseStatBonuses();
 }
 // =======================================
-// 基本能力値の補正表示を生成
+// 基本能力値の装備補正表示を生成
 // =======================================
 
 function createBaseStatBonusDisplays()
@@ -11515,27 +11515,32 @@ function createBaseStatBonusDisplays()
                 return;
             }
 
-            const parent =
-                select.parentElement;
+            // 既存の選択プレビュー
+            const preview =
+                select.nextElementSibling;
 
-            if(!parent)
-            {
-                return;
-            }
-
-            // 二重生成を防止
             if(
-                parent.querySelector(
-                    `.base-stat-bonus[data-stat="${statName}"]`
+                !preview?.classList.contains(
+                    "select-preview-wrapper"
                 )
             )
             {
                 return;
             }
 
-            // 横並び用クラス
-            parent.classList.add(
-                "base-stat-equipment-row"
+            // 二重生成を防止
+            if(
+                preview.querySelector(
+                    ".base-stat-bonus"
+                )
+            )
+            {
+                return;
+            }
+
+            // この選択欄だけに専用クラスを付ける
+            preview.classList.add(
+                "base-stat-preview"
             );
 
             // 補正値表示
@@ -11548,22 +11553,8 @@ function createBaseStatBonusDisplays()
             bonus.dataset.stat =
                 statName;
 
-            // 選択UIの右側へ配置
-            const preview =
-                select.nextElementSibling;
-
-            if(
-                preview?.classList.contains(
-                    "select-preview-wrapper"
-                )
-            )
-            {
-                preview.after(bonus);
-            }
-            else
-            {
-                select.after(bonus);
-            }
+            // プレビュー内に追加する
+            preview.appendChild(bonus);
         }
     );
 
