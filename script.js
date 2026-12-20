@@ -6263,6 +6263,103 @@ function getSkillId(skill)
         : null;
 }
 // =======================================
+// 装備の追加スキルを収集
+// =======================================
+
+function collectAdditionalEquipmentSkills(
+    skillLists
+)
+{
+    // ===================================
+    // ① 魔造素材の超レア称号
+    // ===================================
+
+    const material =
+        state.materialCalculated;
+
+    if(
+        material &&
+        material.superRareId != null
+    )
+    {
+        const superRare =
+            superRareData.find(
+                item =>
+                    String(item.id) ===
+                    String(material.superRareId)
+            );
+
+        if(superRare)
+        {
+            const skillIds =
+                superRare.スキル ?? [];
+
+            if(Array.isArray(skillIds))
+            {
+                skillLists.push(
+                    [...skillIds]
+                );
+            }
+        }
+    }
+
+    // ===================================
+    // ② 通常装備
+    // ===================================
+
+    state.equipment.forEach(
+        (equipment, index) =>
+        {
+            // ---------------------------
+            // 有効な装備枠か確認
+            // ---------------------------
+
+            if(!isNormalEquipmentEffective(index))
+            {
+                return;
+            }
+
+            // ---------------------------
+            // 装備本体が未設定
+            // ---------------------------
+
+            if(
+                !equipment ||
+                equipment.itemId == null
+            )
+            {
+                return;
+            }
+
+            // ---------------------------
+            // 計算済み装備情報
+            // ---------------------------
+
+            const calculated =
+                state.equipmentCalculated[index];
+
+            if(!calculated)
+            {
+                return;
+            }
+
+            // ---------------------------
+            // 装備スキルを取得
+            // ---------------------------
+
+            const skillIds =
+                calculated.skillIds ?? [];
+
+            if(skillIds.length > 0)
+            {
+                skillLists.push(
+                    [...skillIds]
+                );
+            }
+        }
+    );
+}
+// =======================================
 // 固有装備から獲得スキルを集計
 // =======================================
 
@@ -6417,10 +6514,21 @@ else if(equipment.type === "golem")
         }
     );
 
-    // 重複を排除して保存
-    collectFixedEquipmentSkills(
-        skillLists
-    );
+// ===================================
+// 追加装備スキルを収集
+// ===================================
+
+collectAdditionalEquipmentSkills(
+    skillLists
+);
+
+// ===================================
+// 重複を排除して保存
+// ===================================
+
+collectFixedEquipmentSkills(
+    skillLists
+);
 }
 // =======================================
 // スキル有効条件の判定
@@ -6718,6 +6826,8 @@ function updateNormalEquipmentArea()
 
     // 装備能力値を再計算
     updateEquipmentCalculated();
+    // 獲得スキルを更新
+    updateAcquiredSkills();
     // 一覧を再生成
     area.replaceChildren();
 
