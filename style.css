@@ -1790,3 +1790,11 @@ select[hidden] {
 .normal-equipment-row .equipment-unselected {
     color: #9299a3;
 }
+/* =========================
+   通常称号の選択肢は通常色
+========================= */
+
+.normal-equipment-row
+.normal-equipment-title option {
+    color: #222;
+}
