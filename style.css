@@ -1654,10 +1654,42 @@ select[hidden] {
     border-top: 1px solid #cbd5e1;
 }
 /* =========================
-   基本能力値の入力欄＋装備補正
+   基本能力値・装備補正
 ========================= */
 
-/* 基本能力値の入力領域 */
+/* 基本能力値の各行 */
+
+.base-stat-row {
+    display: grid;
+
+    grid-template-columns: 110px minmax(0, 1fr);
+
+    align-items: center;
+
+    column-gap: 12px;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    margin: 0 0 6px;
+    padding: 0;
+
+    min-height: 34px;
+}
+
+/* 基本能力値ラベル */
+
+.base-stat-row > label {
+    display: block;
+
+    margin: 0;
+    padding: 0;
+
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* 入力欄と補正 */
 
 .base-stat-input-group {
     display: flex;
@@ -1665,10 +1697,14 @@ select[hidden] {
 
     gap: 12px;
 
+    width: 100%;
     min-width: 0;
+
+    margin: 0;
+    padding: 0;
 }
 
-/* 基本能力値のセレクトボックス */
+/* 基本能力値の選択欄 */
 
 .base-stat-input-group select {
     flex: 0 0 100px;
@@ -1679,12 +1715,17 @@ select[hidden] {
 
     height: 34px;
 
+    margin: 0;
+    padding: 4px;
+
     box-sizing: border-box;
+
+    font-size: 14px;
 }
 
-/* 装備補正値 */
+/* 補正値 */
 
-.base-stat-input-group .base-stat-bonus {
+.base-stat-bonus {
     display: inline-flex;
     align-items: baseline;
 
@@ -1696,24 +1737,31 @@ select[hidden] {
     font-variant-numeric: tabular-nums;
 }
 
-/* 適用値 */
+/* 適用される補正値 */
 
 .base-stat-bonus-applied {
     font-weight: bold;
+    color: #111;
 }
 
-/* 実際の補正合計 */
+/* 上限を超えた実際の補正値 */
 
 .base-stat-bonus-actual {
     color: #89929e;
     font-size: 12px;
+    font-weight: normal;
 }
 
 /* =========================
-   スマホ表示
+   スマホ
 ========================= */
 
 @media (max-width: 600px) {
+
+    .base-stat-row {
+        grid-template-columns: 80px minmax(0, 1fr);
+        column-gap: 8px;
+    }
 
     .base-stat-input-group {
         gap: 8px;
@@ -1727,7 +1775,11 @@ select[hidden] {
         max-width: 80px;
     }
 
-    .base-stat-input-group .base-stat-bonus {
+    .base-stat-bonus {
         font-size: 13px;
+    }
+
+    .base-stat-bonus-actual {
+        font-size: 11px;
     }
 }
