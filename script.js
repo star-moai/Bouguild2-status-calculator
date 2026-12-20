@@ -114,10 +114,10 @@ const state = {
 // =======================================
 // 行動率設定
 // =======================================
-    attackActionRate: 0,
-    priestMagicRate: 0,
-    mageMagicRate: 0,
-    dragonBreathRate: 30,
+    attackActionRate: 100,
+    priestMagicRate: 75,
+    mageMagicRate: 75,
+    dragonBreathRate: 50,
     strength: 0,
     intelligence: 0,
     spirit: 0,
