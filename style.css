@@ -1641,3 +1641,14 @@ select[hidden] {
         font-size: 12px;
     
 }
+/* =========================
+   アイテムステータス倍率
+========================= */
+
+.item-stat-multiplier-heading {
+    margin-top: 18px !important;
+
+    padding-top: 12px;
+
+    border-top: 1px solid #cbd5e1;
+}
