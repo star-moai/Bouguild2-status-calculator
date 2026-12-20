@@ -153,6 +153,8 @@ const state = {
     itemStatMultipliers: {},
 // 固有装備の補正前・補正後能力値
     fixedEquipmentCalculated: {},
+// 装備による基本能力値補正
+    equipmentBaseStatBonuses: {},
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -281,6 +283,8 @@ createSelectPreview(
     "npcPeriodSelect",
     () => null
 );
+// 基本能力値の装備補正表示を生成
+createBaseStatBonusDisplays();
 };
 
 
@@ -11127,7 +11131,15 @@ function updateCorrectedEquipmentStats()
 // ===================================
 
 updateCorrectedFixedEquipmentStats();
-    
+
+// ===================================
+// 基本能力値補正を更新
+// ===================================
+
+updateEquipmentBaseStatBonuses();
+
+// キャラメイク画面に反映
+updateBaseStatBonusDisplays();
 }
 // =======================================
 // 小数を最低1桁表示
@@ -11358,6 +11370,284 @@ function updateCorrectedFixedEquipmentStats()
                 1,
                 sourceItem
             );
+        }
+    );
+}
+// =======================================
+// 装備による基本能力値補正を集計
+// =======================================
+
+function calculateEquipmentBaseStatBonuses()
+{
+    const totals = {};
+
+    // すべて0で初期化
+    BASE_STATS.forEach(
+        statName =>
+        {
+            totals[statName] = 0;
+        }
+    );
+
+    // ===================================
+    // 装備1件分を加算
+    // ===================================
+
+    function addEquipment(calculated)
+    {
+        if(!calculated?.baseStats)
+        {
+            return;
+        }
+
+        BASE_STATS.forEach(
+            statName =>
+            {
+                const value = Number(
+                    calculated.baseStats[statName]
+                );
+
+                if(!Number.isFinite(value))
+                {
+                    return;
+                }
+
+                totals[statName] += value;
+            }
+        );
+    }
+
+    // ===================================
+    // ① 固有装備
+    // ===================================
+
+    (state.fixedEquipment ?? []).forEach(
+        equipment =>
+        {
+            const key =
+                getFixedEquipmentKey(equipment);
+
+            const calculated =
+                state.fixedEquipmentCalculated?.[key];
+
+            addEquipment(calculated);
+        }
+    );
+
+    // ===================================
+    // ② 通常装備
+    // ===================================
+
+    (state.equipmentCalculated ?? []).forEach(
+        (calculated, index) =>
+        {
+            // 有効な装備だけを加算
+            if(!isNormalEquipmentEffective(index))
+            {
+                return;
+            }
+
+            addEquipment(calculated);
+        }
+    );
+
+    // ===================================
+    // 合計値と適用値を保存
+    // ===================================
+
+    const result = {};
+
+    BASE_STATS.forEach(
+        statName =>
+        {
+            const total =
+                normalizeCalculatedNumber(
+                    totals[statName]
+                );
+
+            const applied =
+                Math.max(
+                    -10,
+                    Math.min(10, total)
+                );
+
+            result[statName] = {
+                total,
+                applied
+            };
+        }
+    );
+
+    return result;
+}
+// =======================================
+// 基本能力値補正を更新
+// =======================================
+
+function updateEquipmentBaseStatBonuses()
+{
+    state.equipmentBaseStatBonuses =
+        calculateEquipmentBaseStatBonuses();
+}
+// =======================================
+// 基本能力値の補正表示を生成
+// =======================================
+
+function createBaseStatBonusDisplays()
+{
+    const settings = [
+        ["strengthSelect", "力"],
+        ["intelligenceSelect", "知恵"],
+        ["spiritSelect", "精神"],
+        ["vitalitySelect", "体力"],
+        ["agilitySelect", "敏捷"],
+        ["luckSelect", "運"]
+    ];
+
+    settings.forEach(
+        ([selectId, statName]) =>
+        {
+            const select =
+                document.getElementById(selectId);
+
+            if(!select)
+            {
+                return;
+            }
+
+            const parent =
+                select.parentElement;
+
+            if(!parent)
+            {
+                return;
+            }
+
+            // 二重生成を防止
+            if(
+                parent.querySelector(
+                    `.base-stat-bonus[data-stat="${statName}"]`
+                )
+            )
+            {
+                return;
+            }
+
+            // 横並び用クラス
+            parent.classList.add(
+                "base-stat-equipment-row"
+            );
+
+            // 補正値表示
+            const bonus =
+                document.createElement("span");
+
+            bonus.className =
+                "base-stat-bonus";
+
+            bonus.dataset.stat =
+                statName;
+
+            // 選択UIの右側へ配置
+            const preview =
+                select.nextElementSibling;
+
+            if(
+                preview?.classList.contains(
+                    "select-preview-wrapper"
+                )
+            )
+            {
+                preview.after(bonus);
+            }
+            else
+            {
+                select.after(bonus);
+            }
+        }
+    );
+
+    updateBaseStatBonusDisplays();
+}
+// =======================================
+// 基本能力値の補正表示を更新
+// =======================================
+
+function updateBaseStatBonusDisplays()
+{
+    BASE_STATS.forEach(
+        statName =>
+        {
+            const element =
+                document.querySelector(
+                    `.base-stat-bonus[data-stat="${statName}"]`
+                );
+
+            if(!element)
+            {
+                return;
+            }
+
+            const bonus =
+                state.equipmentBaseStatBonuses?.[
+                    statName
+                ] ?? {
+                    total: 0,
+                    applied: 0
+                };
+
+            const applied =
+                bonus.applied;
+
+            const total =
+                bonus.total;
+
+            // 表示を初期化
+            element.replaceChildren();
+
+            // ===================================
+            // 適用値
+            // ===================================
+
+            const appliedSpan =
+                document.createElement("span");
+
+            appliedSpan.className =
+                "base-stat-bonus-applied";
+
+            appliedSpan.textContent =
+                applied > 0
+                    ? `+${applied}`
+                    : String(applied);
+
+            element.appendChild(
+                appliedSpan
+            );
+
+            // ===================================
+            // 上限を超えた場合
+            // ===================================
+
+            if(total !== applied)
+            {
+                const actualSpan =
+                    document.createElement("span");
+
+                actualSpan.className =
+                    "base-stat-bonus-actual";
+
+                const totalText =
+                    total > 0
+                        ? `+${total}`
+                        : String(total);
+
+                actualSpan.textContent =
+                    `(${totalText})`;
+
+                element.appendChild(
+                    actualSpan
+                );
+            }
         }
     );
 }
