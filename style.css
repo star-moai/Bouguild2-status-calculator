@@ -1653,3 +1653,86 @@ select[hidden] {
 
     border-top: 1px solid #cbd5e1;
 }
+/* =========================
+   基本能力値＋装備補正
+========================= */
+
+/* 1行全体 */
+
+.base-stat-equipment-row {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+    min-width: 0;
+}
+
+/* 選択ボックス */
+
+.base-stat-equipment-row
+.select-preview-wrapper {
+    flex: 0 0 100px;
+
+    width: 100px;
+    min-width: 0;
+    max-width: 100px;
+}
+
+/* 選択ボタン */
+
+.base-stat-equipment-row
+.select-preview-button {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* 補正値全体 */
+
+.base-stat-bonus {
+    display: inline-flex;
+    align-items: baseline;
+
+    gap: 2px;
+
+    min-width: 0;
+
+    white-space: nowrap;
+
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 適用値 */
+
+.base-stat-bonus-applied {
+    font-weight: bold;
+}
+
+/* 実際の合計値 */
+
+.base-stat-bonus-actual {
+    color: #89929e;
+    font-size: 12px;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .base-stat-equipment-row {
+        gap: 6px;
+    }
+
+    .base-stat-equipment-row
+    .select-preview-wrapper {
+        flex: 0 0 80px;
+
+        width: 80px;
+        max-width: 80px;
+    }
+
+    .base-stat-bonus {
+        font-size: 13px;
+    }
+}
