@@ -6367,26 +6367,34 @@ function updateAcquiredSkills()
 {
     const skillLists = [];
 
-    const addSkills = skills =>
+const addSkills = skills =>
+{
+    // スキルがない場合は何もしない
+    if(!Array.isArray(skills))
     {
-        const ids = [];
+        return;
+    }
 
-        skills.forEach(
-            skill =>
+    const ids = [];
+
+    skills.forEach(
+        skill =>
+        {
+            const id =
+                getSkillId(skill);
+
+            if(id !== null)
             {
-                const id =
-                    getSkillId(skill);
-
-                if(id !== null)
-                {
-                    ids.push(id);
-                }
+                ids.push(id);
             }
-        );
+        }
+    );
 
+    if(ids.length > 0)
+    {
         skillLists.push(ids);
-    };
-
+    }
+};
     state.fixedEquipment.forEach(
         equipment =>
         {
