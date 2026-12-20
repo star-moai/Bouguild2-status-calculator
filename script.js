@@ -11552,6 +11552,37 @@ function createBaseStatBonusDisplays()
                 statName;
 
             group.appendChild(bonus);
+// =======================================
+// ラベルと入力欄を1行にまとめる
+// =======================================
+
+// 入力欄の直前にあるラベル
+const label =
+    group.previousElementSibling;
+
+// ラベルが存在する場合のみ処理
+if(
+    label &&
+    label.tagName === "LABEL"
+)
+{
+    // 専用の行を作成
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "base-stat-row";
+
+    // ラベルの位置に行を挿入
+    label.parentNode.insertBefore(
+        row,
+        label
+    );
+
+    // ラベルと入力欄を移動
+    row.appendChild(label);
+    row.appendChild(group);
+}
         }
     );
 
