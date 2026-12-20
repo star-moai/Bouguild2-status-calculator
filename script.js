@@ -10447,11 +10447,23 @@ function createEquipmentMultiplierArea()
     list.className =
         "equipment-multiplier-list";
 
-    EQUIPMENT_MULTIPLIER_TARGETS.forEach(
-        target =>
-        {
-            const multiplier =
-                state.equipmentMultipliers[target] ?? 1;
+// 表示対象に「種族専用」を追加
+const displayTargets = [
+    ...EQUIPMENT_MULTIPLIER_TARGETS,
+    "種族専用"
+];
+
+displayTargets.forEach(
+    target =>
+    {
+        // 種族専用にはその他倍率を使用
+        const multiplierKey =
+            target === "種族専用"
+                ? "その他倍率"
+                : target;
+
+        const multiplier =
+            state.equipmentMultipliers[multiplierKey] ?? 1;
 
             const row =
                 document.createElement("div");
