@@ -3594,7 +3594,20 @@ if(item.group === "material")
 
     superRareButton.textContent =
         superRare?.超レア ?? "(超レアなし)";
+// 超レア検索画面を開く
+superRareButton.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
 
+        openSuperRareSearch(
+            -1,
+            event.currentTarget,
+            "material"
+        );
+    }
+);
     row.insertBefore(
         superRareButton,
         label
@@ -3622,16 +3635,16 @@ if(item.group === "material")
     titleSelect.value =
         settings.title;
 
-    titleSelect.addEventListener(
-        "change",
-        event =>
-        {
-            settings.title = event.target.value;
+titleSelect.addEventListener(
+    "change",
+    event =>
+    {
+        settings.title = event.target.value;
 
-            updateMaterialCalculated();
-        }
-    );
-
+        updateMaterialCalculated();
+        updateFixedEquipment();
+    }
+);
     row.insertBefore(
         titleSelect,
         label
@@ -3659,8 +3672,21 @@ if(item.group === "material")
     gemButton.textContent =
         gem
             ? `[${gem.装備名}]`
-            : "なし";
+            : "(宝石改造なし)";
+// 宝石検索画面を開く
+gemButton.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
 
+        openGemSearch(
+            -1,
+            event.currentTarget,
+            "material"
+        );
+    }
+);
     row.appendChild(gemButton);
 
     // -----------------------
@@ -8898,12 +8924,57 @@ function closeSuperRareSearch()
 }
 
 // =======================================
+// 検索対象の装備設定を取得
+// =======================================
+
+function getEquipmentSearchTarget(
+    index,
+    targetType = "normal"
+)
+{
+    if(targetType === "material")
+    {
+        return state.materialEquipment;
+    }
+
+    return state.equipment[index];
+}
+
+
+// =======================================
+// 検索結果を反映して画面更新
+// =======================================
+
+function refreshEquipmentSearchTarget(
+    targetType = "normal"
+)
+{
+    if(targetType === "material")
+    {
+        updateMaterialCalculated();
+        updateFixedEquipment();
+        return;
+    }
+
+    updateNormalEquipmentArea();
+}
+// =======================================
 // 超レア称号の検索画面
 // =======================================
 
-function openSuperRareSearch(index, anchor)
+function openSuperRareSearch(
+    index,
+    anchor,
+    targetType = "normal"
+)
 {
     closeSuperRareSearch();
+
+    const equipment =
+        getEquipmentSearchTarget(
+            index,
+            targetType
+        );
 
     // 他の装備検索画面があれば閉じる
     closeEquipmentSearch();
@@ -8987,11 +9058,10 @@ hideTooltip();
                     item.超レア;
 
                 // 現在選択中の称号
-                if(
-                    String(
-                        state.equipment[index].superRareId
-                    ) === String(item.id)
-                )
+if(
+    String(equipment.superRareId) ===
+    String(item.id)
+)
                 {
                     button.classList.add(
                         "selected"
@@ -9042,12 +9112,14 @@ button.addEventListener(
             previewState,
             () =>
             {
-                state.equipment[index].superRareId =
-                    Number(item.id);
+equipment.superRareId =
+    Number(item.id);
 
-                closeSuperRareSearch();
+closeSuperRareSearch();
 
-                updateNormalEquipmentArea();
+refreshEquipmentSearchTarget(
+    targetType
+);
             },
             false,
             "superRare"
@@ -9084,12 +9156,13 @@ button.addEventListener(
         "click",
         () =>
         {
-            state.equipment[index].superRareId =
-                null;
+equipment.superRareId = null;
 
-            closeSuperRareSearch();
+closeSuperRareSearch();
 
-            updateNormalEquipmentArea();
+refreshEquipmentSearchTarget(
+    targetType
+);
         }
     );
 
@@ -9303,8 +9376,18 @@ function closeGemSearch()
 // 宝石改造の検索画面
 // =======================================
 
-function openGemSearch(index, anchor)
+function openGemSearch(
+    index,
+    anchor,
+    targetType = "normal"
+)
 {
+    const equipment =
+        getEquipmentSearchTarget(
+            index,
+            targetType
+        );
+
     // 他の検索画面を閉じる
     closeGemSearch();
     closeSuperRareSearch();
@@ -9382,11 +9465,10 @@ const previewState = {
                     `[${item.装備名}]`;
 
                 // 現在選択中の宝石
-                if(
-                    String(
-                        state.equipment[index].gemId
-                    ) === String(item.id)
-                )
+if(
+    String(equipment.gemId) ===
+    String(item.id)
+)
                 {
                     button.classList.add(
                         "selected"
@@ -9434,12 +9516,14 @@ button.addEventListener(
             previewState,
             () =>
             {
-                state.equipment[index].gemId =
-                    Number(item.id);
+equipment.gemId =
+    Number(item.id);
 
-                closeGemSearch();
+closeGemSearch();
 
-                updateNormalEquipmentArea();
+refreshEquipmentSearchTarget(
+    targetType
+);
             },
             true
         );
@@ -9471,12 +9555,13 @@ button.addEventListener(
         "click",
         () =>
         {
-            state.equipment[index].gemId =
-                null;
+equipment.gemId = null;
 
-            closeGemSearch();
+closeGemSearch();
 
-            updateNormalEquipmentArea();
+refreshEquipmentSearchTarget(
+    targetType
+);
         }
     );
 
