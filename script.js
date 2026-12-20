@@ -105,6 +105,16 @@ const state = {
     ),
     equipmentCalculated: Array(60).fill(null),
     selectedEquipmentIndex: null,
+// 魔造素材の追加設定
+    materialEquipment: {
+        materialId: null,
+        superRareId: null,
+        title: "(無称号)",
+        gemId: null
+    },
+
+// 魔造素材の計算結果
+    materialCalculated: null,
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -3350,6 +3360,34 @@ if(mod)
 // 固有装備一覧の表示
 // =======================================
 
+// =======================================
+// 魔造素材の変更確認
+// =======================================
+
+const materialItem =
+    items.find(
+        item => item.group === "material"
+    );
+
+const currentMaterialId =
+    materialItem?.id ?? null;
+
+if(
+    String(state.materialEquipment.materialId) !==
+    String(currentMaterialId)
+)
+{
+    // 魔造素材が変更された場合のみ初期化
+    state.materialEquipment = {
+        materialId: currentMaterialId,
+        superRareId: null,
+        title: "(無称号)",
+        gemId: null
+    };
+}
+
+// 計算結果を更新
+updateMaterialCalculated();
 const displayedGroups = new Set();
 
 items.forEach(
@@ -3511,9 +3549,157 @@ if(item.type !== "untransferred")
         // 画面へ追加
         // -----------------------
 
-        row.appendChild(label);
+row.appendChild(label);
 
-        area.appendChild(row);
+// =======================================
+// 魔造素材だけ追加設定を表示
+// =======================================
+
+if(item.group === "material")
+{
+    const settings =
+        state.materialEquipment;
+
+    // 装備名を表示
+    label.textContent = item.name;
+
+    // -----------------------
+    // ☆マーク
+    // -----------------------
+
+    const star =
+        document.createElement("span");
+
+    star.textContent = "☆";
+
+    row.insertBefore(star, label);
+
+    // -----------------------
+    // 超レア称号
+    // -----------------------
+
+    const superRare =
+        superRareData.find(
+            x =>
+                String(x.id) ===
+                String(settings.superRareId)
+        );
+
+    const superRareButton =
+        document.createElement("button");
+
+    superRareButton.type = "button";
+    superRareButton.className =
+        "fixed-material-super-rare";
+
+    superRareButton.textContent =
+        superRare?.超レア ?? "(超レアなし)";
+
+    row.insertBefore(
+        superRareButton,
+        label
+    );
+
+    // -----------------------
+    // 通常称号
+    // -----------------------
+
+    const titleSelect =
+        document.createElement("select");
+
+    titleSelect.className =
+        "fixed-material-title";
+
+    NORMAL_EQUIPMENT_TITLES.forEach(
+        title =>
+        {
+            titleSelect.add(
+                new Option(title, title)
+            );
+        }
+    );
+
+    titleSelect.value =
+        settings.title;
+
+    titleSelect.addEventListener(
+        "change",
+        event =>
+        {
+            settings.title = event.target.value;
+
+            updateMaterialCalculated();
+        }
+    );
+
+    row.insertBefore(
+        titleSelect,
+        label
+    );
+
+    // -----------------------
+    // 宝石改造
+    // -----------------------
+
+    const gem =
+        itemData.find(
+            x =>
+                x.大分類 === "宝石" &&
+                String(x.id) ===
+                String(settings.gemId)
+        );
+
+    const gemButton =
+        document.createElement("button");
+
+    gemButton.type = "button";
+    gemButton.className =
+        "fixed-material-gem";
+
+    gemButton.textContent =
+        gem
+            ? `[${gem.装備名}]`
+            : "なし";
+
+    row.appendChild(gemButton);
+
+    // -----------------------
+    // インフォメーション
+    // -----------------------
+
+    const infoButton =
+        document.createElement("button");
+
+    infoButton.type = "button";
+    infoButton.className =
+        "fixed-material-info";
+
+    infoButton.textContent = "ⓘ";
+
+    infoButton.setAttribute(
+        "aria-label",
+        "魔造素材の能力値詳細"
+    );
+
+    infoButton.addEventListener(
+        "click",
+        event =>
+        {
+            updateMaterialCalculated();
+
+            openEquipmentDetail(
+                -1,
+                event.currentTarget,
+                state.materialCalculated,
+                "☆"
+            );
+        }
+    );
+
+    row.appendChild(infoButton);
+}
+
+area.appendChild(row);
     }
 );
 }
@@ -7439,11 +7625,14 @@ function getEquipmentPenalty(index)
 // 装備1枠分の能力値計算
 // =======================================
 
-function calculateSingleEquipment(index)
+function calculateSingleEquipment(
+    index,
+    overrideEquipment = null
+)
 {
     const equipment =
+        overrideEquipment ??
         state.equipment[index];
-
     // -----------------------------------
     // 装備本体が未設定なら計算しない
     // -----------------------------------
@@ -7716,6 +7905,35 @@ result.baseStats[statName] =
     // 宝石のスキルは追加しない
 
     return result;
+}
+// =======================================
+// 魔造素材の能力値計算
+// =======================================
+
+function updateMaterialCalculated()
+{
+    const settings =
+        state.materialEquipment;
+
+    if(settings.materialId == null)
+    {
+        state.materialCalculated = null;
+        return;
+    }
+
+    state.materialCalculated =
+        calculateSingleEquipment(
+            -1,
+            {
+                itemId: settings.materialId,
+                superRareId: settings.superRareId,
+                title: settings.title,
+                gemId: settings.gemId,
+
+                // 魔造素材にはパンドラなし
+                pandora: false
+            }
+        );
 }
 // =======================================
 // 装備合計値の表示用数値
@@ -9528,13 +9746,20 @@ function closeEquipmentDetail()
     ).style.display = "none";
 }
 
-function openEquipmentDetail(index, anchor)
+function openEquipmentDetail(
+    index,
+    anchor,
+    overrideCalculated = undefined,
+    namePrefix = ""
+)
 {
     closeEquipmentDetail();
 
-    const calculated =
-        state.equipmentCalculated[index];
-
+const calculated =
+    overrideCalculated === undefined
+        ? state.equipmentCalculated[index]
+        : overrideCalculated;
+    
     const panel =
         document.createElement("div");
 
@@ -9573,9 +9798,12 @@ const title =
     document.createElement("h3");
 
 title.textContent =
-    calculated.displayName ??
-    item?.装備名 ??
-    "装備詳細";
+    namePrefix +
+    (
+        calculated.displayName ??
+        item?.装備名 ??
+        "装備詳細"
+    );
 
 panel.appendChild(title);
 
