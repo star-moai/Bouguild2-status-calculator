@@ -1622,6 +1622,17 @@ select[hidden] {
     font-variant-numeric: tabular-nums;
 }
 
+/* 1倍以外 */
+
+.equipment-multiplier-modifi*d {
+    background: #e8f2ff;
+    b*rder-color: #a6c8ed*
+}
+
+.equipment-multiplier-modified**equipment-multiplier-value {
+    c*lor: #155caa;
+}
+
 /* スマホ */
 
 @media (max-width: 600px) {
