@@ -10491,6 +10491,14 @@ displayTargets.forEach(
             value.textContent =
                 `${multiplier}倍`;
 
+            // 1倍以外を強調
+            if(multiplier !== 1)
+            {
+                row.classList.add(
+                    "equipment-multiplier-modified"
+                );
+            }
+
             row.append(
                 name,
                 value
