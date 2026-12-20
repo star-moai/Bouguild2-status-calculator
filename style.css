@@ -1554,3 +1554,84 @@ select[hidden] {
         font-size: 16px;
     }
 }
+/* =========================
+   装備倍率一覧
+========================= */
+
+.equipment-multiplier-area {
+    width: 100%;
+    box-sizing: border-box;
+
+    margin: 6px 0 14px;
+    padding: 12px;
+
+    background: #f5f8fc;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.equipment-multiplier-area h4 {
+    margin: 0 0 10px;
+
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* 倍率一覧 */
+
+.equipment-multiplier-list {
+    display: grid;
+
+    grid-template-columns:
+        repeat(
+            auto-fit,
+            minmax(min(100%, 150px), 1fr)
+        );
+
+    gap: 6px;
+}
+
+/* 各倍率 */
+
+.equipment-multiplier-item{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 8px;
+
+    min-width: 0;
+
+    padding: 6px 8px;
+    background: white;
+
+    border: 1px solid #ddd;
+    border-radius: 4px
+
+    font-size: 13px;
+}
+
+.equipment-multiplier-name {
+    white-space: nowrap;
+}
+
+.equipment-multiplier-value {
+    font-weight: bold;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .equipment-multiplier-area {
+        padding: 8px;
+    }
+
+    .equipment-multiplier-item {
+        padding: 6px;
+        font-size: 12px;
+    
+}
