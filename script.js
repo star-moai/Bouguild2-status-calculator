@@ -7319,6 +7319,10 @@ content.textContent =
     selectedItem
         ? selectedItem.装備名
         : "(装備なし)";
+content.classList.toggle(
+    "equipment-unselected",
+    !selectedItem
+);
 
 // 長い装備名は省略
 content.title =
@@ -7370,6 +7374,10 @@ gemButton.textContent =
         ? `[${selectedGem.装備名}]`
         : "(宝石改造なし)";
 
+gemButton.classList.toggle(
+    "equipment-unselected",
+    !selectedGem
+);
 gemButton.title =
     selectedGem?.装備名 ?? "";
 
@@ -7436,7 +7444,10 @@ NORMAL_EQUIPMENT_TITLES.forEach(
 
 titleSelect.value =
     equipment.title ?? "(無称号)";
-
+titleSelect.classList.toggle(
+    "equipment-unselected",
+    titleSelect.value === "(無称号)"
+);
 // -----------------------
 // 称号変更時
 // -----------------------
@@ -7447,6 +7458,13 @@ titleSelect.addEventListener(
     {
         state.equipment[index].title =
             event.target.value;
+
+        // 無称号なら文字色を薄くする
+        titleSelect.classList.toggle(
+            "equipment-unselected",
+            event.target.value === "(無称号)"
+        );
+
         updateEquipmentCalculated();
     }
 );
@@ -7498,7 +7516,10 @@ superRareButton.textContent =
     selectedSuperRare
         ? selectedSuperRare.超レア
         : "(超レアなし)";
-
+superRareButton.classList.toggle(
+    "equipment-unselected",
+    !selectedSuperRare
+);
 superRareButton.title =
     selectedSuperRare?.超レア ?? "";
 
