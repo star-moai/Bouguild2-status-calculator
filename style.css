@@ -724,43 +724,6 @@ select[hidden] {
     color: #666;
 }
 
-/* 装備1行 */
-
-
-/* 有効な装備枠 */
-
-
-/* 無効な装備枠 */
-
-
-/* 入れ替え対象 */
-
-
-/* 装備番号 */
-
-
-/* 装備内容 */
-
-
-/* =========================
-   装備入れ替えボタン
-========================= */
-
-
-/* マウスを重ねたとき */
-
-
-/* 入れ替え対象として選択中 */
-
-
-/* キーボード操作 */
-
-
-/* =========================
-   通常装備の検索
-========================= */
-
-
 /* 検索画面 */
 
 .equipment-search-panel {
@@ -918,15 +881,6 @@ select[hidden] {
     background: #eee;
     color: #888;
 }
-/* =========================
-   通常装備の通常称号
-========================= */
-
-
-/* =========================
-   超レア称号選択ボタン
-========================= */
-
 
 /* =========================
    超レア検索画面
@@ -1018,57 +972,6 @@ select[hidden] {
 
     margin-top: 10px;
 }
-/* =========================
-   パンドラ設定
-========================= */
-
-
-/* =========================
-   装備数ペナルティ
-========================= */
-
-
-/* =========================
-   装備数ペナルティの色分け
-========================= */
-
-/* 共通設定 */
-
-
-/* 90%：薄いピンク */
-
-
-/* 80%：グレー */
-
-
-/* 70%：淡い青緑 */
-
-
-/* 60% */
-
-
-/* 50% */
-
-
-/* 40% */
-
-
-/* 30% */
-
-
-/* 20% */
-
-
-/* 10% */
-
-
-/* 1%：鮮やかなターコイズ */
-
-
-/* =========================
-   宝石改造の選択ボタン
-========================= */
-
 
 /* =========================
    宝石検索画面
@@ -1159,67 +1062,13 @@ select[hidden] {
 
     margin-top: 10px;
 }
-/* =========================
-   通常装備のレスポンシブ対応
-========================= */
-
-
-/* =========================
-   装備設定項目の幅
-========================= */
-
-/* 装備番号 */
-
-
-/* 装備数ペナルティ */
-
-
-/* パンドラ */
-
-
-/* 超レア称号 */
-
-
-/* 通常称号 */
-
-
-/* 装備種 */
-
-
-/* 宝石改造 */
-
-
-/* 入れ替え */
-
 
 /* =========================
    スマホ表示
 ========================= */
 
 @media (max-width: 600px) {
-
-
-    /* ペナルティ */
-
-
-    /* パンドラ */
-
-
-    /* 超レア称号 */
-
-
-    /* 通常称号 */
-
-
-    /* 装備種 */
-
-
-    /* 宝石改造 */
-
-
-/* 入れ替え */
-
-
+    
 }
 /* =========================
    長い名称の省略表示
@@ -1227,11 +1076,6 @@ select[hidden] {
 
 .normal-equipment-picker,
 .normal-equipment-super-rare,
-
-/* =========================
-   装備枠の余白調整
-========================= */
-
 
 /* =========================
    iPhoneの入力欄自動拡大対策
@@ -1402,10 +1246,6 @@ select[hidden] {
     }
 
 }
-/* =========================
-   装備合計値インフォメーション
-========================= */
-
 
 /* =========================
    装備合計値詳細パネル
@@ -1625,4 +1465,92 @@ select[hidden] {
 /* iPhoneの自動拡大対策を保持 */
 @media (hover: none) and (pointer: coarse) {
     .normal-equipment-row .normal-equipment-title { font-size: 16px; }
+}
+/* =========================
+   固有装備：魔造素材の追加設定
+========================= */
+
+.fixed-equipment-row:has(.fixed-material-super-rare) {
+    display: flex;
+    flex-wrap: wrap;
+
+    align-items: center;
+
+    gap: 6px;
+    padding: 6px;
+
+    min-width: 0;
+}
+
+.fixed-material-super-rare,
+.fixed-material-title,
+.fixed-material-gem {
+    height: 34px;
+
+    box-sizing: border-box;
+
+    padding: 4px 8px;
+
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 13px;
+}
+
+.fixed-material-super-rare,
+.fixed-material-gem {
+    text-align: left;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    cursor: pointer;
+}
+
+.fixed-material-super-rare {
+    width: 110px;
+    max-width: 100%;
+}
+
+.fixed-material-title {
+    width: 95px;
+}
+
+.fixed-material-gem {
+    width: 125px;
+    max-width: 100%;
+}
+
+.fixed-material-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    padding: 0;
+
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    color: #2878c8;
+    font-size: 22px;
+
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .fixed-material-super-rare,
+    .fixed-material-gem {
+        flex: 1 1 110px;
+        min-width: 0;
+    }
+
+    .fixed-material-title {
+        font-size: 16px;
+    }
 }
