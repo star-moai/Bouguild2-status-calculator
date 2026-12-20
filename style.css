@@ -1624,13 +1624,13 @@ select[hidden] {
 
 /* 1倍以外 */
 
-.equipment-multiplier-modifi*d {
+.equipment-multiplier-modified {
     background: #e8f2ff;
-    b*rder-color: #a6c8ed*
+    border-color: #a6c8ed
 }
 
-.equipment-multiplier-modified**equipment-multiplier-value {
-    c*lor: #155caa;
+.equipment-multiplier-modified .equipment-multiplier-value {
+    color: #155caa;
 }
 
 /* スマホ */
