@@ -151,6 +151,8 @@ const state = {
     equipmentMultipliers: {},
 // アイテムステータス倍率
     itemStatMultipliers: {},
+// 固有装備の補正前・補正後能力値
+    fixedEquipmentCalculated: {},
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -3898,22 +3900,33 @@ function showTooltip(item, x, y, anchor = null)
     // 装備
     // -----------------------
 
-    else if(item.type === "item")
+else if(item.type === "item")
+{
+    const equipment =
+        itemData.find(
+            x =>
+                String(x.id) ===
+                String(item.id)
+        );
+
+    if(equipment)
     {
-        const equipment =
-            itemData.find(
-                x => x.id === item.id
-            );
- 
-        if(equipment)
-        {
-            buildItemTooltip(
-                equipment,
-                tooltip,
-                item.gemModification === true
-           );
-        }
+        // 固有装備として表示されている場合
+        const fixedCalculated =
+            item.group
+                ? state.fixedEquipmentCalculated?.[
+                    getFixedEquipmentKey(item)
+                  ] ?? null
+                : null;
+
+        buildItemTooltip(
+            equipment,
+            tooltip,
+            item.gemModification === true,
+            fixedCalculated
+        );
     }
+}
 
 // -----------------------
 // 超レア称号
@@ -3940,21 +3953,35 @@ else if(item.type === "superRare")
     // ゴーレム改造
     // -----------------------
 
-    else if(item.type === "golem")
-    {
-        const modification =
-            golemModData.find(
-                x => x.id === item.id
-            );
+else if(item.type === "golem")
+{
+    const modification =
+        golemModData.find(
+            x =>
+                String(x.id) ===
+                String(item.id)
+        );
 
-        if(modification)
-        {
-            buildItemTooltip(
-                modification,
-                tooltip
-            );
-        }
+    if(modification)
+    {
+        const fixedCalculated =
+            state.fixedEquipmentCalculated?.[
+                getFixedEquipmentKey({
+                    type: "golem",
+                    group: "golem",
+                    id: item.id
+                })
+            ] ?? null;
+
+        buildItemTooltip(
+            modification,
+            tooltip,
+            false,
+            fixedCalculated
+        );
     }
+}
+
 
     // -----------------------
     // 表示対象が見つからない場合
@@ -4820,7 +4847,8 @@ function getItemSkills(item)
 function buildItemTooltip(
     item,
     tooltip,
-    isGemModification = false
+    isGemModification = false,
+    fixedCalculated = null
 )
 {
     // -----------------------
@@ -4836,54 +4864,61 @@ function buildItemTooltip(
     tooltip.appendChild(title);
 
 
-    // -----------------------
-    // 戦闘能力値
-    // -----------------------
+// ===================================
+// 戦闘能力値
+// ===================================
 
-    if(isGemModification)
-    {
-        // 元データを書き換えないようコピー
-        const modifiedItem = {
-            ...item
-        };
+if(fixedCalculated)
+{
+    // 固有装備は補正後値を表示
+    appendCorrectedBattleStatSection(
+        fixedCalculated,
+        tooltip
+    );
+}
+else if(isGemModification)
+{
+    // 宝石改造用の従来処理
+    const modifiedItem = {
+        ...item
+    };
 
-        // 宝石改造用の倍率を適用
-        BATTLE_STATS.forEach(
-            statName =>
+    BATTLE_STATS.forEach(
+        statName =>
+        {
+            const value =
+                item[statName];
+
+            if(typeof value !== "number")
             {
-                const value =
-                    item[statName];
-
-                if(typeof value !== "number")
-                {
-                    return;
-                }
-
-                modifiedItem[statName] =
-                    getGemModifiedValue(
-                        statName,
-                        value
-                    );
+                return;
             }
-        );
 
-        appendStatSection(
-            modifiedItem,
-            BATTLE_STATS,
-            "戦闘能力値",
-            tooltip
-        );
-    }
-    else
-    {
-        // 通常装備は従来どおり
-        appendStatSection(
-            item,
-            BATTLE_STATS,
-            "戦闘能力値",
-            tooltip
-        );
-    }
+            modifiedItem[statName] =
+                getGemModifiedValue(
+                    statName,
+                    value
+                );
+        }
+    );
+
+    appendStatSection(
+        modifiedItem,
+        BATTLE_STATS,
+        "戦闘能力値",
+        tooltip
+    );
+}
+else
+{
+    // 通常の装備ツールチップ
+    appendStatSection(
+        item,
+        BATTLE_STATS,
+        "戦闘能力値",
+        tooltip
+    );
+}
 
 
     // -----------------------
@@ -8409,6 +8444,108 @@ function updateMaterialCalculated()
         );
 }
 // =======================================
+// 固有装備の識別キー
+// =======================================
+
+function getFixedEquipmentKey(equipment)
+{
+    return [
+        equipment.type,
+        equipment.group ?? "",
+        equipment.id
+    ].join(":");
+}
+// =======================================
+// 固有装備の能力値を計算
+// =======================================
+
+function updateFixedEquipmentCalculated()
+{
+    const results = {};
+
+    (state.fixedEquipment ?? []).forEach(
+        equipment =>
+        {
+            let calculated = null;
+
+            // ===================================
+            // 装備・個性・魔造素材
+            // ===================================
+
+            if(equipment.type === "item")
+            {
+                // 魔造素材は既存の計算結果を利用
+                if(equipment.group === "material")
+                {
+                    calculated =
+                        state.materialCalculated;
+                }
+                else
+                {
+                    // 通常の固有装備
+                    calculated =
+                        calculateSingleEquipment(
+                            -1,
+                            {
+                                itemId: equipment.id,
+                                superRareId: null,
+                                title: "(無称号)",
+                                gemId: null,
+                                pandora: false
+                            }
+                        );
+                }
+            }
+
+            // ===================================
+            // ゴーレム改造
+            // ===================================
+
+            else if(equipment.type === "golem")
+            {
+                const mod =
+                    golemModData.find(
+                        x =>
+                            String(x.id) ===
+                            String(equipment.id)
+                    );
+
+                if(mod)
+                {
+                    const battleStats = {};
+
+                    BATTLE_STATS.forEach(
+                        statName =>
+                        {
+                            battleStats[statName] =
+                                Number(mod[statName]) || 0;
+                        }
+                    );
+
+                    calculated = {
+                        itemId: mod.id,
+                        battleStats,
+                        correctedBattleStats: {},
+                        battleStatFactors: {}
+                    };
+                }
+            }
+
+            if(!calculated)
+            {
+                return;
+            }
+
+            const key =
+                getFixedEquipmentKey(equipment);
+
+            results[key] = calculated;
+        }
+    );
+
+    state.fixedEquipmentCalculated = results;
+}
+// =======================================
 // 装備合計値の表示用数値
 // =======================================
 
@@ -10772,7 +10909,8 @@ function getEquipmentCategoryMultiplier(item)
 
 function calculateCorrectedBattleStats(
     calculated,
-    penaltyMultiplier = 1
+    penaltyMultiplier = 1,
+    sourceItem = null
 )
 {
     if(!calculated)
@@ -10780,12 +10918,13 @@ function calculateCorrectedBattleStats(
         return;
     }
 
-    const item =
-        itemData.find(
-            x =>
-                String(x.id) ===
-                String(calculated.itemId)
-        );
+const item =
+    sourceItem ??
+    itemData.find(
+        x =>
+            String(x.id) ===
+            String(calculated.itemId)
+    );
 
     if(!item)
     {
@@ -10958,18 +11097,12 @@ function updateCorrectedEquipmentStats()
         }
     );
 
-    // ===================================
-    // 魔造素材
-    // ===================================
+// ===================================
+// 固有装備の補正後値を更新
+// ===================================
 
-    if(state.materialCalculated)
-    {
-        // 魔造素材はペナルティなし
-        calculateCorrectedBattleStats(
-            state.materialCalculated,
-            1
-        );
-    }
+updateCorrectedFixedEquipmentStats();
+    
 }
 // =======================================
 // 小数を最低1桁表示
@@ -11157,6 +11290,49 @@ function appendCorrectedBattleStatSection(
         element =>
         {
             panel.appendChild(element);
+        }
+    );
+}
+// =======================================
+// 固有装備の補正後値を更新
+// =======================================
+
+function updateCorrectedFixedEquipmentStats()
+{
+    updateFixedEquipmentCalculated();
+
+    (state.fixedEquipment ?? []).forEach(
+        equipment =>
+        {
+            const key =
+                getFixedEquipmentKey(equipment);
+
+            const calculated =
+                state.fixedEquipmentCalculated[key];
+
+            if(!calculated)
+            {
+                return;
+            }
+
+            let sourceItem = null;
+
+            if(equipment.type === "golem")
+            {
+                sourceItem =
+                    golemModData.find(
+                        x =>
+                            String(x.id) ===
+                            String(equipment.id)
+                    );
+            }
+
+            // 固有装備はペナルティなし
+            calculateCorrectedBattleStats(
+                calculated,
+                1,
+                sourceItem
+            );
         }
     );
 }
