@@ -35,6 +35,7 @@ const ITEM_STAT_MULTIPLIER_TARGETS =
             statName !== "追加ダメージ" &&
             statName !== "攻撃回数"
     );
+
 const BASE_STATS = [
     "力",
     "知恵",
@@ -6394,14 +6395,23 @@ function calculateItemStatMultipliers()
                 return;
             }
 
-            // スキル分類
-            if(
-                skill.スキル分類 !==
-                "アイテムステータス倍率"
-            )
-            {
-                return;
-            }
+// ===================================
+// スキル分類の判定
+// ===================================
+
+const categories =
+    Array.isArray(skill.スキル分類)
+        ? skill.スキル分類
+        : [skill.スキル分類];
+
+if(
+    !categories.includes(
+        "アイテムステータス倍率"
+    )
+)
+{
+    return;
+}
 
             // 効果詳細
             const effects =
