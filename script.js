@@ -4640,22 +4640,47 @@ function formatStat(
         return null;
     }
 
-    // 正の数値には+を付ける
-    const sign =
-        number > 0 ? "+" : "";
+// ===================================
+// 表示用の数値
+// ===================================
 
-    // 必殺率のみ%を付ける
-    const suffix =
-        statName === "必殺率"
-            ? "%"
-            : "";
+let displayNumber;
 
-    return (
-        statName +
-        sign +
-        number +
-        suffix
-    );
+// 必殺率・攻撃回数
+if(
+    statName === "必殺率" ||
+    statName === "攻撃回数"
+)
+{
+    // 整数でも小数点以下第1位まで表示
+    displayNumber = Number.isInteger(number)
+        ? number.toFixed(1)
+        : String(number);
+}
+else
+{
+    displayNumber = String(number);
+}
+
+// ===================================
+// 符号・単位
+// ===================================
+
+const sign =
+    number > 0 ? "+" : "";
+
+const suffix =
+    statName === "必殺率"
+        ? "%"
+        : "";
+
+return (
+    statName +
+    sign +
+    displayNumber +
+    suffix
+);
+
 }
 // =======================================
 // 浮動小数点誤差の軽減
