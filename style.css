@@ -1642,16 +1642,27 @@ select[hidden] {
     
 }
 /* =========================
-   アイテムステータス倍率の区切り
+   倍率一覧のグループ間隔
 ========================= */
 
+/* 装備倍率の一覧と次の見出しの間 */
+
 .equipment-multiplier-area
-.item-stat-multiplier-heading {
+.equipment-multiplier-list
++ .item-stat-multiplier-heading {
+
     display: block;
 
-    margin: 28px 0 12px !important;
+    width: 100%;
+    box-sizing: border-box;
 
-    padding-top: 16px;
+    /* Grid・Flexレイアウトへの対応 */
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+
+    /* 区切り */
+    margin: 28px 0 12px !important;
+    padding: 16px 0 0;
 
     border-top: 1px solid #cbd5e1;
 }
