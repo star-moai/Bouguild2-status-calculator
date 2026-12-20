@@ -1798,3 +1798,19 @@ select[hidden] {
 .normal-equipment-title option {
     color: #222;
 }
+/* =========================
+   魔造素材の未設定表示
+========================= */
+
+/* 未設定時の文字色 */
+
+.fixed-equipment-row .equipment-unselected {
+    color: #9299a3;
+}
+
+/* 通常称号の選択肢は通常色 */
+
+.fixed-equipment-row
+.fixed-material-title option {
+    color: #222;
+}
