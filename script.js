@@ -34,6 +34,26 @@ const BASE_STATS = [
     "運"
 ];
 // =======================================
+// 装備倍率の対象一覧
+// =======================================
+
+const EQUIPMENT_MULTIPLIER_TARGETS = [
+    "細剣倍率",
+    "剣倍率",
+    "刀倍率",
+    "弓倍率",
+    "鎧倍率",
+    "重鎧倍率",
+    "盾倍率",
+    "小手倍率",
+    "ワンド倍率",
+    "ロッド倍率",
+    "魔道書倍率",
+    "法衣倍率",
+    "宝石倍率",
+    "その他倍率"
+];
+// =======================================
 // 通常称号一覧
 // =======================================
 
@@ -116,6 +136,8 @@ const state = {
 
 // 魔造素材の計算結果
     materialCalculated: null,
+// 装備倍率の計算結果
+    equipmentMultipliers: {},
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -6193,6 +6215,134 @@ function updateEquipmentSlots()
     console.log("装備枠数:", state.equipmentSlots);
 }
 // =======================================
+// スキルから装備倍率を計算
+// =======================================
+
+function calculateEquipmentMultipliers()
+{
+    const result = {};
+
+    // -----------------------------------
+    // 全装備倍率を1倍で初期化
+    // -----------------------------------
+
+    EQUIPMENT_MULTIPLIER_TARGETS.forEach(
+        target =>
+        {
+            result[target] = 1;
+        }
+    );
+
+    // -----------------------------------
+    // 現在有効なスキル
+    // -----------------------------------
+
+    const activeIds = new Set(
+        (state.activeSkillIds ?? []).map(Number)
+    );
+
+    const level =
+        Number(state.level) || 1;
+
+    // -----------------------------------
+    // スキルを確認
+    // -----------------------------------
+
+    skillData.forEach(
+        skill =>
+        {
+            if(!activeIds.has(Number(skill.id)))
+            {
+                return;
+            }
+
+            const effects =
+                skill.効果詳細 ?? [];
+
+            if(!Array.isArray(effects))
+            {
+                return;
+            }
+
+            effects.forEach(
+                effect =>
+                {
+                    const target =
+                        effect.対象;
+
+                    // 対象外の能力値
+                    if(
+                        !EQUIPMENT_MULTIPLIER_TARGETS
+                            .includes(target)
+                    )
+                    {
+                        return;
+                    }
+
+                    const value =
+                        Number(effect.効果);
+
+                    if(!Number.isFinite(value))
+                    {
+                        return;
+                    }
+
+                    let multiplier = 1;
+
+                    // ===================
+                    // 乗算
+                    // ===================
+
+                    if(effect.効果タイプ === "乗算")
+                    {
+                        multiplier = value;
+                    }
+
+                    // ===================
+                    // レベル乗算
+                    // ===================
+
+                    else if(
+                        effect.効果タイプ ===
+                        "レベル乗算"
+                    )
+                    {
+                        multiplier =
+                            1 + level * value;
+                    }
+
+                    // その他の効果タイプ
+                    else
+                    {
+                        return;
+                    }
+
+                    // ===================
+                    // 倍率を累積
+                    // ===================
+
+                    result[target] =
+                        normalizeCalculatedNumber(
+                            result[target] *
+                            multiplier
+                        );
+                }
+            );
+        }
+    );
+
+    return result;
+}
+// =======================================
+// 装備倍率の更新
+// =======================================
+
+function updateEquipmentMultipliers()
+{
+    state.equipmentMultipliers =
+        calculateEquipmentMultipliers();
+}
+// =======================================
 // 固有装備のスキル集計
 // =======================================
 
@@ -6841,9 +6991,27 @@ function updateNormalEquipmentArea(recalculate = true)
         );
     }
 
-    // 一覧を再生成
-    area.replaceChildren();
+// =======================================
+// 装備倍率を更新
+// =======================================
 
+updateEquipmentMultipliers();
+
+// =======================================
+// 一覧を再生成
+// =======================================
+
+area.replaceChildren();
+
+// =======================================
+// 装備倍率一覧を配置
+// =======================================
+
+const multiplierArea =
+    createEquipmentMultiplierArea();
+
+area.appendChild(multiplierArea);
+    
     state.equipment.forEach(
         (equipment, index) =>
         {
@@ -10245,4 +10413,82 @@ appendStatSection(
             positionPanel
         );
     };
+}
+// =======================================
+// 装備倍率一覧を表示
+// =======================================
+
+function createEquipmentMultiplierArea()
+{
+    const area =
+        document.createElement("div");
+
+    area.className =
+        "equipment-multiplier-area";
+
+    // -----------------------------------
+    // 見出し
+    // -----------------------------------
+
+    const heading =
+        document.createElement("h4");
+
+    heading.textContent = "装備倍率";
+
+    area.appendChild(heading);
+
+    // -----------------------------------
+    // 倍率一覧
+    // -----------------------------------
+
+    const list =
+        document.createElement("div");
+
+    list.className =
+        "equipment-multiplier-list";
+
+    EQUIPMENT_MULTIPLIER_TARGETS.forEach(
+        target =>
+        {
+            const multiplier =
+                state.equipmentMultipliers[target] ?? 1;
+
+            const row =
+                document.createElement("div");
+
+            row.className =
+                "equipment-multiplier-item";
+
+            // 装備分類名
+            const name =
+                document.createElement("span");
+
+            name.className =
+                "equipment-multiplier-name";
+
+            name.textContent =
+                target.replace("倍率", "");
+
+            // 倍率
+            const value =
+                document.createElement("span");
+
+            value.className =
+                "equipment-multiplier-value";
+
+            value.textContent =
+                `${multiplier}倍`;
+
+            row.append(
+                name,
+                value
+            );
+
+            list.appendChild(row);
+        }
+    );
+
+    area.appendChild(list);
+
+    return area;
 }
