@@ -6395,10 +6395,10 @@ const addSkills = skills =>
         skillLists.push(ids);
     }
 };
-    state.fixedEquipment.forEach(
-        equipment =>
-        {
-            // =========================
+(state.fixedEquipment ?? []).forEach(
+    equipment =>
+    {
+        // =========================
             // 種族
             // =========================
 
