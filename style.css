@@ -1783,3 +1783,10 @@ select[hidden] {
         font-size: 11px;
     }
 }
+/* =========================
+   通常装備の未設定表示
+========================= */
+
+.normal-equipment-row .equipment-unselected {
+    color: #9299a3;
+}
