@@ -3635,6 +3635,10 @@ if(item.group === "material")
 
     superRareButton.textContent =
         superRare?.超レア ?? "(超レアなし)";
+superRareButton.classList.toggle(
+    "equipment-unselected",
+    !superRare
+);
 // 超レア検索画面を開く
 superRareButton.addEventListener(
     "click",
@@ -3676,11 +3680,21 @@ superRareButton.addEventListener(
     titleSelect.value =
         settings.title;
 
+titleSelect.classList.toggle(
+    "equipment-unselected",
+    titleSelect.value === "(無称号)"
+);
 titleSelect.addEventListener(
     "change",
     event =>
     {
         settings.title = event.target.value;
+
+        // 無称号のときだけ薄い文字色
+        titleSelect.classList.toggle(
+            "equipment-unselected",
+            event.target.value === "(無称号)"
+        );
 
         updateMaterialCalculated();
         updateFixedEquipment();
@@ -3714,6 +3728,10 @@ titleSelect.addEventListener(
         gem
             ? `[${gem.装備名}]`
             : "(宝石改造なし)";
+gemButton.classList.toggle(
+    "equipment-unselected",
+    !gem
+);
 // 宝石検索画面を開く
 gemButton.addEventListener(
     "click",
