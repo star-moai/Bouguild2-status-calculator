@@ -96,6 +96,7 @@ const state = {
     golemMods: [],
     collapsedGolemGroups: {},
     acquiredSkillIds: [],
+    fixedEquipment: [],
     equipmentSlots: 0,
     activeSkillIds: [],
     inactiveSkillIds: [],
@@ -3354,12 +3355,6 @@ if(mod)
     state.fixedEquipment =
         items;
 
-    updateAcquiredSkills();
-    updateEquipmentSlots();
-// =======================================
-// 固有装備一覧の表示
-// =======================================
-
 // =======================================
 // 魔造素材の変更確認
 // =======================================
@@ -3386,8 +3381,13 @@ if(
     };
 }
 
-// 計算結果を更新
+// 魔造素材の計算完了後にスキルと装備枠を更新
 updateMaterialCalculated();
+updateEquipmentSlots();
+
+// =======================================
+// 固有装備一覧の表示
+// =======================================
 const displayedGroups = new Set();
 
 items.forEach(
@@ -6148,39 +6148,49 @@ function getSkillSlotBonus()
 // 装備枠数の更新
 // =======================================
 
+// スキルが装備枠数を変化させる場合も整合性を取る。
+function synchronizeEquipmentSkillsAndSlots()
+{
+    updateEquipmentCalculated();
+    state.equipmentSlots = 0;
+    const seen = new Set();
+
+    for(let i = 0; i < 65; i++)
+    {
+        const current = state.equipmentSlots;
+        if(seen.has(current))
+        {
+            // 減少スキルなどによる循環は無限ループさせない
+            state.equipmentSlots = Math.min(...seen);
+            console.warn("装備枠数の循環を検出。小さい枠数を暫定採用しました");
+            break;
+        }
+        seen.add(current);
+
+        updateAcquiredSkills();
+        updateActiveSkills();
+
+        const next = calculateEquipmentSlots(
+            Number(state.level),
+            state.activeSkillIds,
+            getSkillSlotBonus(),
+            getGolemSlotBonus()
+        );
+        if(next === current) break;
+        state.equipmentSlots = next;
+    }
+
+    // 最終的に採用した枠数に対応したスキルを保存
+    updateAcquiredSkills();
+    updateActiveSkills();
+    updateEquipmentSlotDisplay();
+}
+
 function updateEquipmentSlots()
 {
-    // スキルの有効状態を更新
-    updateActiveSkills();
-
-    const level =
-        Number(state.level);
-
-    const skillBonus =
-        getSkillSlotBonus();
-
-    const golemBonus =
-        getGolemSlotBonus();
-
-    const slots =
-        calculateEquipmentSlots(
-            level,
-            state.activeSkillIds,
-            skillBonus,
-            golemBonus
-        );
-
-    state.equipmentSlots =
-        slots;
-
-    updateEquipmentSlotDisplay();
-
-    updateNormalEquipmentArea();
-
-    console.log(
-        "装備枠数:",
-        state.equipmentSlots
-    );
+    synchronizeEquipmentSkillsAndSlots();
+    updateNormalEquipmentArea(false);
+    console.log("装備枠数:", state.equipmentSlots);
 }
 // =======================================
 // 固有装備のスキル集計
@@ -6291,15 +6301,10 @@ function collectAdditionalEquipmentSkills(
 
         if(superRare)
         {
-            const skillIds =
-                superRare.スキル ?? [];
-
-            if(Array.isArray(skillIds))
-            {
-                skillLists.push(
-                    [...skillIds]
-                );
-            }
+            const skillIds = superRare.スキル ?? [];
+            skillLists.push(
+                Array.isArray(skillIds) ? skillIds : [skillIds]
+            );
         }
     }
 
@@ -6794,8 +6799,12 @@ function selectEquipmentForSwap(index)
 // 通常装備欄の更新
 // =======================================
 
-function updateNormalEquipmentArea()
+function updateNormalEquipmentArea(recalculate = true)
 {
+    if(recalculate)
+    {
+        synchronizeEquipmentSkillsAndSlots();
+    }
     const area =
         document.getElementById(
             "normalEquipmentArea"
@@ -6832,10 +6841,6 @@ function updateNormalEquipmentArea()
         );
     }
 
-    // 装備能力値を再計算
-    updateEquipmentCalculated();
-    // 獲得スキルを更新
-    updateAcquiredSkills();
     // 一覧を再生成
     area.replaceChildren();
 
