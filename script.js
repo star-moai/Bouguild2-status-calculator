@@ -4694,6 +4694,30 @@ function roundHalfDown(value, digits = 0)
     );
 }
 // =======================================
+// 四捨五入（負数も絶対値基準）
+// =======================================
+
+function roundHalfUp(value, digits = 0)
+{
+    const number =
+        normalizeCalculatedNumber(value);
+
+    const factor = 10 ** digits;
+
+    const absolute =
+        normalizeCalculatedNumber(
+            Math.abs(number) * factor
+        );
+
+    const rounded =
+        Math.floor(absolute + 0.5);
+
+    return normalizeCalculatedNumber(
+        Math.sign(number) *
+        rounded / factor
+    );
+}
+// =======================================
 // 能力値一覧の表示
 // =======================================
 
@@ -7123,19 +7147,16 @@ function updateNormalEquipmentArea(recalculate = true)
         );
     }
 
-// =======================================
-// 装備倍率を更新
-// =======================================
-
+// 装備倍率
 updateEquipmentMultipliers();
 
-// アイテムステータス倍率を更新
+// アイテムステータス倍率
 updateItemStatMultipliers();
-    
-// =======================================
-// 一覧を再生成
-// =======================================
 
+// 補正後の装備能力値
+updateCorrectedEquipmentStats();
+
+// 一覧を再生成
 area.replaceChildren();
 
 // =======================================
@@ -10319,26 +10340,11 @@ title.textContent =
 panel.appendChild(title);
 
 // ===================================
-// 戦闘能力値の表示用データ
+// 補正後の戦闘能力値を表示
 // ===================================
 
-const displayBattleStats = {};
-
-BATTLE_STATS.forEach(
-    statName =>
-    {
-        displayBattleStats[statName] =
-            getEquipmentDisplayValue(
-                statName,
-                calculated.battleStats[statName]
-            );
-    }
-);
-
-appendStatSection(
-    displayBattleStats,
-    BATTLE_STATS,
-    "戦闘能力値",
+appendCorrectedBattleStatSection(
+    calculated,
     panel
 );
 
@@ -10738,4 +10744,419 @@ ITEM_STAT_MULTIPLIER_TARGETS.forEach(
 area.appendChild(statList);
 
 return area;
+}
+// =======================================
+// 装備の大分類に対応する倍率
+// =======================================
+
+function getEquipmentCategoryMultiplier(item)
+{
+    if(!item)
+    {
+        return 1;
+    }
+
+    // 種族専用はその他倍率を使用
+    const target =
+        item.大分類 === "種族専用"
+            ? "その他倍率"
+            : `${item.大分類}倍率`;
+
+    return (
+        state.equipmentMultipliers?.[target] ?? 1
+    );
+}
+// =======================================
+// 装備1件の戦闘能力値を補正
+// =======================================
+
+function calculateCorrectedBattleStats(
+    calculated,
+    penaltyMultiplier = 1
+)
+{
+    if(!calculated)
+    {
+        return;
+    }
+
+    const item =
+        itemData.find(
+            x =>
+                String(x.id) ===
+                String(calculated.itemId)
+        );
+
+    if(!item)
+    {
+        return;
+    }
+
+    // -----------------------------------
+    // 装備倍率
+    // -----------------------------------
+
+    const equipmentMultiplier =
+        getEquipmentCategoryMultiplier(item);
+
+    // -----------------------------------
+    // 保存先
+    // -----------------------------------
+
+    calculated.correctedBattleStats = {};
+    calculated.battleStatFactors = {};
+
+    // ===================================
+    // 各戦闘能力値
+    // ===================================
+
+    BATTLE_STATS.forEach(
+        statName =>
+        {
+            const before =
+                calculated.battleStats[statName] ?? 0;
+
+            const statMultiplier =
+                state.itemStatMultipliers?.[
+                    statName
+                ] ?? 1;
+
+            let factor = 1;
+            let after = before;
+
+            // ===================================
+            // 攻撃回数
+            // ===================================
+
+            if(statName === "攻撃回数")
+            {
+                factor =
+                    penaltyMultiplier *
+                    equipmentMultiplier;
+
+                after =
+                    roundHalfDown(
+                        before * factor,
+                        0
+                    );
+            }
+
+            // ===================================
+            // 必殺率
+            // ===================================
+
+            else if(statName === "必殺率")
+            {
+                // マイナスなら倍率の逆数
+                factor =
+                    before < 0 &&
+                    statMultiplier !== 0
+                        ? 1 / statMultiplier
+                        : statMultiplier;
+
+                // 補正後値は途中で丸めない
+                after =
+                    normalizeCalculatedNumber(
+                        before * factor
+                    );
+            }
+
+            // ===================================
+            // 追加ダメージ
+            // ===================================
+
+            else if(statName === "追加ダメージ")
+            {
+                // 今回は補正対象外
+                factor = 1;
+                after = before;
+            }
+
+            // ===================================
+            // 最大HP
+            // ===================================
+
+            else if(statName === "最大HP")
+            {
+                factor =
+                    penaltyMultiplier *
+                    equipmentMultiplier *
+                    statMultiplier;
+
+                after =
+                    roundHalfUp(
+                        before * factor,
+                        0
+                    );
+            }
+
+            // ===================================
+            // その他の戦闘能力値
+            // ===================================
+
+            else
+            {
+                factor =
+                    penaltyMultiplier *
+                    equipmentMultiplier *
+                    statMultiplier;
+
+                after =
+                    normalizeCalculatedNumber(
+                        before * factor
+                    );
+            }
+
+            // -----------------------------------
+            // 結果を保存
+            // -----------------------------------
+
+            calculated.correctedBattleStats[
+                statName
+            ] = after;
+
+            calculated.battleStatFactors[
+                statName
+            ] =
+                normalizeCalculatedNumber(
+                    factor
+                );
+        }
+    );
+}
+// =======================================
+// 全装備の補正後値を更新
+// =======================================
+
+function updateCorrectedEquipmentStats()
+{
+    // ===================================
+    // 通常装備
+    // ===================================
+
+    state.equipmentCalculated.forEach(
+        (calculated, index) =>
+        {
+            if(!calculated)
+            {
+                return;
+            }
+
+            // 装備数ペナルティ
+            const penalty =
+                getEquipmentPenalty(index);
+
+            const penaltyMultiplier =
+                penalty == null
+                    ? 1
+                    : penalty / 100;
+
+            calculateCorrectedBattleStats(
+                calculated,
+                penaltyMultiplier
+            );
+        }
+    );
+
+    // ===================================
+    // 魔造素材
+    // ===================================
+
+    if(state.materialCalculated)
+    {
+        // 魔造素材はペナルティなし
+        calculateCorrectedBattleStats(
+            state.materialCalculated,
+            1
+        );
+    }
+}
+// =======================================
+// 小数を最低1桁表示
+// =======================================
+
+function formatOneDecimal(value)
+{
+    const number =
+        normalizeCalculatedNumber(value);
+
+    return number.toFixed(1);
+}
+
+
+// =======================================
+// 必殺率の数値表示
+// =======================================
+
+function formatCriticalRate(value)
+{
+    // 小数第2位で四捨五入
+    const rounded =
+        roundHalfUp(value, 1);
+
+    // 必ず小数第1位まで表示
+    return formatOneDecimal(rounded);
+}
+
+
+// =======================================
+// 戦闘能力値の表示用数値
+// =======================================
+
+function formatBattleStatValue(
+    statName,
+    value,
+    isBefore = false
+)
+{
+    // 攻撃回数
+    if(statName === "攻撃回数")
+    {
+        return isBefore
+            ? formatOneDecimal(
+                roundHalfDown(value, 1)
+            )
+            : String(value);
+    }
+
+    // 必殺率
+    if(statName === "必殺率")
+    {
+        return formatCriticalRate(value);
+    }
+
+    // 最大HP・その他
+    return String(
+        roundHalfUp(value, 0)
+    );
+}
+// =======================================
+// 補正後の戦闘能力値を表示
+// =======================================
+
+function appendCorrectedBattleStatSection(
+    calculated,
+    panel
+)
+{
+    const elements = [];
+
+    BATTLE_STATS.forEach(
+        statName =>
+        {
+            const before =
+                calculated.battleStats?.[
+                    statName
+                ] ?? 0;
+
+            const after =
+                calculated.correctedBattleStats?.[
+                    statName
+                ] ?? before;
+
+            const factor =
+                calculated.battleStatFactors?.[
+                    statName
+                ] ?? 1;
+
+            // 両方0なら表示しない
+            if(before === 0 && after === 0)
+            {
+                return;
+            }
+
+            // -----------------------------------
+            // 数値を文字列に変換
+            // -----------------------------------
+
+            const beforeText =
+                formatBattleStatValue(
+                    statName,
+                    before,
+                    true
+                );
+
+            const afterText =
+                formatBattleStatValue(
+                    statName,
+                    after,
+                    false
+                );
+
+            // -----------------------------------
+            // 補正前後の表示
+            // -----------------------------------
+
+            let valueText;
+
+            // 攻撃回数は常に両方表示
+            if(statName === "攻撃回数")
+            {
+                valueText =
+                    `${afterText}(${beforeText})`;
+            }
+
+            // 補正倍率が1倍
+            else if(factor === 1)
+            {
+                valueText = afterText;
+            }
+
+            // 補正あり
+            else
+            {
+                valueText =
+                    `${afterText}(${beforeText})`;
+            }
+
+            // -----------------------------------
+            // 必殺率の%表示
+            // -----------------------------------
+
+            if(statName === "必殺率")
+            {
+                valueText += "%";
+            }
+
+            // -----------------------------------
+            // プラス記号
+            // -----------------------------------
+
+            if(after > 0)
+            {
+                valueText = "+" + valueText;
+            }
+
+            // -----------------------------------
+            // 表示要素
+            // -----------------------------------
+
+            const div =
+                document.createElement("div");
+
+            div.textContent =
+                `${statName}${valueText}`;
+
+            elements.push(div);
+        }
+    );
+
+    if(elements.length === 0)
+    {
+        return;
+    }
+
+    const heading =
+        document.createElement("h4");
+
+    heading.textContent = "戦闘能力値";
+
+    panel.appendChild(heading);
+
+    elements.forEach(
+        element =>
+        {
+            panel.appendChild(element);
+        }
+    );
 }
