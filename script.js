@@ -25,6 +25,16 @@ const BATTLE_STATS = [
     "罠解除能力",
     "最大HP"
 ];
+// =======================================
+// アイテムステータス倍率の対象
+// =======================================
+
+const ITEM_STAT_MULTIPLIER_TARGETS =
+    BATTLE_STATS.filter(
+        statName =>
+            statName !== "追加ダメージ" &&
+            statName !== "攻撃回数"
+    );
 const BASE_STATS = [
     "力",
     "知恵",
@@ -138,6 +148,8 @@ const state = {
     materialCalculated: null,
 // 装備倍率の計算結果
     equipmentMultipliers: {},
+// アイテムステータス倍率
+    itemStatMultipliers: {},
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -6343,6 +6355,116 @@ function updateEquipmentMultipliers()
         calculateEquipmentMultipliers();
 }
 // =======================================
+// アイテムステータス倍率の計算
+// =======================================
+
+function calculateItemStatMultipliers()
+{
+    const result = {};
+
+    // -----------------------------------
+    // すべて1倍で初期化
+    // -----------------------------------
+
+    ITEM_STAT_MULTIPLIER_TARGETS.forEach(
+        statName =>
+        {
+            result[statName] = 1;
+        }
+    );
+
+    // -----------------------------------
+    // 有効スキル
+    // -----------------------------------
+
+    const activeIds = new Set(
+        (state.activeSkillIds ?? []).map(Number)
+    );
+
+    // -----------------------------------
+    // スキルを確認
+    // -----------------------------------
+
+    skillData.forEach(
+        skill =>
+        {
+            // 有効でないスキル
+            if(!activeIds.has(Number(skill.id)))
+            {
+                return;
+            }
+
+            // スキル分類
+            if(
+                skill.スキル分類 !==
+                "アイテムステータス倍率"
+            )
+            {
+                return;
+            }
+
+            // 効果詳細
+            const effects =
+                skill.効果詳細 ?? [];
+
+            if(!Array.isArray(effects))
+            {
+                return;
+            }
+
+            effects.forEach(
+                effect =>
+                {
+                    const target =
+                        effect.対象;
+
+                    // 対象能力値か確認
+                    if(
+                        !ITEM_STAT_MULTIPLIER_TARGETS
+                            .includes(target)
+                    )
+                    {
+                        return;
+                    }
+
+                    // 乗算のみ
+                    if(
+                        effect.効果タイプ !== "乗算"
+                    )
+                    {
+                        return;
+                    }
+
+                    const value =
+                        Number(effect.効果);
+
+                    if(!Number.isFinite(value))
+                    {
+                        return;
+                    }
+
+                    // 倍率を累積
+                    result[target] =
+                        normalizeCalculatedNumber(
+                            result[target] * value
+                        );
+                }
+            );
+        }
+    );
+
+    return result;
+}
+// =======================================
+// アイテムステータス倍率を更新
+// =======================================
+
+function updateItemStatMultipliers()
+{
+    state.itemStatMultipliers =
+        calculateItemStatMultipliers();
+}
+// =======================================
 // 固有装備のスキル集計
 // =======================================
 
@@ -6997,6 +7119,9 @@ function updateNormalEquipmentArea(recalculate = true)
 
 updateEquipmentMultipliers();
 
+// アイテムステータス倍率を更新
+updateItemStatMultipliers();
+    
 // =======================================
 // 一覧を再生成
 // =======================================
@@ -10508,7 +10633,99 @@ displayTargets.forEach(
         }
     );
 
-    area.appendChild(list);
+// =======================================
+// 装備分類別倍率
+// =======================================
 
-    return area;
+area.appendChild(list);
+
+
+// =======================================
+// アイテムステータス倍率
+// =======================================
+
+// 見出し
+const statHeading =
+    document.createElement("h4");
+
+statHeading.textContent =
+    "アイテムステータス倍率";
+
+statHeading.className =
+    "item-stat-multiplier-heading";
+
+area.appendChild(statHeading);
+
+
+// =======================================
+// 倍率一覧
+// =======================================
+
+const statList =
+    document.createElement("div");
+
+statList.className =
+    "equipment-multiplier-list";
+
+ITEM_STAT_MULTIPLIER_TARGETS.forEach(
+    statName =>
+    {
+        const multiplier =
+            state.itemStatMultipliers[statName] ?? 1;
+
+        const row =
+            document.createElement("div");
+
+        row.className =
+            "equipment-multiplier-item";
+
+        // -----------------------
+        // 能力値名
+        // -----------------------
+
+        const name =
+            document.createElement("span");
+
+        name.className =
+            "equipment-multiplier-name";
+
+        name.textContent =
+            statName;
+
+        // -----------------------
+        // 倍率
+        // -----------------------
+
+        const value =
+            document.createElement("span");
+
+        value.className =
+            "equipment-multiplier-value";
+
+        value.textContent =
+            `${multiplier}倍`;
+
+        // -----------------------
+        // 1倍以外を強調
+        // -----------------------
+
+        if(multiplier !== 1)
+        {
+            row.classList.add(
+                "equipment-multiplier-modified"
+            );
+        }
+
+        row.append(
+            name,
+            value
+        );
+
+        statList.appendChild(row);
+    }
+);
+
+area.appendChild(statList);
+
+return area;
 }
