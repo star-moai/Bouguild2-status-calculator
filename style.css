@@ -2099,3 +2099,26 @@ select[hidden] {
         font-size: 11px;
     }
 }
+/* =========================
+   スキル逆引き取得元ツールチップ
+========================= */
+
+.skill-reverse-source-hover {
+    cursor: help;
+
+    border-radius: 4px;
+}
+
+.skill-reverse-source-hover:hover {
+    background: #e8f0fe;
+}
+
+/* 装備条件NGは薄い文字色を維持 */
+
+.skill-reverse-unavailable {
+    color: #999;
+}
+
+.skill-reverse-unavailable:hover {
+    background: #f1f1f1;
+}
