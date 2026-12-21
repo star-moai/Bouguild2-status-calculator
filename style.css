@@ -1154,17 +1154,17 @@ select[hidden] {
     width: 100%;
     box-sizing: border-box;
 
-    margin: 16px 0;
-    padding: 12px;
+    margin: 20px 0 0;
+    padding: 16px 0 0;
 
-    background: #f8fbff;
-
-    border: 1px solid #ccd8e8;
-    border-radius: 6px;
+    background: transparent;
+    border: none;
+    border-top: 1px solid #ccc;
+    border-radius: 0;
 }
 
 .action-rate-area h3 {
-    margin: 0 0 12px;
+    margin: 0 0 16px;
     font-size: 17px;
 }
 
