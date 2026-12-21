@@ -7366,32 +7366,6 @@ function updateEquipmentSlotDisplay()
             ? "－"
             : slots;
 
-// =======================================
-// 装備枠スキル逆引きボタン
-// =======================================
-
-const parent =
-    display.parentElement;
-
-if(
-    parent &&
-    !parent.querySelector(
-        ".equipment-slot-skill-button"
-    )
-)
-{
-    const button =
-        createSkillReverseButton(
-            "装備枠",
-            getEquipmentSlotSkills
-        );
-
-    button.classList.add(
-        "equipment-slot-skill-button"
-    );
-
-    display.after(button);
-}
     // マイナスなら赤色
     display.classList.toggle(
         "equipment-slots-negative",
@@ -12751,7 +12725,131 @@ function getReverseSkillStatus(skillId)
     return "missing";
 }
 
+// =======================================
+// スキル取得元のツールチップ情報
+// =======================================
 
+function getSkillReverseSourceTooltip(source)
+{
+    const category =
+        source.category;
+
+    // ===================================
+    // 装備・魔造・個性
+    // ===================================
+
+    if(
+        [
+            "装備",
+            "魔造",
+            "個性1",
+            "個性2"
+        ].includes(category)
+    )
+    {
+        const item =
+            itemData.find(
+                x =>
+                    String(x.id) ===
+                    String(source.itemId)
+            );
+
+        if(!item)
+        {
+            return null;
+        }
+
+        return {
+            type: "item",
+            id: item.id,
+            name: item.装備名
+        };
+    }
+
+    // ===================================
+    // 超レア
+    // ===================================
+
+    if(category === "超レア")
+    {
+        return {
+            type: "superRare",
+            id: source.id,
+            name: source.name
+        };
+    }
+
+    // ===================================
+    // 種族
+    // ===================================
+
+    if(category === "種族")
+    {
+        return {
+            type: "race",
+            id: source.id,
+            name: source.name
+        };
+    }
+
+    // ===================================
+    // ゴーレム改造
+    // ===================================
+
+    if(category === "ゴーレム改造")
+    {
+        return {
+            type: "golem",
+            id: source.id,
+            name: source.name
+        };
+    }
+
+    // ===================================
+    // 職業
+    // ===================================
+
+    if(category === "職業")
+    {
+        return {
+            type:
+                source.skillType === "passive"
+                    ? "previousJob"
+                    : "currentJob",
+
+            id: source.id,
+            name: source.name
+        };
+    }
+
+    // ===================================
+    // NPC
+    // ===================================
+
+    if(category === "NPC")
+    {
+        // NPCがスキルを獲得する元になった装備
+        const item =
+            itemData.find(
+                x =>
+                    String(x.id) ===
+                    String(source.itemId)
+            );
+
+        if(!item)
+        {
+            return null;
+        }
+
+        return {
+            type: "item",
+            id: item.id,
+            name: item.装備名
+        };
+    }
+
+    return null;
+}
 // =======================================
 // 逆引きポップアップを開く
 // =======================================
@@ -12792,6 +12890,11 @@ function openSkillReversePanel(
     content.className =
         "skill-reverse-content";
 
+// ===================================
+// スキル一覧のスクロール位置
+// ===================================
+
+let skillListScrollTop = 0;
     const actions =
         document.createElement("div");
 
@@ -12872,16 +12975,49 @@ function openSkillReversePanel(
                     `skill-reverse-${status}`
                 );
 
-                button.textContent =
-                    skill.スキル名;
+button.textContent =
+    skill.スキル名;
 
-                button.addEventListener(
-                    "click",
-                    () =>
-                    {
-                        showSkillSources(skill);
-                    }
-                );
+// ===================================
+// スキル詳細ツールチップ
+// ===================================
+
+button.addEventListener(
+    "mouseenter",
+    event =>
+    {
+        // 詳細情報がない場合も表示
+        const description =
+            skill.詳細 ?? "詳細情報なし";
+
+        showSkillTooltip(
+            description,
+            event.currentTarget
+        );
+    }
+);
+
+button.addEventListener(
+    "mouseleave",
+    scheduleHideSkillTooltip
+);
+
+// ===================================
+// スキルをクリック
+// ===================================
+
+button.addEventListener(
+    "click",
+    () =>
+    {
+        // ツールチップを閉じる
+        document.getElementById(
+            "skillTooltip"
+        ).style.display = "none";
+
+        showSkillSources(skill);
+    }
+);
 
                 content.appendChild(button);
             }
@@ -12892,10 +13028,14 @@ function openSkillReversePanel(
     // 取得元一覧
     // ===================================
 
-    function showSkillSources(skill)
-    {
-        heading.textContent =
-            skill.スキル名;
+function showSkillSources(skill)
+{
+    // 現在のスクロール位置を保存
+    skillListScrollTop =
+        panel.scrollTop;
+
+    heading.textContent =
+        skill.スキル名;
 
         backButton.hidden = false;
 
@@ -12984,7 +13124,40 @@ function openSkillReversePanel(
                         row.textContent =
                             source.name;
 
-                        // 装備条件NGの表示
+// ===================================
+// 取得元のツールチップ
+// ===================================
+
+const tooltipItem =
+    getSkillReverseSourceTooltip(
+        source
+    );
+
+if(tooltipItem)
+{
+    row.classList.add(
+        "skill-reverse-source-hover"
+    );
+
+    row.addEventListener(
+        "mouseenter",
+        event =>
+        {
+            showTooltip(
+                tooltipItem,
+                event.clientX,
+                event.clientY,
+                event.currentTarget
+            );
+        }
+    );
+
+    row.addEventListener(
+        "mouseleave",
+        hideTooltip
+    );
+}
+// 装備条件NGの表示
                         if(category === "装備")
                         {
                             const item =
@@ -13017,10 +13190,17 @@ function openSkillReversePanel(
         );
     }
 
-    backButton.addEventListener(
-        "click",
-        showSkillList
-    );
+backButton.addEventListener(
+    "click",
+    () =>
+    {
+        showSkillList();
+
+        // 元のスクロール位置へ復元
+        panel.scrollTop =
+            skillListScrollTop;
+    }
+);
 
     // ===================================
     // 表示位置
