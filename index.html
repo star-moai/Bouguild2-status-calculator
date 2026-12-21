@@ -1,145 +1,90 @@
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>
-        冒険者ギルド2 ステータス計算機
-    </title>
-<link rel="stylesheet" href="style.css">
+    <title>冒険者ギルド2 ステータス計算機</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
     <h1>冒険者ギルド2 ステータス計算機</h1>
-
     <hr>
+
     <h2>キャラメイク</h2>
-
-    <div>
     <div id="characterCreation">
-        
-    <label for="npcSelect">NPC</label>
-    <select id="npcSelect"></select>
-    <br>
-
-    <label for="npcPeriodSelect">進行度</label>
-    <select id="npcPeriodSelect"></select>
-    <br>
-        
-    <label for="raceSelect">種族</label>
-    <select id="raceSelect"></select>
-    <br>
-        
-    <label for="materialSelect">魔造素材</label>
-    <select id="materialSelect"></select>
-    <br>
-        
-    <label for="previousJobSelect">前職</label>
-    <select id="previousJobSelect"></select>
-    <br>
-        
-    <label for="currentJobSelect">現職</label>
-    <select id="currentJobSelect"></select>
-    <br>
-        
-    <label for="personality1Select">個性1</label>
-    <select id="personality1Select"></select>
-    <br>
-        
-    <label for="personality2Select">個性2</label>
-    <select id="personality2Select"></select>
-    <br>
-    <br>
-    <label for="levelInput">レベル</label>
-    <input
-        id="levelInput"
-        type="text"
-        value="1"
-    >
-    <span id="maxLevelLabel">上限：-</span>
-<hr>
-<h4>基本能力値</h4>
-    <label for="strengthSelect">力</label>
-    <select id="strengthSelect"></select>
-    <label for="intelligenceSelect">知恵</label>
-    <select id="intelligenceSelect"></select>
-    <label for="spiritSelect">精神</label>
-    <select id="spiritSelect"></select>
-    <label for="vitalitySelect">体力</label>
-    <select id="vitalitySelect"></select>
-    <label for="agilitySelect">敏捷</label>
-    <select id="agilitySelect"></select>
-    <label for="luckSelect">運</label>
-    <select id="luckSelect"></select>
-<div id="golemContainer">
-<hr>
-<h3>ゴーレム改造</h3>
-<div class="golemHeader">
-<button
-    id="resetGolemButton"
-    type="button"
->リセット</button></div>
-
-    <div id="golemArea">
+        <label for="npcSelect">NPC</label>
+        <select id="npcSelect"></select><br>
+        <label for="npcPeriodSelect">進行度</label>
+        <select id="npcPeriodSelect"></select><br>
+        <label for="raceSelect">種族</label>
+        <select id="raceSelect"></select><br>
+        <label for="materialSelect">魔造素材</label>
+        <select id="materialSelect"></select><br>
+        <label for="previousJobSelect">前職</label>
+        <select id="previousJobSelect"></select><br>
+        <label for="currentJobSelect">現職</label>
+        <select id="currentJobSelect"></select><br>
+        <label for="personality1Select">個性1</label>
+        <select id="personality1Select"></select><br>
+        <label for="personality2Select">個性2</label>
+        <select id="personality2Select"></select>
     </div>
-</div>
 
-
-    
-    </div>
+    <h2>育成</h2>
+    <div id="trainingCreation">
+        <label for="levelInput">レベル</label>
+        <input id="levelInput" type="text" value="1">
+        <span id="maxLevelLabel">上限：-</span>
+        <hr>
+        <h4>基本能力値</h4>
+        <label for="strengthSelect">力</label>
+        <select id="strengthSelect"></select>
+        <label for="intelligenceSelect">知恵</label>
+        <select id="intelligenceSelect"></select>
+        <label for="spiritSelect">精神</label>
+        <select id="spiritSelect"></select>
+        <label for="vitalitySelect">体力</label>
+        <select id="vitalitySelect"></select>
+        <label for="agilitySelect">敏捷</label>
+        <select id="agilitySelect"></select>
+        <label for="luckSelect">運</label>
+        <select id="luckSelect"></select>
+        <div id="golemContainer">
+            <hr>
+            <h3>ゴーレム改造</h3>
+            <div class="golemHeader">
+                <button id="resetGolemButton" type="button">リセット</button>
+            </div>
+            <div id="golemArea"></div>
+        </div>
     </div>
 
     <!-- 行動率設定 -->
     <div id="actionRateMount"></div>
 
     <h2>装備</h2>
-    
-
-    <div>
     <div id="equipmentCreation">
-    <h3>固有装備</h3>
-    <div id="fixedEquipmentArea"></div>
-    <hr>
-    <section id="equipmentSection">
-    <h3>通常装備</h3>
-    <div class="equipment-summary">
-        現在装備枠：
-        <span id="normalEquipmentSlotCount">0</span>
+        <h3>固有装備</h3>
+        <div id="fixedEquipmentArea"></div>
+        <hr>
+        <section id="equipmentSection">
+            <h3>通常装備</h3>
+            <div class="equipment-summary">
+                現在装備枠：<span id="normalEquipmentSlotCount">0</span>
+            </div>
+            <div class="equipment-help">
+                青い背景の装備枠が現在有効な装備枠です。⇄を押すと装備の場所を入れ替えられます。
+            </div>
+            <div id="normalEquipmentArea"></div>
+        </section>
     </div>
 
-    <div class="equipment-help">
-        青い背景の装備枠が現在有効な装備枠です。⇄を押すと装備の場所を入れ替えられます。
+    <div id="tooltip" class="tooltip"></div>
+    <div id="skillTooltip" class="skill-tooltip"></div>
+    <div id="equipmentPopup" class="popup">
+        <div id="equipmentPopupContent"></div>
+        <button id="closePopupButton" type="button">閉じる</button>
     </div>
-
-    <div id="normalEquipmentArea"></div>
-
-</section>
-
-        
-    </div>
-    </div>
-
-
-
-
-
-</div>
-<div id="tooltip" class="tooltip">
-</div>    
-<div id="skillTooltip" class="skill-tooltip">
-</div>
-<div id="equipmentPopup" class="popup">
-<div id="equipmentPopupContent">
-</div>
-<button id="closePopupButton" type="button">閉じる</button>
-
-
     <script src="script.js"></script>
-
 </body>
-
-    
 </html>
