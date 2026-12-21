@@ -13767,6 +13767,14 @@ function openCharacterSaveModal(mode)
 
     if(!modal || !title || !list)
     {
+    console.error(
+        "セーブ画面のHTML要素が見つかりません",
+        {
+            modal,
+            title,
+            list
+        }
+    );
         return;
     }
 
