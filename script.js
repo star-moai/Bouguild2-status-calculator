@@ -12822,33 +12822,27 @@ function getSkillReverseSourceTooltip(source)
         };
     }
 
-    // ===================================
-    // NPC
-    // ===================================
-
-    if(category === "NPC")
-    {
-        // NPCがスキルを獲得する元になった装備
-        const item =
-            itemData.find(
-                x =>
-                    String(x.id) ===
-                    String(source.itemId)
-            );
-
-        if(!item)
-        {
-            return null;
-        }
-
-        return {
-            type: "item",
-            id: item.id,
-            name: item.装備名
-        };
-    }
 
     return null;
+}
+// =======================================
+// スキル逆引きのタッチ操作判定
+// =======================================
+
+function isSkillReverseTouch(event)
+{
+    if(event.detail === 0)
+    {
+        // キーボード操作
+        return false;
+    }
+
+    return (
+        event.pointerType === "touch" ||
+        window.matchMedia(
+            "(hover: none) and (pointer: coarse)"
+        ).matches
+    );
 }
 // =======================================
 // 逆引きポップアップを開く
@@ -12895,6 +12889,11 @@ function openSkillReversePanel(
 // ===================================
 
 let skillListScrollTop = 0;
+// スマホで詳細確認中のスキル
+let previewedSkillId = null;
+// スマホで詳細確認中の取得元
+let previewedSourceElement = null;
+    
     const actions =
         document.createElement("div");
 
@@ -12940,6 +12939,16 @@ let skillListScrollTop = 0;
 
     function showSkillList()
     {
+previewedSkillId = null;
+previewedSourceElement = null;
+
+document.getElementById(
+    "tooltip"
+).style.display = "none";
+
+document.getElementById(
+    "skillTooltip"
+).style.display = "none";
         heading.textContent =
             `${title}：関連スキル`;
 
@@ -13008,9 +13017,43 @@ button.addEventListener(
 
 button.addEventListener(
     "click",
-    () =>
+    event =>
     {
-        // ツールチップを閉じる
+        const isTouch =
+            isSkillReverseTouch(event);
+
+        // ===================================
+        // スマホ：1回目は詳細を表示
+        // ===================================
+
+        if(
+            isTouch &&
+            previewedSkillId !== Number(skill.id)
+        )
+        {
+            previewedSkillId =
+                Number(skill.id);
+
+            // 前の詳細を閉じる
+            document.getElementById(
+                "skillTooltip"
+            ).style.display = "none";
+
+            showSkillTooltip(
+                skill.詳細 ?? "詳細情報なし",
+                event.currentTarget
+            );
+
+            return;
+        }
+
+        // ===================================
+        // PC：1回で選択
+        // スマホ：2回目で選択
+        // ===================================
+
+        previewedSkillId = null;
+
         document.getElementById(
             "skillTooltip"
         ).style.display = "none";
@@ -13018,7 +13061,6 @@ button.addEventListener(
         showSkillSources(skill);
     }
 );
-
                 content.appendChild(button);
             }
         );
@@ -13030,6 +13072,16 @@ button.addEventListener(
 
 function showSkillSources(skill)
 {
+previewedSkillId = null;
+previewedSourceElement = null;
+
+document.getElementById(
+    "tooltip"
+).style.display = "none";
+
+document.getElementById(
+    "skillTooltip"
+).style.display = "none";
     // 現在のスクロール位置を保存
     skillListScrollTop =
         panel.scrollTop;
@@ -13139,10 +13191,35 @@ if(tooltipItem)
         "skill-reverse-source-hover"
     );
 
+    // キーボードでも詳細を開けるように
+    row.tabIndex = 0;
+    row.setAttribute(
+        "role",
+        "button"
+    );
+
+    row.setAttribute(
+        "aria-label",
+        `${source.name}の詳細`
+    );
+
+    // ===================================
+    // PC：ホバー
+    // ===================================
+
     row.addEventListener(
         "mouseenter",
         event =>
         {
+            if(
+                window.matchMedia(
+                    "(hover: none) and (pointer: coarse)"
+                ).matches
+            )
+            {
+                return;
+            }
+
             showTooltip(
                 tooltipItem,
                 event.clientX,
@@ -13154,7 +13231,83 @@ if(tooltipItem)
 
     row.addEventListener(
         "mouseleave",
-        hideTooltip
+        () =>
+        {
+            if(
+                !window.matchMedia(
+                    "(hover: none) and (pointer: coarse)"
+                ).matches
+            )
+            {
+                hideTooltip();
+            }
+        }
+    );
+
+    // ===================================
+    // スマホ：タップ
+    // ===================================
+
+    row.addEventListener(
+        "click",
+        event =>
+        {
+            if(!isSkillReverseTouch(event))
+            {
+                return;
+            }
+
+            event.stopPropagation();
+
+            // 同じ取得元を2回目にタップ
+            if(previewedSourceElement === row)
+            {
+                previewedSourceElement = null;
+
+                document.getElementById(
+                    "tooltip"
+                ).style.display = "none";
+
+                return;
+            }
+
+            // 別の取得元を選んだ場合
+            previewedSourceElement = row;
+
+            showTooltip(
+                tooltipItem,
+                event.clientX,
+                event.clientY,
+                event.currentTarget
+            );
+        }
+    );
+
+    // ===================================
+    // キーボード操作
+    // ===================================
+
+    row.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(
+                event.key !== "Enter" &&
+                event.key !== " "
+            )
+            {
+                return;
+            }
+
+            event.preventDefault();
+
+            showTooltip(
+                tooltipItem,
+                0,
+                0,
+                event.currentTarget
+            );
+        }
     );
 }
 // 装備条件NGの表示
