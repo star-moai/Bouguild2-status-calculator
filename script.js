@@ -208,6 +208,82 @@ const SLOT_LEVEL_TALENT = [
     108, 117, 126, 135, 145,
     158, 172, 187
 ];
+
+// =======================================
+// キャラクター保存システム
+// =======================================
+
+const SAVE_DATA_VERSION = 1;
+
+const SAVE_SLOT_COUNT = 100;
+
+const SAVE_STORAGE_KEYS = {
+    draft: "characterDraft_v1",
+    slots: "characterSaveSlots_v1"
+};
+
+// 現在紐づいているスロット
+let currentSaveSlot = null;
+
+
+// =======================================
+// 保存データを読み込む
+// =======================================
+
+function readSaveStorage(key, fallback)
+{
+    try
+    {
+        const text = localStorage.getItem(key);
+
+        if(text === null)
+        {
+            return fallback;
+        }
+
+        return JSON.parse(text);
+    }
+    catch(error)
+    {
+        console.error(
+            "保存データの読み込みに失敗:",
+            error
+        );
+
+        return fallback;
+    }
+}
+
+
+// =======================================
+// 保存データを書き込む
+// =======================================
+
+function writeSaveStorage(key, data)
+{
+    try
+    {
+        localStorage.setItem(
+            key,
+            JSON.stringify(data)
+        );
+
+        return true;
+    }
+    catch(error)
+    {
+        console.error(
+            "保存データの書き込みに失敗:",
+            error
+        );
+
+        alert(
+            "保存に失敗しました。ブラウザーの保存領域を確認してください。"
+        );
+
+        return false;
+    }
+}
 // =======================================
 // 初期化
 // =======================================
@@ -13525,4 +13601,88 @@ function createSkillReverseButton(
     );
 
     return button;
+}
+// =======================================
+// 全セーブスロットを取得
+// =======================================
+
+function getCharacterSaveSlots()
+{
+    const saved = readSaveStorage(
+        SAVE_STORAGE_KEYS.slots,
+        []
+    );
+
+    if(!Array.isArray(saved))
+    {
+        return Array(SAVE_SLOT_COUNT).fill(null);
+    }
+
+    return Array.from(
+        { length: SAVE_SLOT_COUNT },
+        (_, index) => saved[index] ?? null
+    );
+}
+
+
+// =======================================
+// 指定スロットへ保存
+// =======================================
+
+function saveCharacterToSlot(
+    slotNumber,
+    characterData
+)
+{
+    if(
+        !Number.isInteger(slotNumber) ||
+        slotNumber < 1 ||
+        slotNumber > SAVE_SLOT_COUNT
+    )
+    {
+        return false;
+    }
+
+    const slots = getCharacterSaveSlots();
+
+    slots[slotNumber - 1] = {
+        version: SAVE_DATA_VERSION,
+        savedAt: new Date().toISOString(),
+        data: structuredClone(characterData)
+    };
+
+    const success = writeSaveStorage(
+        SAVE_STORAGE_KEYS.slots,
+        slots
+    );
+
+    if(success)
+    {
+        currentSaveSlot = slotNumber;
+
+        updateCurrentSaveSlotDisplay();
+    }
+
+    return success;
+}
+// =======================================
+// 現在の保存スロットを表示
+// =======================================
+
+function updateCurrentSaveSlotDisplay()
+{
+    const label =
+        document.getElementById(
+            "currentSaveSlotLabel"
+        );
+
+    if(!label)
+    {
+        return;
+    }
+
+    label.textContent =
+        currentSaveSlot === null
+            ? "保存スロット：なし"
+            : `保存スロット：${currentSaveSlot}`;
 }
