@@ -1928,3 +1928,174 @@ select[hidden] {
 #partyPositionSelect option {
     color: #222;
 }
+/* =========================
+   スキル逆引きボタン
+========================= */
+
+.skill-reverse-button {
+    flex: 0 0 auto;
+
+    padding: 3px 7px;
+
+    background: #fff;
+    color: #2864a5;
+
+    border: 1px solid #a9bfd8;
+    border-radius: 4px;
+
+    font-size: 11px;
+    font-weight: normal;
+
+    white-space: nowrap;
+
+    cursor: pointer;
+}
+
+.skill-reverse-button:hover {
+    background: #e8f0fe;
+}
+
+/* 装備枠数の右側 */
+
+.equipment-slot-skill-button {
+    margin-left: 10px;
+}
+
+/* 倍率一覧 */
+
+.equipment-multiplier-item {
+    gap: 6px;
+}
+
+.equipment-multiplier-name {
+    margin-right: auto;
+}
+
+.equipment-multiplier-value {
+    margin-left: 4px;
+}
+
+/* =========================
+   逆引きポップアップ
+========================= */
+
+.skill-reverse-panel {
+    position: fixed;
+
+    width: 380px;
+    max-width: calc(100vw - 16px);
+    max-height: min(75vh, 550px);
+
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    padding: 12px;
+
+    background: white;
+
+    border: 1px solid #999;
+    border-radius: 6px;
+
+    box-shadow:
+        0 4px 14px rgba(0,0,0,0.25);
+
+    z-index: 9700;
+}
+
+.skill-reverse-panel h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+}
+
+.skill-reverse-panel h4 {
+    margin: 12px 0 6px;
+
+    padding-bottom: 4px;
+
+    border-bottom: 1px solid #ddd;
+}
+
+.skill-reverse-content {
+    display: flex;
+    flex-direction: column;
+
+    gap: 5px;
+}
+
+/* スキル一覧 */
+
+.skill-reverse-skill {
+    width: 100%;
+
+    padding: 8px 10px;
+
+    text-align: left;
+
+    border: 1px solid #ccc;
+    border-radius: 4px;
+
+    cursor: pointer;
+}
+
+/* 有効 */
+
+.skill-reverse-active {
+    background: #e1f4e4;
+    color: #185c27;
+    border-color: #a6d5ae;
+}
+
+/* 所持・無効 */
+
+.skill-reverse-inactive {
+    background: #fff0da;
+    color: #875100;
+    border-color: #edcf9c;
+}
+
+/* 未所持 */
+
+.skill-reverse-missing {
+    background: #f1f2f4;
+    color: #666;
+    border-color: #ddd;
+}
+
+/* 取得元 */
+
+.skill-reverse-source {
+    padding: 5px 8px;
+
+    font-size: 13px;
+}
+
+.skill-reverse-unavailable {
+    color: #999;
+}
+
+/* 操作ボタン */
+
+.skill-reverse-actions {
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 8px;
+
+    margin-top: 14px;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .skill-reverse-panel {
+        max-height: 65vh;
+        font-size: 14px;
+    }
+
+    .skill-reverse-button {
+        padding: 4px 6px;
+        font-size: 11px;
+    }
+}
