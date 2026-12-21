@@ -13984,7 +13984,8 @@ console.log("閉じるボタン:", closeButton);
         "click",
         () =>
         {
-            openCharacterSaveModal("save");
+          console.log("保存ボタンが押されました");
+          openCharacterSaveModal("save");
         }
     );
 
