@@ -11932,10 +11932,17 @@ function createPartySettingsControls()
             1,
             party.partySize,
             party.position,
-            value =>
-            {
-                party.position = value;
-            },
+value =>
+{
+    party.position = value;
+
+    document.getElementById(
+        "partyPositionSelect"
+    )?.classList.toggle(
+        "party-position-unselected",
+        value == null
+    );
+},
             true
         );
 
@@ -12170,7 +12177,13 @@ function updatePartySettingsUI()
         party.position,
         true
     );
-
+// 未選択時だけ文字色を薄くする
+document.getElementById(
+    "partyPositionSelect"
+)?.classList.toggle(
+    "party-position-unselected",
+    party.position == null
+);
     // 人数が減った場合は値も調整
     [
         ["happyRabbitCount", "partyRabbitSelect"],
