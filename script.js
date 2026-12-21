@@ -155,6 +155,30 @@ const state = {
     fixedEquipmentCalculated: {},
 // 装備による基本能力値補正
     equipmentBaseStatBonuses: {},
+// =======================================
+// パーティ設定
+// =======================================
+
+partySettings: {
+    partySize: 6,
+    position: null,
+
+    sage: "none",
+
+    leon: false,
+    lilina: false,
+    georg: false,
+
+    happyRabbitCount: 0,
+    elfCount: 0,
+    sameGenderCount: 0,
+    oppositeGenderCount: 0,
+
+    // 自動判定解除時に戻す手動設定
+    manualLeon: false,
+    manualLilina: false,
+    manualGeorg: false
+},
 };
 
 const GOLEM_MATERIAL_IDS = [
@@ -226,7 +250,7 @@ window.onload = async () =>
     
     createActionRateControls();
     setupEventListeners();
-
+    createPartySettingsControls();
     updateNpcPeriods(
         "ユーザーメイク"
     );
@@ -1940,6 +1964,7 @@ function updateCharacterCreation()
     
     updateFixedEquipment();
 
+    updatePartySettingsUI();
 }
 function updateMaterial(
     selectedNpc
@@ -2248,6 +2273,7 @@ function levelChanged()
         level;
 
     updateEquipmentSlots();
+updatePartySettingsUI();
 }
 function updateLevelLimit()
 {
@@ -6930,6 +6956,7 @@ collectAdditionalEquipmentSkills(
 collectFixedEquipmentSkills(
     skillLists
 );
+updatePartySettingsUI();
 }
 // =======================================
 // スキル有効条件の判定
@@ -11731,6 +11758,547 @@ function updateBaseStatBonusDisplays()
                     actualSpan
                 );
             }
+        }
+    );
+}
+// =======================================
+// パーティ設定UI
+// =======================================
+
+function createPartySettingsControls()
+{
+    const area =
+        document.getElementById(
+            "partySettingsContent"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    // 二重生成を防止
+    if(area.dataset.initialized === "true")
+    {
+        return;
+    }
+
+    area.dataset.initialized = "true";
+
+    const party = state.partySettings;
+
+    // ===================================
+    // 共通：1行生成
+    // ===================================
+
+    function createRow(labelText, control)
+    {
+        const row =
+            document.createElement("div");
+
+        row.className =
+            "party-setting-row";
+
+        const label =
+            document.createElement("label");
+
+        label.className =
+            "party-setting-label";
+
+        label.textContent = labelText;
+
+        label.htmlFor = control.id;
+
+        row.append(label, control);
+
+        area.appendChild(row);
+
+        return row;
+    }
+
+    // ===================================
+    // 共通：数値選択
+    // ===================================
+
+    function createNumberSelect(
+        id,
+        label,
+        min,
+        max,
+        value,
+        onChange,
+        placeholder = false
+    )
+    {
+        const select =
+            document.createElement("select");
+
+        select.id = id;
+        select.className =
+            "party-setting-select";
+
+        function fillOptions(
+            minValue,
+            maxValue,
+            selectedValue
+        )
+        {
+            select.replaceChildren();
+
+            if(placeholder)
+            {
+                select.add(
+                    new Option(
+                        "選択してください",
+                        ""
+                    )
+                );
+            }
+
+            for(
+                let i = minValue;
+                i <= maxValue;
+                i++
+            )
+            {
+                select.add(
+                    new Option(
+                        String(i),
+                        String(i)
+                    )
+                );
+            }
+
+            select.value =
+                selectedValue == null
+                    ? ""
+                    : String(selectedValue);
+        }
+
+        fillOptions(min, max, value);
+
+        select.addEventListener(
+            "change",
+            () =>
+            {
+                onChange(
+                    select.value === ""
+                        ? null
+                        : Number(select.value)
+                );
+            }
+        );
+
+        const row =
+            createRow(label, select);
+
+        return {
+            select,
+            row,
+            fillOptions
+        };
+    }
+
+    // ===================================
+    // ① PT人数
+    // ===================================
+
+    const partySizeControl =
+        createNumberSelect(
+            "partySizeSelect",
+            "PT人数",
+            1,
+            6,
+            party.partySize,
+            value =>
+            {
+                party.partySize = value;
+
+                // 隊列は必ずリセット
+                party.position = null;
+
+                updatePartySettingsUI();
+            }
+        );
+
+    // ===================================
+    // ② 前から数えた隊列
+    // ===================================
+
+    const positionControl =
+        createNumberSelect(
+            "partyPositionSelect",
+            "前から数えた隊列",
+            1,
+            party.partySize,
+            party.position,
+            value =>
+            {
+                party.position = value;
+            },
+            true
+        );
+
+    // ===================================
+    // ③ Lv70以上の賢者
+    // ===================================
+
+    const sageSelect =
+        document.createElement("select");
+
+    sageSelect.id = "partySageSelect";
+    sageSelect.className =
+        "party-setting-select";
+
+    [
+        ["いない", "none"],
+        ["非マスターがいる", "normal"],
+        ["賢者マスターがいる", "master"]
+    ].forEach(
+        ([label, value]) =>
+        {
+            sageSelect.add(
+                new Option(label, value)
+            );
+        }
+    );
+
+    sageSelect.value = party.sage;
+
+    sageSelect.addEventListener(
+        "change",
+        () =>
+        {
+            party.sage = sageSelect.value;
+        }
+    );
+
+    createRow(
+        "Lv70以上の賢者がいる",
+        sageSelect
+    );
+
+    // ===================================
+    // 共通：チェックボックス
+    // ===================================
+
+    function createCheckbox(
+        id,
+        label,
+        key
+    )
+    {
+        const checkbox =
+            document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.id = id;
+        checkbox.className =
+            "party-setting-checkbox";
+
+        checkbox.checked = party[key];
+
+        checkbox.addEventListener(
+            "change",
+            () =>
+            {
+                party[key] = checkbox.checked;
+
+                const manualKey =
+                    "manual" +
+                    key.charAt(0).toUpperCase() +
+                    key.slice(1);
+
+                party[manualKey] =
+                    checkbox.checked;
+            }
+        );
+
+        return {
+            checkbox,
+            row: createRow(label, checkbox)
+        };
+    }
+
+    // ===================================
+    // ④ 特定NPC
+    // ===================================
+
+    createCheckbox(
+        "partyLeonCheck",
+        "Lv200のロードレオンがいる",
+        "leon"
+    );
+
+    createCheckbox(
+        "partyLilinaCheck",
+        "Lv130のリリーナがいる",
+        "lilina"
+    );
+
+    createCheckbox(
+        "partyGeorgCheck",
+        "Lv150のゲオルグがいる",
+        "georg"
+    );
+
+    // ===================================
+    // ⑤ ハッピーラビット
+    // ===================================
+
+    createNumberSelect(
+        "partyRabbitSelect",
+        "ハッピーラビットLv99の数（自身除く）",
+        0,
+        party.partySize - 1,
+        party.happyRabbitCount,
+        value =>
+        {
+            party.happyRabbitCount = value;
+        }
+    );
+
+    // ===================================
+    // ⑥ 条件付き人数
+    // ===================================
+
+    createNumberSelect(
+        "partyElfSelect",
+        "エルフ・ダークエルフの数（自身除く）",
+        0,
+        party.partySize - 1,
+        party.elfCount,
+        value =>
+        {
+            party.elfCount = value;
+        }
+    );
+
+    createNumberSelect(
+        "partySameGenderSelect",
+        "同性の味方の数（自身除く）",
+        0,
+        party.partySize - 1,
+        party.sameGenderCount,
+        value =>
+        {
+            party.sameGenderCount = value;
+        }
+    );
+
+    createNumberSelect(
+        "partyOppositeGenderSelect",
+        "異性の味方の数",
+        0,
+        party.partySize - 1,
+        party.oppositeGenderCount,
+        value =>
+        {
+            party.oppositeGenderCount = value;
+        }
+    );
+
+    updatePartySettingsUI();
+}
+// =======================================
+// パーティ設定の状態更新
+// =======================================
+
+function updatePartySettingsUI()
+{
+    const party = state.partySettings;
+
+    if(!party)
+    {
+        return;
+    }
+
+    const npc = state.npc;
+    const level = Number(state.level);
+
+    // ===================================
+    // ① 人数に応じた選択肢更新
+    // ===================================
+
+    const limit = party.partySize - 1;
+
+    function updateNumberSelect(
+        id,
+        min,
+        max,
+        value,
+        placeholder = false
+    )
+    {
+        const select =
+            document.getElementById(id);
+
+        if(!select)
+        {
+            return;
+        }
+
+        select.replaceChildren();
+
+        if(placeholder)
+        {
+            select.add(
+                new Option(
+                    "選択してください",
+                    ""
+                )
+            );
+        }
+
+        for(let i = min; i <= max; i++)
+        {
+            select.add(
+                new Option(String(i), String(i))
+            );
+        }
+
+        select.value =
+            value == null
+                ? ""
+                : String(value);
+    }
+
+    updateNumberSelect(
+        "partyPositionSelect",
+        1,
+        party.partySize,
+        party.position,
+        true
+    );
+
+    // 人数が減った場合は値も調整
+    [
+        ["happyRabbitCount", "partyRabbitSelect"],
+        ["elfCount", "partyElfSelect"],
+        ["sameGenderCount", "partySameGenderSelect"],
+        ["oppositeGenderCount", "partyOppositeGenderSelect"]
+    ].forEach(
+        ([key, id]) =>
+        {
+            party[key] = Math.max(
+                0,
+                Math.min(limit, party[key])
+            );
+
+            updateNumberSelect(
+                id,
+                0,
+                limit,
+                party[key]
+            );
+        }
+    );
+
+    // ===================================
+    // ② 特定NPCの自動判定
+    // ===================================
+
+    const npcSettings = [
+        {
+            name: "ロードレオン",
+            key: "leon",
+            id: "partyLeonCheck",
+            requiredLevel: 200
+        },
+        {
+            name: "リリーナ",
+            key: "lilina",
+            id: "partyLilinaCheck",
+            requiredLevel: 130
+        },
+        {
+            name: "ゲオルグ",
+            key: "georg",
+            id: "partyGeorgCheck",
+            requiredLevel: null
+        }
+    ];
+
+    npcSettings.forEach(
+        setting =>
+        {
+            const checkbox =
+                document.getElementById(
+                    setting.id
+                );
+
+            if(!checkbox)
+            {
+                return;
+            }
+
+            const isSelf =
+                npc === setting.name;
+
+            const row =
+                checkbox.closest(
+                    ".party-setting-row"
+                );
+
+            row.hidden = isSelf;
+
+            const manualKey =
+                "manual" +
+                setting.key.charAt(0).toUpperCase() +
+                setting.key.slice(1);
+
+            if(isSelf)
+            {
+                // ゲオルグ本人は常にOFF
+                party[setting.key] =
+                    setting.requiredLevel === null
+                        ? false
+                        : level >= setting.requiredLevel;
+            }
+            else
+            {
+                party[setting.key] =
+                    party[manualKey];
+            }
+
+            checkbox.checked =
+                party[setting.key];
+        }
+    );
+
+    // ===================================
+    // ③ スキル所持条件
+    // ===================================
+
+    const acquiredIds = new Set(
+        (state.acquiredSkillIds ?? [])
+            .map(Number)
+    );
+
+    const skillConditions = [
+        ["partyElfSelect", 33315],
+        ["partySameGenderSelect", 31601],
+        ["partyOppositeGenderSelect", 31602]
+    ];
+
+    skillConditions.forEach(
+        ([id, skillId]) =>
+        {
+            const select =
+                document.getElementById(id);
+
+            if(!select)
+            {
+                return;
+            }
+
+            const row =
+                select.closest(
+                    ".party-setting-row"
+                );
+
+            row.hidden =
+                !acquiredIds.has(skillId);
         }
     );
 }
