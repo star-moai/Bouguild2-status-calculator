@@ -388,6 +388,7 @@ createSelectPreview(
 );
 // 基本能力値の装備補正表示を生成
 createBaseStatBonusDisplays();
+initializeCharacterSaveButtons();
 };
 
 
@@ -13626,13 +13627,10 @@ function getCharacterSaveSlots()
 
 
 // =======================================
-// 指定スロットへ保存
+// 指定スロットにキャラクターを保存
 // =======================================
 
-function saveCharacterToSlot(
-    slotNumber,
-    characterData
-)
+function saveCharacterToSlot(slotNumber)
 {
     if(
         !Number.isInteger(slotNumber) ||
@@ -13643,27 +13641,59 @@ function saveCharacterToSlot(
         return false;
     }
 
-    const slots = getCharacterSaveSlots();
+    let characterData;
+
+    try
+    {
+        characterData =
+            getCharacterSaveData();
+    }
+    catch(error)
+    {
+        console.error(error);
+
+        alert(
+            "キャラクターデータの取得に失敗しました。"
+        );
+
+        return false;
+    }
+
+    const slots =
+        getCharacterSaveSlots();
+
+    const previous =
+        slots[slotNumber - 1];
 
     slots[slotNumber - 1] = {
         version: SAVE_DATA_VERSION,
-        savedAt: new Date().toISOString(),
-        data: structuredClone(characterData)
+
+        createdAt:
+            previous?.createdAt ??
+            new Date().toISOString(),
+
+        savedAt:
+            new Date().toISOString(),
+
+        data: characterData
     };
 
-    const success = writeSaveStorage(
-        SAVE_STORAGE_KEYS.slots,
-        slots
-    );
+    const success =
+        writeSaveStorage(
+            SAVE_STORAGE_KEYS.slots,
+            slots
+        );
 
-    if(success)
+    if(!success)
     {
-        currentSaveSlot = slotNumber;
-
-        updateCurrentSaveSlotDisplay();
+        return false;
     }
 
-    return success;
+    currentSaveSlot = slotNumber;
+
+    updateCurrentSaveSlotDisplay();
+
+    return true;
 }
 // =======================================
 // 現在の保存スロットを表示
@@ -13685,4 +13715,324 @@ function updateCurrentSaveSlotDisplay()
         currentSaveSlot === null
             ? "保存スロット：なし"
             : `保存スロット：${currentSaveSlot}`;
+}
+// =======================================
+// キャラクター保存データを取得
+// =======================================
+
+function getCharacterSaveData()
+{
+    return JSON.parse(
+        JSON.stringify(state)
+    );
+}
+// =======================================
+// セーブ・ロード画面を閉じる
+// =======================================
+
+function closeCharacterSaveModal()
+{
+    const modal =
+        document.getElementById(
+            "characterSaveModal"
+        );
+
+    if(modal)
+    {
+        modal.hidden = true;
+    }
+}
+
+
+// =======================================
+// セーブ・ロード画面を開く
+// =======================================
+
+function openCharacterSaveModal(mode)
+{
+    const modal =
+        document.getElementById(
+            "characterSaveModal"
+        );
+
+    const title =
+        document.getElementById(
+            "characterSaveModalTitle"
+        );
+
+    const list =
+        document.getElementById(
+            "characterSaveSlotList"
+        );
+
+    if(!modal || !title || !list)
+    {
+        return;
+    }
+
+    title.textContent =
+        mode === "load"
+            ? "ロード"
+            : "保存先を選択";
+
+    list.replaceChildren();
+
+    const slots =
+        getCharacterSaveSlots();
+
+    for(
+        let slotNumber = 1;
+        slotNumber <= SAVE_SLOT_COUNT;
+        slotNumber++
+    )
+    {
+        const saved =
+            slots[slotNumber - 1];
+
+        // ロード時は空きスロットを選べない
+        const button =
+            document.createElement("button");
+
+        button.type = "button";
+
+        button.className =
+            "character-save-slot";
+
+        if(!saved)
+        {
+            button.classList.add("empty");
+        }
+
+        if(currentSaveSlot === slotNumber)
+        {
+            button.classList.add("current");
+        }
+
+        const number =
+            document.createElement("span");
+
+        number.className =
+            "character-save-slot-number";
+
+        number.textContent =
+            `スロット ${slotNumber}`;
+
+        const info =
+            document.createElement("span");
+
+        info.className =
+            "character-save-slot-info";
+
+        const name =
+            document.createElement("span");
+
+        name.textContent = saved
+            ? "保存済み"
+            : "空きスロット";
+
+        info.appendChild(name);
+
+        if(saved?.savedAt)
+        {
+            const date =
+                document.createElement("span");
+
+            date.className =
+                "character-save-slot-date";
+
+            const savedDate =
+                new Date(saved.savedAt);
+
+            date.textContent =
+                Number.isNaN(savedDate.getTime())
+                    ? "保存日時不明"
+                    : savedDate.toLocaleString("ja-JP");
+
+            info.appendChild(date);
+        }
+
+        button.append(
+            number,
+            info
+        );
+
+        // ===================================
+        // スロット選択
+        // ===================================
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                handleCharacterSaveSlotClick(
+                    mode,
+                    slotNumber,
+                    saved
+                );
+            }
+        );
+
+        // 空きスロットはロード不可
+        if(mode === "load" && !saved)
+        {
+            button.disabled = true;
+        }
+
+        list.appendChild(button);
+    }
+
+    modal.hidden = false;
+
+    list.scrollTop = 0;
+}
+// =======================================
+// スロット選択処理
+// =======================================
+
+function handleCharacterSaveSlotClick(
+    mode,
+    slotNumber,
+    saved
+)
+{
+    // ===================================
+    // ロード
+    // ===================================
+
+    if(mode === "load")
+    {
+        if(!saved)
+        {
+            return;
+        }
+
+        // ロード処理は次の段階で実装
+        alert(
+            "ロード処理は次の段階で接続します。"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // 保存
+    // ===================================
+
+    if(saved)
+    {
+        const ok = confirm(
+            `スロット${slotNumber}には保存データがあります。\n上書きしますか？`
+        );
+
+        if(!ok)
+        {
+            return;
+        }
+    }
+
+    const success =
+        saveCharacterToSlot(
+            slotNumber
+        );
+
+    if(!success)
+    {
+        return;
+    }
+
+    closeCharacterSaveModal();
+
+    alert(
+        `スロット${slotNumber}に保存しました。`
+    );
+}
+// =======================================
+// セーブ・ロードボタン初期化
+// =======================================
+
+function initializeCharacterSaveButtons()
+{
+    const saveButton =
+        document.getElementById(
+            "saveCharacterButton"
+        );
+
+    const overwriteButton =
+        document.getElementById(
+            "overwriteCharacterButton"
+        );
+
+    const loadButton =
+        document.getElementById(
+            "loadCharacterButton"
+        );
+
+    const closeButton =
+        document.getElementById(
+            "characterSaveModalClose"
+        );
+
+    // ===================================
+    // 通常保存
+    // ===================================
+
+    saveButton?.addEventListener(
+        "click",
+        () =>
+        {
+            openCharacterSaveModal("save");
+        }
+    );
+
+    // ===================================
+    // 上書き保存
+    // ===================================
+
+    overwriteButton?.addEventListener(
+        "click",
+        () =>
+        {
+            if(currentSaveSlot === null)
+            {
+                openCharacterSaveModal("save");
+
+                return;
+            }
+
+            const success =
+                saveCharacterToSlot(
+                    currentSaveSlot
+                );
+
+            if(success)
+            {
+                alert(
+                    `スロット${currentSaveSlot}に上書き保存しました。`
+                );
+            }
+        }
+    );
+
+    // ===================================
+    // ロード
+    // ===================================
+
+    loadButton?.addEventListener(
+        "click",
+        () =>
+        {
+            openCharacterSaveModal("load");
+        }
+    );
+
+    // ===================================
+    // 閉じる
+    // ===================================
+
+    closeButton?.addEventListener(
+        "click",
+        closeCharacterSaveModal
+    );
+
+    updateCurrentSaveSlotDisplay();
 }
