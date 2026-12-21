@@ -2122,3 +2122,84 @@ select[hidden] {
 .skill-reverse-unavailable:hover {
     background: #f1f1f1;
 }
+/* =========================
+   セーブ操作欄
+========================= */
+
+#saveToolbar {
+    position: fixed;
+
+    top: 8px;
+    left: 8px;
+
+    z-index: 9800;
+
+    padding: 6px;
+
+    background: rgba(255,255,255,0.94);
+
+    border: 1px solid #ddd;
+    border-radius: 6px;
+
+    box-shadow:
+        0 2px 6px rgba(0,0,0,0.12);
+}
+
+.save-toolbar-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+.save-toolbar-buttons button {
+    width: 36px;
+    height: 36px;
+
+    padding: 0;
+
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.save-toolbar-buttons button:hover {
+    background: #e8f0fe;
+}
+
+#currentSaveSlotLabel {
+    margin-top: 5px;
+
+    text-align: center;
+
+    font-size: 10px;
+    color: #89929e;
+
+    white-space: nowrap;
+}
+
+/* =========================
+   ロードボタン
+========================= */
+
+.load-toolbar {
+    display: flex;
+    justify-content: flex-end;
+
+    margin: 12px 0;
+}
+
+#loadCharacterButton {
+    padding: 7px 18px;
+
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
+    cursor: pointer;
+}
+
+#loadCharacterButton:hover {
+    background: #e8f0fe;
+}
