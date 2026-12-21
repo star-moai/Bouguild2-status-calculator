@@ -228,6 +228,9 @@ window.onload = async () =>
 
     await loadSuperRareData();
 
+    // スキル逆引き索引を生成
+    buildSkillReverseIndex();
+    
     createNpcSelect();
 
     createNpcPeriodSelect();
@@ -4340,6 +4343,248 @@ function getSkillById(skillId)
             Number(skill.id) ===
             Number(skillId)
     );
+}
+// =======================================
+// スキル逆引き索引
+// =======================================
+
+let skillReverseIndex = null;
+
+
+// =======================================
+// NPC固有装備の逆引き索引
+// =======================================
+
+function buildNpcEquipmentIndex()
+{
+    const index = new Map();
+
+    npcData.forEach(npc =>
+    {
+        const equipmentIds =
+            npc.固有装備 ?? [];
+
+        if(!Array.isArray(equipmentIds))
+        {
+            return;
+        }
+
+        equipmentIds.forEach(id =>
+        {
+            const key = String(id);
+
+            if(!index.has(key))
+            {
+                index.set(key, new Set());
+            }
+
+            index.get(key).add(npc.名前);
+        });
+    });
+
+    return index;
+}
+
+
+// =======================================
+// スキル取得元の索引を生成
+// =======================================
+
+function buildSkillReverseIndex()
+{
+    const index = new Map();
+
+    const npcEquipmentIndex =
+        buildNpcEquipmentIndex();
+
+    // -----------------------------------
+    // スキルIDと取得元を登録
+    // -----------------------------------
+
+    function register(
+        skillIds,
+        category,
+        name,
+        data = {}
+    )
+    {
+        const ids =
+            Array.isArray(skillIds)
+                ? skillIds
+                : [skillIds];
+
+        ids.forEach(id =>
+        {
+            const skillId = Number(id);
+
+            if(
+                !Number.isInteger(skillId) ||
+                skillId <= 0
+            )
+            {
+                return;
+            }
+
+            if(!index.has(skillId))
+            {
+                index.set(skillId, []);
+            }
+
+            index.get(skillId).push({
+                category,
+                name,
+                ...data
+            });
+        });
+    }
+
+    // ===================================
+    // 装備.json
+    // ===================================
+
+    itemData.forEach(item =>
+    {
+        const category = item.大分類;
+
+        if(category === "魔造生物")
+        {
+            register(
+                item.スキル,
+                "魔造",
+                item.装備名,
+                { itemId: item.id }
+            );
+        }
+        else if(category === "個性1")
+        {
+            register(
+                item.スキル,
+                "個性1",
+                item.装備名,
+                { itemId: item.id }
+            );
+        }
+        else if(category === "個性2")
+        {
+            register(
+                item.スキル,
+                "個性2",
+                item.装備名,
+                { itemId: item.id }
+            );
+        }
+        else
+        {
+            const conditions =
+                Array.isArray(item.装備条件)
+                    ? item.装備条件
+                    : [];
+
+            const forbidden =
+                conditions.includes("装備不可") ||
+                conditions.includes("絶対装備不可");
+
+            if(!forbidden)
+            {
+                register(
+                    item.スキル,
+                    "装備",
+                    item.装備名,
+                    { itemId: item.id }
+                );
+            }
+        }
+
+        // NPC固有装備としての取得元
+        const npcNames =
+            npcEquipmentIndex.get(
+                String(item.id)
+            );
+
+        if(npcNames)
+        {
+            npcNames.forEach(name =>
+            {
+                register(
+                    item.スキル,
+                    "NPC",
+                    name,
+                    { itemId: item.id }
+                );
+            });
+        }
+    });
+
+    // ===================================
+    // 超レア.json
+    // ===================================
+
+    superRareData.forEach(item =>
+    {
+        register(
+            item.スキル,
+            "超レア",
+            item.超レア,
+            { id: item.id }
+        );
+    });
+
+    // ===================================
+    // 種族.json
+    // ===================================
+
+    raceData.forEach(item =>
+    {
+        register(
+            item.スキル,
+            "種族",
+            item.種族名,
+            { id: item.id }
+        );
+    });
+
+    // ===================================
+    // ゴーレム改造.json
+    // ===================================
+
+    golemModData.forEach(item =>
+    {
+        register(
+            item.スキル,
+            "ゴーレム改造",
+            item.名称,
+            { id: item.id }
+        );
+    });
+
+    // ===================================
+    // 職業.json
+    // ===================================
+
+    jobData.forEach(item =>
+    {
+        register(
+            item.パッシブスキル,
+            "職業",
+            item.職業名,
+            {
+                id: item.id,
+                skillType: "passive"
+            }
+        );
+
+        register(
+            item.職業スキル,
+            "職業",
+            item.職業名,
+            {
+                id: item.id,
+                skillType: "job"
+            }
+        );
+    });
+
+    skillReverseIndex = index;
 }
 function getRaceSkills(race)
 {
@@ -12312,6 +12557,68 @@ document.getElementById(
 
             row.hidden =
                 !acquiredIds.has(skillId);
+        }
+    );
+}
+// =======================================
+// 対象に関連するスキルを取得
+// =======================================
+
+function getSkillsByEffectTarget(
+    target,
+    category = null
+)
+{
+    return skillData.filter(skill =>
+    {
+        // -----------------------------------
+        // スキル分類
+        // -----------------------------------
+
+        if(category)
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            if(!categories.includes(category))
+            {
+                return false;
+            }
+        }
+
+        // -----------------------------------
+        // 効果対象
+        // -----------------------------------
+
+        const effects =
+            skill.効果詳細 ?? [];
+
+        return Array.isArray(effects) &&
+            effects.some(
+                effect =>
+                    effect.対象 === target
+            );
+    });
+}
+// =======================================
+// 装備枠に関連するスキル
+// =======================================
+
+function getEquipmentSlotSkills()
+{
+    return skillData.filter(
+        skill =>
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            return categories.includes(
+                "装備枠"
+            );
         }
     );
 }
