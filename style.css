@@ -60,7 +60,8 @@ input:disabled {
     margin-left: 10px;
 
 }
-#characterCreation {
+#characterCreation,
+#trainingCreation{
 
     border: 1px solid #cccccc;
 
