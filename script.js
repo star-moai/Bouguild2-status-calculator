@@ -13952,6 +13952,7 @@ function handleCharacterSaveSlotClick(
 
 function initializeCharacterSaveButtons()
 {
+console.log("セーブボタン初期化開始");
     const saveButton =
         document.getElementById(
             "saveCharacterButton"
@@ -13971,7 +13972,10 @@ function initializeCharacterSaveButtons()
         document.getElementById(
             "characterSaveModalClose"
         );
-
+console.log("保存ボタン:", saveButton);
+console.log("上書き保存ボタン:", overwriteButton);
+console.log("ロードボタン:", loadButton);
+console.log("閉じるボタン:", closeButton);
     // ===================================
     // 通常保存
     // ===================================
