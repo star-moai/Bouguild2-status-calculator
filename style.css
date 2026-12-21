@@ -1916,3 +1916,15 @@ select[hidden] {
         font-size: 14px;
     }
 }
+/* =========================
+   隊列の未選択表示
+========================= */
+
+#partyPositionSelect.party-position-unselected {
+    color: #9299a3;
+}
+
+/* 開いた選択肢は通常色 */
+#partyPositionSelect option {
+    color: #222;
+}
