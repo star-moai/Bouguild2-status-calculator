@@ -7366,6 +7366,32 @@ function updateEquipmentSlotDisplay()
             ? "－"
             : slots;
 
+// =======================================
+// 装備枠スキル逆引きボタン
+// =======================================
+
+const parent =
+    display.parentElement;
+
+if(
+    parent &&
+    !parent.querySelector(
+        ".equipment-slot-skill-button"
+    )
+)
+{
+    const button =
+        createSkillReverseButton(
+            "装備枠",
+            getEquipmentSlotSkills
+        );
+
+    button.classList.add(
+        "equipment-slot-skill-button"
+    );
+
+    display.after(button);
+}
     // マイナスなら赤色
     display.classList.toggle(
         "equipment-slots-negative",
@@ -7474,7 +7500,35 @@ function updateNormalEquipmentArea(recalculate = true)
         document.getElementById(
             "normalEquipmentSlotCount"
         );
+// =======================================
+// 通常装備欄の装備枠スキルボタン
+// =======================================
 
+if(slotDisplay)
+{
+    const parent =
+        slotDisplay.parentElement;
+
+    if(
+        parent &&
+        !parent.querySelector(
+            ".equipment-slot-skill-button"
+        )
+    )
+    {
+        const button =
+            createSkillReverseButton(
+                "装備枠",
+                getEquipmentSlotSkills
+            );
+
+        button.classList.add(
+            "equipment-slot-skill-button"
+        );
+
+        slotDisplay.after(button);
+    }
+}
     if(!area)
     {
         return;
@@ -11142,10 +11196,22 @@ displayTargets.forEach(
                 );
             }
 
-            row.append(
-                name,
-                value
-            );
+const skillButton =
+    createSkillReverseButton(
+        target,
+        () =>
+            getSkillsByEffectTarget(
+                target === "種族専用"
+                    ? "その他倍率"
+                    : target
+            )
+    );
+
+row.append(
+    name,
+    value,
+    skillButton
+);
 
             list.appendChild(row);
         }
@@ -11234,10 +11300,21 @@ ITEM_STAT_MULTIPLIER_TARGETS.forEach(
             );
         }
 
-        row.append(
-            name,
-            value
-        );
+const skillButton =
+    createSkillReverseButton(
+        `アイテム${statName}`,
+        () =>
+            getSkillsByEffectTarget(
+                statName,
+                "アイテムステータス倍率"
+            )
+    );
+
+row.append(
+    name,
+    value,
+    skillButton
+);
 
         statList.appendChild(row);
     }
@@ -12621,4 +12698,498 @@ function getEquipmentSlotSkills()
             );
         }
     );
+}
+// =======================================
+// スキル逆引きポップアップ
+// =======================================
+
+let skillReversePanel = null;
+let skillReverseCleanup = null;
+
+
+// =======================================
+// ポップアップを閉じる
+// =======================================
+
+function closeSkillReversePanel()
+{
+    if(skillReverseCleanup)
+    {
+        skillReverseCleanup();
+        skillReverseCleanup = null;
+    }
+
+    skillReversePanel?.remove();
+    skillReversePanel = null;
+}
+
+
+// =======================================
+// 関連スキルの所持状態
+// =======================================
+
+function getReverseSkillStatus(skillId)
+{
+    const id = Number(skillId);
+
+    if(
+        (state.activeSkillIds ?? [])
+            .some(x => Number(x) === id)
+    )
+    {
+        return "active";
+    }
+
+    if(
+        (state.acquiredSkillIds ?? [])
+            .some(x => Number(x) === id)
+    )
+    {
+        return "inactive";
+    }
+
+    return "missing";
+}
+
+
+// =======================================
+// 逆引きポップアップを開く
+// =======================================
+
+function openSkillReversePanel(
+    title,
+    skills,
+    anchor
+)
+{
+    closeSkillReversePanel();
+
+    const panel =
+        document.createElement("div");
+
+    panel.className =
+        "skill-reverse-panel";
+
+    panel.setAttribute(
+        "role",
+        "dialog"
+    );
+
+    panel.setAttribute(
+        "aria-label",
+        `${title}の関連スキル`
+    );
+
+    const heading =
+        document.createElement("h3");
+
+    heading.textContent =
+        `${title}：関連スキル`;
+
+    const content =
+        document.createElement("div");
+
+    content.className =
+        "skill-reverse-content";
+
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "skill-reverse-actions";
+
+    const backButton =
+        document.createElement("button");
+
+    backButton.type = "button";
+    backButton.textContent = "戻る";
+    backButton.hidden = true;
+
+    const closeButton =
+        document.createElement("button");
+
+    closeButton.type = "button";
+    closeButton.textContent = "閉じる";
+
+    closeButton.addEventListener(
+        "click",
+        closeSkillReversePanel
+    );
+
+    actions.append(
+        backButton,
+        closeButton
+    );
+
+    panel.append(
+        heading,
+        content,
+        actions
+    );
+
+    document.body.appendChild(panel);
+
+    skillReversePanel = panel;
+
+    // ===================================
+    // スキル一覧
+    // ===================================
+
+    function showSkillList()
+    {
+        heading.textContent =
+            `${title}：関連スキル`;
+
+        backButton.hidden = true;
+
+        content.replaceChildren();
+
+        if(skills.length === 0)
+        {
+            content.textContent =
+                "関連するスキルがありません";
+
+            return;
+        }
+
+        skills.forEach(
+            skill =>
+            {
+                const button =
+                    document.createElement("button");
+
+                button.type = "button";
+
+                button.className =
+                    "skill-reverse-skill";
+
+                const status =
+                    getReverseSkillStatus(
+                        skill.id
+                    );
+
+                button.classList.add(
+                    `skill-reverse-${status}`
+                );
+
+                button.textContent =
+                    skill.スキル名;
+
+                button.addEventListener(
+                    "click",
+                    () =>
+                    {
+                        showSkillSources(skill);
+                    }
+                );
+
+                content.appendChild(button);
+            }
+        );
+    }
+
+    // ===================================
+    // 取得元一覧
+    // ===================================
+
+    function showSkillSources(skill)
+    {
+        heading.textContent =
+            skill.スキル名;
+
+        backButton.hidden = false;
+
+        content.replaceChildren();
+
+        const sources =
+            skillReverseIndex?.get(
+                Number(skill.id)
+            ) ?? [];
+
+        const categories = [
+            "装備",
+            "超レア",
+            "種族",
+            "NPC",
+            "魔造",
+            "ゴーレム改造",
+            "職業",
+            "個性1",
+            "個性2"
+        ];
+
+        if(sources.length === 0)
+        {
+            content.textContent =
+                "登録された取得元がありません";
+
+            return;
+        }
+
+        categories.forEach(
+            category =>
+            {
+                const entries =
+                    sources.filter(
+                        source =>
+                            source.category === category
+                    );
+
+                if(entries.length === 0)
+                {
+                    return;
+                }
+
+                const section =
+                    document.createElement("section");
+
+                const sectionHeading =
+                    document.createElement("h4");
+
+                sectionHeading.textContent =
+                    category;
+
+                section.appendChild(
+                    sectionHeading
+                );
+
+                // 同じ取得元の重複を除去
+                const displayed = new Set();
+
+                entries.forEach(
+                    source =>
+                    {
+                        const key =
+                            category === "NPC"
+                                ? source.name
+                                : String(
+                                    source.id ??
+                                    source.itemId ??
+                                    source.name
+                                );
+
+                        if(displayed.has(key))
+                        {
+                            return;
+                        }
+
+                        displayed.add(key);
+
+                        const row =
+                            document.createElement("div");
+
+                        row.className =
+                            "skill-reverse-source";
+
+                        row.textContent =
+                            source.name;
+
+                        // 装備条件NGの表示
+                        if(category === "装備")
+                        {
+                            const item =
+                                itemData.find(
+                                    x =>
+                                        String(x.id) ===
+                                        String(source.itemId)
+                                );
+
+                            if(
+                                item &&
+                                !canEquipItem(
+                                    item,
+                                    getCurrentEquipmentCharacter()
+                                )
+                            )
+                            {
+                                row.classList.add(
+                                    "skill-reverse-unavailable"
+                                );
+                            }
+                        }
+
+                        section.appendChild(row);
+                    }
+                );
+
+                content.appendChild(section);
+            }
+        );
+    }
+
+    backButton.addEventListener(
+        "click",
+        showSkillList
+    );
+
+    // ===================================
+    // 表示位置
+    // ===================================
+
+    function positionPanel()
+    {
+        const margin = 8;
+
+        const rect =
+            anchor.getBoundingClientRect();
+
+        const width =
+            panel.offsetWidth;
+
+        const height =
+            panel.offsetHeight;
+
+        const left =
+            Math.max(
+                margin,
+                Math.min(
+                    rect.left,
+                    window.innerWidth - width - margin
+                )
+            );
+
+        const below =
+            rect.bottom + 4;
+
+        const above =
+            rect.top - height - 4;
+
+        const top =
+            below + height <=
+                window.innerHeight - margin
+                ? below
+                : above >= margin
+                    ? above
+                    : margin;
+
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+    }
+
+    // ===================================
+    // 枠外クリック
+    // ===================================
+
+    function handleOutside(event)
+    {
+        if(
+            panel.contains(event.target) ||
+            anchor.contains(event.target)
+        )
+        {
+            return;
+        }
+
+        closeSkillReversePanel();
+    }
+
+    // ===================================
+    // Escapeキー
+    // ===================================
+
+    function handleKeydown(event)
+    {
+        if(event.key === "Escape")
+        {
+            closeSkillReversePanel();
+
+            if(anchor.isConnected)
+            {
+                anchor.focus();
+            }
+        }
+    }
+
+    window.addEventListener(
+        "scroll",
+        positionPanel,
+        true
+    );
+
+    window.addEventListener(
+        "resize",
+        positionPanel
+    );
+
+    document.addEventListener(
+        "pointerdown",
+        handleOutside,
+        true
+    );
+
+    document.addEventListener(
+        "keydown",
+        handleKeydown
+    );
+
+    skillReverseCleanup = () =>
+    {
+        window.removeEventListener(
+            "scroll",
+            positionPanel,
+            true
+        );
+
+        window.removeEventListener(
+            "resize",
+            positionPanel
+        );
+
+        document.removeEventListener(
+            "pointerdown",
+            handleOutside,
+            true
+        );
+
+        document.removeEventListener(
+            "keydown",
+            handleKeydown
+        );
+    };
+
+    showSkillList();
+    positionPanel();
+}
+// =======================================
+// スキル逆引きボタン生成
+// =======================================
+
+function createSkillReverseButton(
+    title,
+    getSkills
+)
+{
+    const button =
+        document.createElement("button");
+
+    button.type = "button";
+
+    button.className =
+        "skill-reverse-button";
+
+    button.textContent = "スキル";
+
+    button.setAttribute(
+        "aria-label",
+        `${title}の関連スキル`
+    );
+
+    button.addEventListener(
+        "click",
+        event =>
+        {
+            event.stopPropagation();
+
+            // 押した時点で最新のスキルを取得
+            const skills = getSkills();
+
+            openSkillReversePanel(
+                title,
+                skills,
+                event.currentTarget
+            );
+        }
+    );
+
+    return button;
 }
