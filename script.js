@@ -8565,39 +8565,64 @@ function updateFixedEquipmentCalculated()
                 }
             }
 
-            // ===================================
-            // ゴーレム改造
-            // ===================================
+// ===================================
+// ゴーレム改造
+// ===================================
 
-            else if(equipment.type === "golem")
+else if(equipment.type === "golem")
+{
+    const mod =
+        golemModData.find(
+            x =>
+                String(x.id) ===
+                String(equipment.id)
+        );
+
+    if(mod)
+    {
+        // ---------------------------
+        // 戦闘能力値
+        // ---------------------------
+
+        const battleStats = {};
+
+        BATTLE_STATS.forEach(
+            statName =>
             {
-                const mod =
-                    golemModData.find(
-                        x =>
-                            String(x.id) ===
-                            String(equipment.id)
-                    );
-
-                if(mod)
-                {
-                    const battleStats = {};
-
-                    BATTLE_STATS.forEach(
-                        statName =>
-                        {
-                            battleStats[statName] =
-                                Number(mod[statName]) || 0;
-                        }
-                    );
-
-                    calculated = {
-                        itemId: mod.id,
-                        battleStats,
-                        correctedBattleStats: {},
-                        battleStatFactors: {}
-                    };
-                }
+                battleStats[statName] =
+                    Number(mod[statName]) || 0;
             }
+        );
+
+        // ---------------------------
+        // 基本能力値
+        // ---------------------------
+
+        const baseStats = {};
+
+        BASE_STATS.forEach(
+            statName =>
+            {
+                baseStats[statName] =
+                    Number(mod[statName]) || 0;
+            }
+        );
+
+        // ---------------------------
+        // 計算結果
+        // ---------------------------
+
+        calculated = {
+            itemId: mod.id,
+
+            battleStats,
+            baseStats,
+
+            correctedBattleStats: {},
+            battleStatFactors: {}
+        };
+    }
+}
 
             if(!calculated)
             {
