@@ -2213,7 +2213,7 @@ select[hidden] {
 
     background: rgba(0, 0, 0, 0.45);
 
-    z-index: 9900;
+    z-index: 2147483647;
 
     display: flex;
     align-items: center;
