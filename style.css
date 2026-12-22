@@ -2424,3 +2424,87 @@ select[hidden] {
     min-width: 0;
     overflow-wrap: anywhere;
 }
+/* =========================
+   保存名入力画面のレイアウト調整
+========================= */
+
+/* 入力画面のコンテンツ領域 */
+
+.character-save-slot-list.is-name-editor {
+    display: flex;
+    flex-direction: column;
+
+    align-items: stretch;
+    justify-content: flex-start;
+
+    gap: 10px;
+
+    padding: 16px 20px 12px;
+
+    flex: 0 1 auto;
+
+    min-height: 0;
+}
+
+/* ラベル */
+
+.character-save-slot-list.is-name-editor
+.character-save-name-label {
+    display: block;
+
+    width: 100%;
+    max-width: none;
+
+    box-sizing: border-box;
+
+    padding: 0;
+    margin: 0;
+
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* 入力欄 */
+
+.character-save-slot-list.is-name-editor
+.character-save-name-input {
+    display: block;
+
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+
+    box-sizing: border-box;
+
+    padding: 10px 12px;
+    margin: 0;
+
+    font-size: 16px;
+}
+
+/* 操作ボタン */
+
+.character-save-slot-list.is-name-editor
+.character-save-name-actions {
+    width: 100%;
+
+    box-sizing: border-box;
+
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 8px;
+
+    padding: 6px 0 0;
+    margin: 0;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .character-save-slot-list.is-name-editor {
+        padding: 14px 12px;
+    }
+
+}
