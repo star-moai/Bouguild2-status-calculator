@@ -15079,9 +15079,13 @@ function initializeCharacterSaveDrag(
         "pointerdown",
         event =>
         {
+            // 左クリック・単一ポインターのみ
             if(
-                event.pointerType === "mouse" &&
-                event.button !== 0
+                !event.isPrimary ||
+                (
+                    event.pointerType === "mouse" &&
+                    event.button !== 0
+                )
             )
             {
                 return;
@@ -15089,29 +15093,72 @@ function initializeCharacterSaveDrag(
 
             event.preventDefault();
 
-            const pointerId =
-                event.pointerId;
+            const pointerId = event.pointerId;
 
-            const originalSlots =
-                getCharacterSaveSlots();
+            const rows = Array.from(
+                list.querySelectorAll(
+                    ".character-manage-row"
+                )
+            );
 
-            const originalScrollTop =
-                list.scrollTop;
+            const from = rows.indexOf(row);
 
-            let pointerX = event.clientX;
-            let pointerY = event.clientY;
+            if(from < 0)
+            {
+                return;
+            }
+
+            // ドラッグ開始時の座標
+            const startY = event.clientY;
+            const startScrollTop = list.scrollTop;
+
+            let pointerY = startY;
+            let to = from;
             let active = true;
             let frameId = null;
+
+            const listRect =
+                list.getBoundingClientRect();
+
+            // ===================================
+            // 各行の初期位置を記録
+            // ===================================
+
+            const positions = rows.map(r =>
+            {
+                const rect =
+                    r.getBoundingClientRect();
+
+                return {
+                    top:
+                        rect.top -
+                        listRect.top +
+                        list.scrollTop,
+
+                    height: rect.height,
+
+                    center:
+                        rect.top -
+                        listRect.top +
+                        list.scrollTop +
+                        rect.height / 2
+                };
+            });
+
+            const gap = 6;
+
+            const moveDistance =
+                positions[from].height + gap;
 
             row.classList.add("dragging");
 
             handle.setPointerCapture(pointerId);
 
             // ===================================
-            // 指定位置へ行を移動
+            // 表示更新
             // ===================================
 
-            function updatePosition()
+            function updateVisual()
             {
                 if(!active)
                 {
@@ -15121,66 +15168,102 @@ function initializeCharacterSaveDrag(
                 const rect =
                     list.getBoundingClientRect();
 
-                const x = Math.max(
-                    rect.left + 5,
-                    Math.min(
-                        pointerX,
-                        rect.right - 5
-                    )
-                );
+                // 現在のポインター位置を
+                // スクロール領域内の座標に変換
+                const localY =
+                    pointerY -
+                    rect.top +
+                    list.scrollTop;
 
-                const y = Math.max(
-                    rect.top + 5,
-                    Math.min(
-                        pointerY,
-                        rect.bottom - 5
-                    )
-                );
+                // ===================================
+                // 移動先を計算
+                // ===================================
 
-                const element =
-                    document.elementFromPoint(x, y);
+                let targetIndex = 0;
 
-                const target =
-                    element?.closest(
-                        ".character-manage-row"
-                    );
-
-                if(
-                    !target ||
-                    target === row ||
-                    target.parentElement !== list
+                for(
+                    let i = 0;
+                    i < positions.length;
+                    i++
                 )
                 {
-                    return;
+                    if(i === from)
+                    {
+                        continue;
+                    }
+
+                    if(
+                        localY >
+                        positions[i].center
+                    )
+                    {
+                        targetIndex++;
+                    }
                 }
 
-                const rows =
-                    Array.from(list.children);
+                to = Math.max(
+                    0,
+                    Math.min(
+                        rows.length - 1,
+                        targetIndex
+                    )
+                );
 
-                const from =
-                    rows.indexOf(row);
+                // ===================================
+                // 他の行をスライド
+                // ===================================
 
-                const to =
-                    rows.indexOf(target);
-
-                if(from < to)
+                rows.forEach((r, index) =>
                 {
-                    list.insertBefore(
-                        row,
-                        target.nextSibling
+                    if(index === from)
+                    {
+                        return;
+                    }
+
+                    let offset = 0;
+
+                    if(
+                        from < to &&
+                        index > from &&
+                        index <= to
+                    )
+                    {
+                        offset = -moveDistance;
+                    }
+
+                    if(
+                        from > to &&
+                        index >= to &&
+                        index < from
+                    )
+                    {
+                        offset = moveDistance;
+                    }
+
+                    r.style.transform =
+                        offset
+                            ? `translateY(${offset}px)`
+                            : "";
+                });
+
+                // ===================================
+                // ドラッグ中の行を移動
+                // ===================================
+
+                const delta =
+                    pointerY -
+                    startY +
+                    (
+                        list.scrollTop -
+                        startScrollTop
                     );
-                }
-                else
-                {
-                    list.insertBefore(
-                        row,
-                        target
-                    );
-                }
+
+                row.style.transform =
+                    `translateY(${delta}px)`;
             }
 
             // ===================================
-            // 端に近づいたら自動スクロール
+            // 自動スクロール
             // ===================================
 
             function autoScroll()
@@ -15197,25 +15280,22 @@ function initializeCharacterSaveDrag(
 
                 if(pointerY < rect.top + edge)
                 {
-                    list.scrollTop -= 10;
+                    list.scrollTop -= 8;
                 }
-                else if(pointerY > rect.bottom - edge)
+                else if(
+                    pointerY > rect.bottom - edge
+                )
                 {
-                    list.scrollTop += 10;
+                    list.scrollTop += 8;
                 }
 
-                updatePosition();
+                updateVisual();
 
                 frameId =
                     requestAnimationFrame(
                         autoScroll
                     );
             }
-
-            frameId =
-                requestAnimationFrame(
-                    autoScroll
-                );
 
             // ===================================
             // ドラッグ中
@@ -15224,20 +15304,21 @@ function initializeCharacterSaveDrag(
             function onMove(moveEvent)
             {
                 if(
-                    moveEvent.pointerId !== pointerId
+                    moveEvent.pointerId !==
+                    pointerId
                 )
                 {
                     return;
                 }
 
-                pointerX = moveEvent.clientX;
-                pointerY = moveEvent.clientY;
+                pointerY =
+                    moveEvent.clientY;
 
-                updatePosition();
+                updateVisual();
             }
 
             // ===================================
-            // ドラッグ終了
+            // 終了処理
             // ===================================
 
             function finish(cancelled = false)
@@ -15266,6 +15347,14 @@ function initializeCharacterSaveDrag(
                     onCancel
                 );
 
+                // 見た目を元に戻す
+                rows.forEach(r =>
+                {
+                    r.style.transform = "";
+                });
+
+                row.classList.remove("dragging");
+
                 if(handle.hasPointerCapture(pointerId))
                 {
                     handle.releasePointerCapture(
@@ -15273,70 +15362,90 @@ function initializeCharacterSaveDrag(
                     );
                 }
 
-                row.classList.remove("dragging");
-
-                if(cancelled)
+                // キャンセル・移動なし
+                if(cancelled || from === to)
                 {
-                    renderCharacterSaveManager(
-                        originalScrollTop
-                    );
-
                     return;
                 }
 
                 // ===================================
-                // 変更後の並び順
+                // 保存データを移動
                 // ===================================
 
-                const order =
-                    Array.from(list.children).map(
-                        element =>
-                            Number(
-                                element.dataset.originalIndex
-                            )
-                    );
+                const slots =
+                    getCharacterSaveSlots();
 
-                const reordered =
-                    order.map(index =>
-                        originalSlots[index]
-                    );
+                // 元のスロットを取り出す
+                const [moved] =
+                    slots.splice(from, 1);
+
+                // 移動先へ挿入
+                slots.splice(
+                    to,
+                    0,
+                    moved
+                );
+
+                // ===================================
+                // 保存
+                // ===================================
 
                 const success =
                     writeSaveStorage(
                         SAVE_STORAGE_KEYS.slots,
-                        reordered
+                        slots
                     );
 
                 if(!success)
                 {
                     renderCharacterSaveManager(
-                        originalScrollTop
+                        list.scrollTop
                     );
 
                     return;
                 }
 
                 // ===================================
-                // 現在の紐づきスロットも移動
+                // 紐づきスロットを更新
                 // ===================================
 
                 if(currentSaveSlot !== null)
                 {
-                    const originalIndex =
+                    const currentIndex =
                         currentSaveSlot - 1;
 
-                    const newIndex =
-                        order.indexOf(
-                            originalIndex
-                        );
+                    let newIndex = currentIndex;
+
+                    if(currentIndex === from)
+                    {
+                        newIndex = to;
+                    }
+                    else if(
+                        from < to &&
+                        currentIndex > from &&
+                        currentIndex <= to
+                    )
+                    {
+                        newIndex--;
+                    }
+                    else if(
+                        from > to &&
+                        currentIndex >= to &&
+                        currentIndex < from
+                    )
+                    {
+                        newIndex++;
+                    }
 
                     currentSaveSlot =
-                        newIndex >= 0
-                            ? newIndex + 1
-                            : null;
+                        newIndex + 1;
 
                     updateCurrentSaveSlotDisplay();
                 }
+
+                // ===================================
+                // 一覧を再描画
+                // ===================================
 
                 renderCharacterSaveManager(
                     list.scrollTop
@@ -15345,7 +15454,10 @@ function initializeCharacterSaveDrag(
 
             function onUp(upEvent)
             {
-                if(upEvent.pointerId === pointerId)
+                if(
+                    upEvent.pointerId ===
+                    pointerId
+                )
                 {
                     finish(false);
                 }
@@ -15353,7 +15465,10 @@ function initializeCharacterSaveDrag(
 
             function onCancel(cancelEvent)
             {
-                if(cancelEvent.pointerId === pointerId)
+                if(
+                    cancelEvent.pointerId ===
+                    pointerId
+                )
                 {
                     finish(true);
                 }
@@ -15373,6 +15488,11 @@ function initializeCharacterSaveDrag(
                 "pointercancel",
                 onCancel
             );
+
+            frameId =
+                requestAnimationFrame(
+                    autoScroll
+                );
         }
     );
 }
