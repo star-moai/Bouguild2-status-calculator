@@ -3006,3 +3006,193 @@ button:not(.character-manage-delete) {
         font-size: 12px;
     }
 }
+/* =========================
+   クラウドログイン
+========================= */
+
+/* 左上のログイン状態 */
+
+#cloudAuthStatus {
+    margin-top: 3px;
+
+    font-size: 10px;
+    text-align: center;
+
+    color: #888;
+}
+
+#cloudAuthStatus.logged-in {
+    color: #27845b;
+}
+
+/* ログイン画面全体 */
+
+.cloud-auth-modal {
+    position: fixed;
+    inset: 0;
+
+    z-index: 2147483647;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 12px;
+
+    background: rgba(0,0,0,0.45);
+
+    box-sizing: border-box;
+}
+
+.cloud-auth-modal[hidden] {
+    display: none;
+}
+
+/* ウィンドウ */
+
+.cloud-auth-window {
+    width: 420px;
+    max-width: 100%;
+
+    background: white;
+
+    border-radius: 10px;
+
+    overflow: hidden;
+
+    box-shadow:
+        0 6px 24px rgba(0,0,0,0.2);
+}
+
+/* ヘッダー */
+
+.cloud-auth-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 14px 18px;
+
+    background: #e9edf8;
+
+    border-bottom: 2px solid #697dc1;
+}
+
+.cloud-auth-header h3 {
+    margin: 0;
+
+    color: #354b8f;
+
+    font-size: 18px;
+}
+
+/* 入力領域 */
+
+.cloud-auth-content {
+    padding: 18px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 12px;
+}
+
+#cloudLoginForm {
+    display: flex;
+    flex-direction: column;
+
+    gap: 12px;
+}
+
+#cloudLoginForm label {
+    display: flex;
+    flex-direction: column;
+
+    gap: 6px;
+
+    font-size: 13px;
+    font-weight: bold;
+}
+
+#cloudLoginForm input {
+    width: 100%;
+
+    box-sizing: border-box;
+
+    padding: 10px;
+
+    border: 1px solid #aaa;
+    border-radius: 5px;
+
+    font-size: 16px;
+}
+
+/* ボタン */
+
+.cloud-auth-content button {
+    padding: 10px;
+
+    border: 1px solid #999;
+    border-radius: 5px;
+
+    background: white;
+
+    cursor: pointer;
+}
+
+.cloud-primary-button {
+    background: #5374c4 !important;
+
+    color: white;
+
+    border-color: #5374c4 !important;
+}
+
+.cloud-auth-content button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ログイン中 */
+
+#cloudLoggedInArea {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    overflow-wrap: anywhere;
+}
+
+#cloudLoggedInArea[hidden] {
+    display: none;
+}
+
+#cloudLogoutButton {
+    color: #b42318;
+}
+
+/* メッセージ */
+
+#cloudAuthMessage {
+    margin: 0;
+
+    font-size: 12px;
+    color: #555;
+
+    overflow-wrap: anywhere;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .cloud-auth-content {
+        padding: 14px;
+    }
+
+    .cloud-auth-header {
+        padding: 12px;
+    }
+
+}
