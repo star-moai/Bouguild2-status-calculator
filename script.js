@@ -26,6 +26,51 @@ const BATTLE_STATS = [
     "最大HP"
 ];
 // =======================================
+// 職業の略称
+// =======================================
+
+const SAVE_JOB_SHORT_NAMES = {
+    "戦士": "戦",
+    "剣士": "剣",
+    "盗賊": "盗",
+    "僧侶": "僧",
+    "魔法使い": "魔",
+    "狩人": "狩",
+    "修道者": "修",
+    "侍": "侍",
+    "剣聖": "聖",
+    "秘法剣士": "秘",
+    "賢者": "賢",
+    "忍者": "忍",
+    "君主": "君",
+    "ロイヤルライン": "ロ"
+};
+
+// =======================================
+// 個性1の略称
+// =======================================
+
+const SAVE_PERSONALITY_SHORT_NAMES = {
+    "エリート": "エ",
+    "天使に祝福されし者": "天",
+    "竜に育てられし者": "竜",
+    "捨て子": "捨",
+    "魔人の申し子": "魔人",
+    "古武術習得": "古",
+    "隠遁者の知識": "隠",
+    "使い魔所有": "使",
+    "騎士の家系": "騎",
+    "傭兵経験": "傭",
+    "武家の出": "武",
+    "鷹の目": "鷹",
+    "賢聖の家系": "賢",
+    "魔法の知識": "魔法",
+    "火炎の知識": "火",
+    "冷気の知識": "冷",
+    "稲妻の知識": "稲",
+    "失われた知識": "失"
+};
+// =======================================
 // アイテムステータス倍率の対象
 // =======================================
 
@@ -13637,7 +13682,10 @@ function getCharacterSaveSlots()
 // 指定スロットにキャラクターを保存
 // =======================================
 
-function saveCharacterToSlot(slotNumber)
+function saveCharacterToSlot(
+    slotNumber,
+    saveName = undefined
+)
 {
     if(
         !Number.isInteger(slotNumber) ||
@@ -13672,18 +13720,23 @@ function saveCharacterToSlot(slotNumber)
     const previous =
         slots[slotNumber - 1];
 
-    slots[slotNumber - 1] = {
-        version: SAVE_DATA_VERSION,
+slots[slotNumber - 1] = {
+    version: SAVE_DATA_VERSION,
 
-        createdAt:
-            previous?.createdAt ??
-            new Date().toISOString(),
+    name:
+        saveName ??
+        previous?.name ??
+        getDefaultCharacterSaveName(),
 
-        savedAt:
-            new Date().toISOString(),
+    createdAt:
+        previous?.createdAt ??
+        new Date().toISOString(),
 
-        data: characterData
-    };
+    savedAt:
+        new Date().toISOString(),
+
+    data: characterData
+};
 
     const success =
         writeSaveStorage(
@@ -14330,10 +14383,13 @@ if(modal.parentElement !== document.body)
         const name =
             document.createElement("span");
 
-        name.textContent = saved
-            ? "保存済み"
-            : "空きスロット";
-
+name.textContent = saved
+    ? (
+        saved.name ??
+        "保存済み"
+    )
+    : "空きスロット";
+        
         info.appendChild(name);
 
         if(saved?.savedAt)
@@ -14388,6 +14444,188 @@ if(modal.parentElement !== document.body)
     modal.hidden = false;
 
     list.scrollTop = 0;
+}
+// =======================================
+// 保存名の入力画面
+// =======================================
+
+function openCharacterSaveNameEditor(
+    slotNumber
+)
+{
+    const title =
+        document.getElementById(
+            "characterSaveModalTitle"
+        );
+
+    const list =
+        document.getElementById(
+            "characterSaveSlotList"
+        );
+
+    if(!title || !list)
+    {
+        return;
+    }
+
+    // 一覧へ戻る際のスクロール位置
+    const previousScrollTop =
+        list.scrollTop;
+
+    title.textContent =
+        `スロット${slotNumber}に保存`;
+
+    list.replaceChildren();
+
+    // ===================================
+    // 入力欄
+    // ===================================
+
+    const input =
+        document.createElement("input");
+
+    input.type = "text";
+
+    input.className =
+        "character-save-name-input";
+
+    input.maxLength = 100;
+
+    input.value =
+        getDefaultCharacterSaveName();
+
+    input.setAttribute(
+        "aria-label",
+        "保存名"
+    );
+
+    // ===================================
+    // 説明
+    // ===================================
+
+    const label =
+        document.createElement("label");
+
+    label.textContent =
+        "保存名（自由に変更できます）";
+
+    label.className =
+        "character-save-name-label";
+
+    label.appendChild(input);
+
+    // ===================================
+    // 操作ボタン
+    // ===================================
+
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "character-save-name-actions";
+
+    const cancelButton =
+        document.createElement("button");
+
+    cancelButton.type = "button";
+    cancelButton.textContent = "戻る";
+
+    const saveButton =
+        document.createElement("button");
+
+    saveButton.type = "button";
+    saveButton.textContent = "保存";
+
+    saveButton.className =
+        "character-save-name-confirm";
+
+    // ===================================
+    // 保存実行
+    // ===================================
+
+    function executeSave()
+    {
+        const name =
+            input.value.trim();
+
+        if(!name)
+        {
+            alert(
+                "保存名を入力してください。"
+            );
+
+            input.focus();
+            return;
+        }
+
+        const success =
+            saveCharacterToSlot(
+                slotNumber,
+                name
+            );
+
+        if(!success)
+        {
+            return;
+        }
+
+        closeCharacterSaveModal();
+
+        alert(
+            `スロット${slotNumber}に「${name}」を保存しました。`
+        );
+    }
+
+    saveButton.addEventListener(
+        "click",
+        executeSave
+    );
+
+    // Enterでも保存
+    input.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(event.key === "Enter")
+            {
+                event.preventDefault();
+                executeSave();
+            }
+        }
+    );
+
+    // ===================================
+    // 戻る
+    // ===================================
+
+    cancelButton.addEventListener(
+        "click",
+        () =>
+        {
+            openCharacterSaveModal("save");
+
+            document.getElementById(
+                "characterSaveSlotList"
+            ).scrollTop = previousScrollTop;
+        }
+    );
+
+    actions.append(
+        cancelButton,
+        saveButton
+    );
+
+    list.append(
+        label,
+        actions
+    );
+
+    // ===================================
+    // 自動フォーカス・全文選択
+    // ===================================
+
+    input.focus();
+    input.select();
 }
 // =======================================
 // スロット選択処理
@@ -14471,21 +14709,13 @@ if(mode === "load")
         }
     }
 
-    const success =
-        saveCharacterToSlot(
-            slotNumber
-        );
+// ===================================
+// 保存名の入力画面へ進む
+// ===================================
 
-    if(!success)
-    {
-        return;
-    }
-
-    closeCharacterSaveModal();
-
-    alert(
-        `スロット${slotNumber}に保存しました。`
-    );
+openCharacterSaveNameEditor(
+    slotNumber
+);
 }
 // =======================================
 // セーブ・ロードボタン初期化
@@ -14581,4 +14811,216 @@ console.log("閉じるボタン:", closeButton);
     );
 
     updateCurrentSaveSlotDisplay();
+}
+// =======================================
+// 保存名用の職業略称
+// =======================================
+
+function getSaveJobShortName(selectId)
+{
+    const select =
+        document.getElementById(selectId);
+
+    if(!select || !select.value)
+    {
+        return "";
+    }
+
+    const name =
+        select.selectedOptions[0]
+            ?.textContent.trim() ?? "";
+
+    if(name === "未転職")
+    {
+        return "";
+    }
+
+    const jobId =
+        Number(select.value);
+
+    // ===================================
+    // マスター職の判定
+    // ===================================
+
+    if(
+        Number.isInteger(jobId) &&
+        jobId >= 2101 &&
+        jobId <= 2114
+    )
+    {
+        const baseJob =
+            jobData.find(
+                job => job.id === jobId - 100
+            );
+
+        if(baseJob)
+        {
+            const shortName =
+                SAVE_JOB_SHORT_NAMES[
+                    baseJob.職業名
+                ];
+
+            if(shortName)
+            {
+                return shortName + "M";
+            }
+        }
+    }
+
+    // 通常職業
+    return SAVE_JOB_SHORT_NAMES[name] ?? name;
+}
+// =======================================
+// デフォルトの保存名を生成
+// =======================================
+
+function getDefaultCharacterSaveName()
+{
+    // ===================================
+    // 共通：選択欄の表示名を取得
+    // ===================================
+
+    function getSelectedText(id)
+    {
+        const select =
+            document.getElementById(id);
+
+        return select
+            ?.selectedOptions[0]
+            ?.textContent.trim() ?? "";
+    }
+
+    const npcName =
+        document.getElementById(
+            "npcSelect"
+        )?.value ?? "";
+
+    const currentJob =
+        getSaveJobShortName(
+            "currentJobSelect"
+        );
+
+    const previousJob =
+        getSaveJobShortName(
+            "previousJobSelect"
+        );
+
+    // ===================================
+    // 現職・前職の組み合わせ
+    // ===================================
+
+    function getJobText()
+    {
+        const currentJobId =
+            Number(
+                document.getElementById(
+                    "currentJobSelect"
+                )?.value
+            );
+
+        const isMaster =
+            currentJobId >= 2101 &&
+            currentJobId <= 2114;
+
+        // 現職がマスター職
+        if(isMaster)
+        {
+            return currentJob;
+        }
+
+        // 未転職、または前職なし
+        if(!previousJob)
+        {
+            return currentJob;
+        }
+
+        return (
+            currentJob +
+            `(${previousJob})`
+        );
+    }
+
+    // ===================================
+    // NPC
+    // ===================================
+
+    if(
+        npcName &&
+        npcName !== "ユーザーメイク"
+    )
+    {
+        const periodId =
+            document.getElementById(
+                "npcPeriodSelect"
+            )?.value;
+
+        const npcVersions =
+            npcData.filter(
+                npc => npc.名前 === npcName
+            );
+
+        const npc =
+            npcVersions.length === 1
+                ? npcVersions[0]
+                : npcData.find(
+                    npc =>
+                        String(npc.id) ===
+                        String(periodId)
+                );
+
+        // 転職可能なNPC
+        if(npc?.現職 === "転職可")
+        {
+            return npcName + currentJob;
+        }
+
+        // 転職不可能なNPC
+        return npcName;
+    }
+
+    // ===================================
+    // ユーザーメイク
+    // ===================================
+
+    const raceName =
+        getSelectedText("raceSelect");
+
+    const jobText =
+        getJobText();
+
+    // ===================================
+    // 魔造生物
+    // ===================================
+
+    if(raceName === "魔造生物")
+    {
+        const materialName =
+            getSelectedText(
+                "materialSelect"
+            );
+
+        return (
+            materialName + jobText
+        ) || "キャラクター";
+    }
+
+    // ===================================
+    // 魔造生物以外
+    // ===================================
+
+    const personalityName =
+        getSelectedText(
+            "personality1Select"
+        );
+
+    const personalityShort =
+        SAVE_PERSONALITY_SHORT_NAMES[
+            personalityName
+        ] ?? personalityName;
+
+    return (
+        raceName +
+        jobText +
+        personalityShort
+    ) || "キャラクター";
 }
