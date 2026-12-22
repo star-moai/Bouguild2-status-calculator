@@ -459,17 +459,14 @@ createSelectPreview(
 
 createBaseStatBonusDisplays();
 
-// =======================================
-// セーブ・ロードボタン初期化
-// =======================================
-
+// セーブ・ロードボタン
 initializeCharacterSaveButtons();
 
-// =======================================
 // 編集中データの自動保存・復元
-// =======================================
-
 initializeCharacterDraftPersistence();
+
+// クラウド認証
+await initializeCloudAuth();
 
 };
 
@@ -16746,6 +16743,420 @@ async function importCharacterSaves(file)
 
         alert(
             `インポートに失敗しました。\n${error.message}`
+        );
+    }
+}
+// =======================================
+// クラウドログイン状態表示
+// =======================================
+
+function updateCloudAuthUI(user)
+{
+    const status =
+        document.getElementById(
+            "cloudAuthStatus"
+        );
+
+    const loginForm =
+        document.getElementById(
+            "cloudLoginForm"
+        );
+
+    const loggedInArea =
+        document.getElementById(
+            "cloudLoggedInArea"
+        );
+
+    const userEmail =
+        document.getElementById(
+            "cloudUserEmail"
+        );
+
+    if(!status || !loginForm ||
+       !loggedInArea || !userEmail)
+    {
+        return;
+    }
+
+    if(user)
+    {
+        status.textContent =
+            "クラウド：ログイン中";
+
+        status.classList.add(
+            "logged-in"
+        );
+
+        loginForm.hidden = true;
+        loggedInArea.hidden = false;
+
+        userEmail.textContent =
+            user.email ?? "";
+    }
+    else
+    {
+        status.textContent =
+            "クラウド：未ログイン";
+
+        status.classList.remove(
+            "logged-in"
+        );
+
+        loginForm.hidden = false;
+        loggedInArea.hidden = true;
+
+        userEmail.textContent = "";
+    }
+}
+// =======================================
+// クラウド認証の初期化
+// =======================================
+
+async function initializeCloudAuth()
+{
+    const modal =
+        document.getElementById(
+            "cloudAuthModal"
+        );
+
+    const openButton =
+        document.getElementById(
+            "cloudAuthButton"
+        );
+
+    const closeButton =
+        document.getElementById(
+            "cloudAuthClose"
+        );
+
+    const form =
+        document.getElementById(
+            "cloudLoginForm"
+        );
+
+    const emailInput =
+        document.getElementById(
+            "cloudEmailInput"
+        );
+
+    const passwordInput =
+        document.getElementById(
+            "cloudPasswordInput"
+        );
+
+    const loginButton =
+        document.getElementById(
+            "cloudLoginButton"
+        );
+
+    const signupButton =
+        document.getElementById(
+            "cloudSignUpButton"
+        );
+
+    const logoutButton =
+        document.getElementById(
+            "cloudLogoutButton"
+        );
+
+    const message =
+        document.getElementById(
+            "cloudAuthMessage"
+        );
+
+    // 二重登録を防止
+    if(!modal || modal.dataset.initialized === "true")
+    {
+        return;
+    }
+
+    modal.dataset.initialized = "true";
+
+    // 既存の表示階層の影響を避ける
+    if(modal.parentElement !== document.body)
+    {
+        document.body.appendChild(modal);
+    }
+
+    function setMessage(text)
+    {
+        message.textContent = text;
+    }
+
+    function setBusy(busy)
+    {
+        loginButton.disabled = busy;
+        signupButton.disabled = busy;
+        logoutButton.disabled = busy;
+    }
+
+    function closeModal()
+    {
+        modal.hidden = true;
+        passwordInput.value = "";
+    }
+
+    // ===================================
+    // 画面を開く
+    // ===================================
+
+    openButton.addEventListener(
+        "click",
+        () =>
+        {
+            modal.hidden = false;
+            setMessage("");
+
+            if(
+                !document.getElementById(
+                    "cloudLoginForm"
+                ).hidden
+            )
+            {
+                emailInput.focus();
+            }
+        }
+    );
+
+    closeButton.addEventListener(
+        "click",
+        closeModal
+    );
+
+    // Escapeキー
+    modal.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(event.key === "Escape")
+            {
+                closeModal();
+            }
+        }
+    );
+
+    // ===================================
+    // ログイン
+    // ===================================
+
+    form.addEventListener(
+        "submit",
+        async event =>
+        {
+            event.preventDefault();
+
+            const email =
+                emailInput.value.trim();
+
+            const password =
+                passwordInput.value;
+
+            setBusy(true);
+            setMessage("ログインしています...");
+
+            try
+            {
+                const { data, error } =
+                    await cloudSupabase.auth
+                        .signInWithPassword({
+                            email,
+                            password
+                        });
+
+                if(error)
+                {
+                    throw error;
+                }
+
+                updateCloudAuthUI(
+                    data.user
+                );
+
+                passwordInput.value = "";
+
+                setMessage(
+                    "ログインしました。"
+                );
+            }
+            catch(error)
+            {
+                console.error(error);
+
+                setMessage(
+                    `ログイン失敗：${error.message}`
+                );
+            }
+            finally
+            {
+                setBusy(false);
+            }
+        }
+    );
+
+    // ===================================
+    // 新規登録
+    // ===================================
+
+    signupButton.addEventListener(
+        "click",
+        async () =>
+        {
+            const email =
+                emailInput.value.trim();
+
+            const password =
+                passwordInput.value;
+
+            if(!form.reportValidity())
+            {
+                return;
+            }
+
+            setBusy(true);
+            setMessage("登録しています...");
+
+            try
+            {
+                const redirectUrl =
+                    window.location.origin +
+                    window.location.pathname;
+
+                const { data, error } =
+                    await cloudSupabase.auth
+                        .signUp({
+                            email,
+                            password,
+
+                            options: {
+                                emailRedirectTo:
+                                    redirectUrl
+                            }
+                        });
+
+                if(error)
+                {
+                    throw error;
+                }
+
+                passwordInput.value = "";
+
+                if(data.session)
+                {
+                    updateCloudAuthUI(data.user);
+
+                    setMessage(
+                        "アカウントを登録しました。"
+                    );
+                }
+                else
+                {
+                    setMessage(
+                        "確認メールを送信しました。" +
+                        "メール内のリンクから登録を完了してください。"
+                    );
+                }
+            }
+            catch(error)
+            {
+                console.error(error);
+
+                setMessage(
+                    `登録失敗：${error.message}`
+                );
+            }
+            finally
+            {
+                setBusy(false);
+            }
+        }
+    );
+
+    // ===================================
+    // ログアウト
+    // ===================================
+
+    logoutButton.addEventListener(
+        "click",
+        async () =>
+        {
+            setBusy(true);
+            setMessage("ログアウトしています...");
+
+            try
+            {
+                const { error } =
+                    await cloudSupabase.auth
+                        .signOut();
+
+                if(error)
+                {
+                    throw error;
+                }
+
+                updateCloudAuthUI(null);
+
+                setMessage(
+                    "ログアウトしました。"
+                );
+            }
+            catch(error)
+            {
+                console.error(error);
+
+                setMessage(
+                    `ログアウト失敗：${error.message}`
+                );
+            }
+            finally
+            {
+                setBusy(false);
+            }
+        }
+    );
+
+    // ===================================
+    // 認証状態の変化を監視
+    // ===================================
+
+    cloudSupabase.auth.onAuthStateChange(
+        (_event, session) =>
+        {
+            updateCloudAuthUI(
+                session?.user ?? null
+            );
+        }
+    );
+
+    // ===================================
+    // 起動時のログイン状態を確認
+    // ===================================
+
+    try
+    {
+        const { data, error } =
+            await cloudSupabase.auth.getUser();
+
+        if(error && error.name !== "AuthSessionMissingError")
+        {
+            console.warn(
+                "クラウド認証状態の取得:",
+                error
+            );
+        }
+
+        updateCloudAuthUI(
+            data?.user ?? null
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "クラウド認証初期化失敗:",
+            error
+        );
+
+        setMessage(
+            "クラウド認証状態を確認できませんでした。"
         );
     }
 }
