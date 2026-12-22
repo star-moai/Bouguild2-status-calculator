@@ -2692,3 +2692,10 @@ select[hidden] {
         font-size: 12px;
     }
 }
+/* =========================
+   保存データ整理画面のスクロール制限
+========================= */
+
+.character-save-slot-list.is-manage {
+    overscroll-behavior-y: none;
+}
