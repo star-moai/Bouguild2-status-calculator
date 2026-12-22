@@ -14328,6 +14328,11 @@ if(modal.parentElement !== document.body)
     document.body.appendChild(modal);
 }
 // ===================================
+// セーブ・ロード・整理の表示モード
+// ===================================
+
+modal.dataset.mode = mode;
+// ===================================
 // 保存データ整理モード
 // ===================================
 
@@ -14355,10 +14360,10 @@ if(mode === "manage")
 list.classList.remove(
     "is-manage"
 );
-    title.textContent =
-        mode === "load"
-            ? "ロード"
-            : "保存先を選択";
+title.textContent =
+    mode === "load"
+        ? "📂 ロード"
+        : "💾 セーブ";
 
 list.replaceChildren();
 
