@@ -3196,3 +3196,47 @@ button:not(.character-manage-delete) {
     }
 
 }
+/* =========================
+   クラウドログイン入力欄の幅調整
+========================= */
+
+/* 入力欄を横幅いっぱいに広げる */
+
+.cloud-auth-modal #cloudLoginForm input {
+    display: block;
+
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+
+    box-sizing: border-box;
+
+    padding: 12px;
+
+    margin: 0;
+
+    font-size: 16px;
+}
+
+/* ラベルも横幅いっぱいに */
+
+.cloud-auth-modal #cloudLoginForm label {
+    display: flex;
+    flex-direction: column;
+
+    align-items: stretch;
+
+    width: 100%;
+    max-width: none;
+
+    box-sizing: border-box;
+}
+
+/* フォーム全体 */
+
+.cloud-auth-modal #cloudLoginForm {
+    width: 100%;
+    min-width: 0;
+
+    box-sizing: border-box;
+}
