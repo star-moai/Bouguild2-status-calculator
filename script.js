@@ -15116,6 +15116,10 @@ function initializeCharacterSaveDrag(
             let to = from;
             let active = true;
             let frameId = null;
+// 自動スクロールの加速管理
+let scrollStartTime = null;
+let scrollDirection = 0;
+let lastScrollFrameTime = null;
 
             const listRect =
                 list.getBoundingClientRect();
@@ -15262,40 +15266,124 @@ function initializeCharacterSaveDrag(
                     `translateY(${delta}px)`;
             }
 
-            // ===================================
-            // 自動スクロール
-            // ===================================
+// =======================================
+// 加速式自動スクロール
+// =======================================
 
-            function autoScroll()
-            {
-                if(!active)
-                {
-                    return;
-                }
+function autoScroll(timestamp)
+{
+    if(!active)
+    {
+        return;
+    }
 
-                const rect =
-                    list.getBoundingClientRect();
+    const rect =
+        list.getBoundingClientRect();
 
-                const edge = 45;
+    // 上下端から何px以内でスクロールするか
+    const edge = Math.min(
+        90,
+        rect.height / 3
+    );
 
-                if(pointerY < rect.top + edge)
-                {
-                    list.scrollTop -= 8;
-                }
-                else if(
-                    pointerY > rect.bottom - edge
-                )
-                {
-                    list.scrollTop += 8;
-                }
+    let direction = 0;
+    let proximity = 0;
 
-                updateVisual();
+    // ===================================
+    // 上端
+    // ===================================
 
-                frameId =
-                    requestAnimationFrame(
-                        autoScroll
-                    );
-            }
+    if(pointerY < rect.top + edge)
+    {
+        direction = -1;
+
+        proximity =
+            (rect.top + edge - pointerY) / edge;
+    }
+
+    // ===================================
+    // 下端
+    // ===================================
+
+    else if(pointerY > rect.bottom - edge)
+    {
+        direction = 1;
+
+        proximity =
+            (pointerY - (rect.bottom - edge)) /
+            edge;
+    }
+
+    // 近さを0～1に制限
+    proximity = Math.max(
+        0,
+        Math.min(1, proximity)
+    );
+
+    // ===================================
+    // エリアを離れたら加速をリセット
+    // ===================================
+
+    if(direction === 0)
+    {
+        scrollStartTime = null;
+        scrollDirection = 0;
+    }
+    else
+    {
+        // 方向を変えた場合もリセット
+        if(scrollDirection !== direction)
+        {
+            scrollDirection = direction;
+            scrollStartTime = timestamp;
+        }
+
+        // ===================================
+        // 端に留まっている時間
+        // ===================================
+
+        const elapsed =
+            timestamp - scrollStartTime;
+
+        // 約1.5秒で最大加速
+        const acceleration = Math.min(
+            1,
+            elapsed / 1500
+        );
+
+        // ===================================
+        // スクロール速度
+        // ===================================
+
+        const speed =
+            3 +
+            24 * proximity * proximity +
+            21 * acceleration * proximity;
+
+        // 画面の更新間隔を補正
+        const deltaTime =
+            lastScrollFrameTime === null
+                ? 16.67
+                : Math.min(
+                    50,
+                    timestamp - lastScrollFrameTime
+                );
+
+        const frameScale =
+            deltaTime / 16.67;
+
+        list.scrollTop +=
+            direction * speed * frameScale;
+    }
+
+    lastScrollFrameTime = timestamp;
+
+    // ドラッグ表示を更新
+    updateVisual();
+
+    frameId =
+        requestAnimationFrame(autoScroll);
+}
 
             // ===================================
             // ドラッグ中
