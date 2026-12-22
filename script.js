@@ -5934,7 +5934,14 @@ select.addEventListener(
     "change",
     updatePreviewButton
 );
+// =======================================
+// セーブデータ復元時の表示更新
+// =======================================
 
+select.addEventListener(
+    "character-restored",
+    updatePreviewButton
+);
 // 選択肢が再生成された場合にも対応
 const observer =
     new MutationObserver(
@@ -14179,7 +14186,34 @@ function applyCharacterSaveData(data)
     // ===================================
 
     updatePartySettingsUI();
+// =======================================
+// キャラメイク選択欄の表示を更新
+// =======================================
 
+const previewSelectIds = [
+    "npcSelect",
+    "npcPeriodSelect",
+    "raceSelect",
+    "previousJobSelect",
+    "currentJobSelect",
+    "materialSelect",
+    "personality1Select",
+    "personality2Select"
+];
+
+previewSelectIds.forEach(id =>
+{
+    const select =
+        document.getElementById(id);
+
+    if(select)
+    {
+        select.dispatchEvent(
+            new Event("character-restored")
+        );
+    }
+}
+                        );
     console.log(
         "キャラクターデータの復元完了"
     );
