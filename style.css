@@ -2942,3 +2942,67 @@ button:not(.character-manage-delete) {
     outline: 2px solid #df9147;
     outline-offset: 1px;
 }
+/* =========================
+   保存データの入出力
+========================= */
+
+.character-save-transfer {
+    display: none;
+
+    gap: 10px;
+
+    padding: 12px 16px;
+
+    background: #fffaf4;
+
+    border-bottom: 1px solid #e5d5c2;
+}
+
+/* 整理画面だけ表示 */
+
+.character-save-modal[data-mode="manage"]
+.character-save-transfer {
+    display: flex;
+}
+
+.character-save-transfer button {
+    flex: 1;
+
+    min-width: 0;
+
+    padding: 9px 12px;
+
+    background: white;
+
+    border: 1px solid #d6a36d;
+    border-radius: 5px;
+
+    color: #92520f;
+
+    font-size: 14px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.character-save-transfer button:hover {
+    background: #ffe9cf;
+}
+
+.character-save-transfer button:focus-visible {
+    outline: 2px solid #b66a19;
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+
+    .character-save-transfer {
+        gap: 6px;
+        padding: 10px;
+    }
+
+    .character-save-transfer button {
+        padding: 9px 5px;
+        font-size: 12px;
+    }
+}
