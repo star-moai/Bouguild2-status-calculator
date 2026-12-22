@@ -2699,3 +2699,138 @@ select[hidden] {
 .character-save-slot-list.is-manage {
     overscroll-behavior-y: none;
 }
+/* =========================
+   セーブ・ロード画面の区別
+========================= */
+
+/* 共通ヘッダー */
+
+.character-save-header {
+    padding: 14px 18px;
+
+    border-bottom: 2px solid #ddd;
+}
+
+.character-save-header h3 {
+    display: flex;
+    flex-direction: column;
+
+    gap: 5px;
+
+    font-size: 19px;
+    font-weight: bold;
+}
+
+/* ===================================
+   セーブ画面：緑系
+=================================== */
+
+.character-save-modal[data-mode="save"]
+.character-save-header {
+    background: #e5f4ed;
+    border-bottom-color: #39956c;
+}
+
+.character-save-modal[data-mode="save"]
+.character-save-header h3 {
+    color: #196b49;
+}
+
+/* 説明文 */
+
+.character-save-modal[data-mode="save"]
+.character-save-header h3::after {
+    content: "保存先のスロットを選択してください";
+
+    font-size: 12px;
+    font-weight: normal;
+
+    color: #507464;
+}
+
+/* スロット */
+
+.character-save-modal[data-mode="save"]
+.character-save-slot {
+    border-left: 4px solid #61ae83;
+}
+
+.character-save-modal[data-mode="save"]
+.character-save-slot:hover {
+    background: #e9f6ee;
+}
+
+/* ===================================
+   ロード画面：青系
+=================================== */
+
+.character-save-modal[data-mode="load"]
+.character-save-header {
+    background: #e8efff;
+    border-bottom-color: #5186d6;
+}
+
+.character-save-modal[data-mode="load"]
+.character-save-header h3 {
+    color: #24569a;
+}
+
+/* 説明文 */
+
+.character-save-modal[data-mode="load"]
+.character-save-header h3::after {
+    content: "読み込むキャラクターを選択してください";
+
+    font-size: 12px;
+    font-weight: normal;
+
+    color: #577299;
+}
+
+/* スロット */
+
+.character-save-modal[data-mode="load"]
+.character-save-slot:not(:disabled) {
+    border-left: 4px solid #6493db;
+}
+
+.character-save-modal[data-mode="load"]
+.character-save-slot:not(:disabled):hover {
+    background: #eaf1ff;
+}
+
+/* ロードできない空きスロット */
+
+.character-save-modal[data-mode="load"]
+.character-save-slot:disabled {
+    background: #f4f4f4;
+    color: #aaa;
+
+    border-left: 4px solid #ddd;
+
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+/* =========================
+   現在紐づいているスロット
+========================= */
+
+/* セーブ */
+
+.character-save-modal[data-mode="save"]
+.character-save-slot.current {
+    border: 2px solid #39956c;
+    border-left: 4px solid #39956c;
+
+    background: #e5f4ed;
+}
+
+/* ロード */
+
+.character-save-modal[data-mode="load"]
+.character-save-slot.current {
+    border: 2px solid #5186d6;
+    border-left: 4px solid #5186d6;
+
+    background: #e8efff;
+}
