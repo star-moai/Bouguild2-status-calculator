@@ -270,7 +270,29 @@ const SAVE_STORAGE_KEYS = {
 // 現在紐づいているスロット
 let currentSaveSlot = null;
 
+// =======================================
+// Supabase接続設定
+// =======================================
 
+const SUPABASE_URL =
+    "https://kgxgoffclzbaiibazihi.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_R8o9CYSfE5kDX6SrYo2-vQ_eG4RcJrJ";
+
+// Supabaseクライアント
+const cloudSupabase =
+    window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY,
+        {
+            auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+            }
+        }
+    );
 // =======================================
 // 保存データを読み込む
 // =======================================
