@@ -2549,17 +2549,44 @@ select[hidden] {
     opacity: 0.6;
 }
 
-/* ドラッグ中 */
+/* =========================
+   ドラッグ中の表示
+========================= */
 
-.character-manage-row.dragging {
-    background: #dcecff;
+.character-manage-row {
+    position: relative;
 
-    border: 2px solid #4488cc;
-
-    box-shadow:
-        0 3px 10px rgba(0,0,0,0.15);
+    transition: transform 0.12s ease;
 }
 
+.character-manage-row.dragging {
+    z-index: 10;
+
+    background: #dcecff;
+
+    border-color: #4488cc;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.2);
+
+    transition: none;
+
+    pointer-events: auto;
+}
+
+.character-manage-handle {
+    touch-action: none;
+
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* ドラッグ中の文字選択を防止 */
+
+.character-save-slot-list.is-manage {
+    user-select: none;
+    -webkit-user-select: none;
+}
 /* 左端のドラッグボタン */
 
 .character-manage-handle {
