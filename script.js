@@ -15254,17 +15254,55 @@ let lastScrollFrameTime = null;
                 // ドラッグ中の行を移動
                 // ===================================
 
-                const delta =
-                    pointerY -
-                    startY +
-                    (
-                        list.scrollTop -
-                        startScrollTop
-                    );
+// ===================================
+// ドラッグ中の移動量を計算
+// ===================================
 
-                row.style.transform =
-                    `translateY(${delta}px)`;
-            }
+const rawDelta =
+    pointerY -
+    startY +
+    (
+        list.scrollTop -
+        startScrollTop
+    );
+
+// ===================================
+// 移動できる上限・下限
+// ===================================
+
+// 先頭の行より上には移動できない
+const minDelta =
+    positions[0].top -
+    positions[from].top;
+
+// 最後の行より下には移動できない
+const lastIndex =
+    positions.length - 1;
+
+const maxDelta =
+    (
+        positions[lastIndex].top +
+        positions[lastIndex].height
+    ) -
+    (
+        positions[from].top +
+        positions[from].height
+    );
+
+// ===================================
+// 移動量を範囲内に制限
+// ===================================
+
+const delta = Math.max(
+    minDelta,
+    Math.min(
+        maxDelta,
+        rawDelta
+    )
+);
+
+row.style.transform =
+    `translateY(${delta}px)`;
 
 // =======================================
 // 加速式自動スクロール
@@ -15357,8 +15395,8 @@ function autoScroll(timestamp)
 
         const speed =
             3 +
-            24 * proximity * proximity +
-            21 * acceleration * proximity;
+            18 * proximity * proximity +
+            12 * acceleration * proximity;
 
         // 画面の更新間隔を補正
         const deltaTime =
@@ -15372,8 +15410,27 @@ function autoScroll(timestamp)
         const frameScale =
             deltaTime / 16.67;
 
-        list.scrollTop +=
-            direction * speed * frameScale;
+// ===================================
+// スクロール可能範囲を取得
+// ===================================
+
+const maxScroll = Math.max(
+    0,
+    list.scrollHeight - list.clientHeight
+);
+
+const nextScroll =
+    list.scrollTop +
+    direction * speed * frameScale;
+
+// 上端0 ～ 下端maxScrollに制限
+list.scrollTop = Math.max(
+    0,
+    Math.min(
+        maxScroll,
+        nextScroll
+    )
+);
     }
 
     lastScrollFrameTime = timestamp;
