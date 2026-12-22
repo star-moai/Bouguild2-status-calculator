@@ -208,6 +208,34 @@
 
         </div>
 
+<!-- ===================================
+     保存データの入出力
+=================================== -->
+
+<div class="character-save-transfer">
+
+    <button
+        id="exportCharacterSavesButton"
+        type="button"
+    >
+        📤 エクスポート
+    </button>
+
+    <button
+        id="importCharacterSavesButton"
+        type="button"
+    >
+        📥 インポート
+    </button>
+
+    <input
+        id="importCharacterSavesInput"
+        type="file"
+        accept=".json,application/json"
+        hidden
+    >
+
+</div>
         <div
             id="characterSaveSlotList"
             class="character-save-slot-list"
