@@ -40,13 +40,24 @@
         >
             ↻
         </button>
+<!-- クラウドログイン -->
 
+<button
+    id="cloudAuthButton"
+    type="button"
+    title="クラウドアカウント"
+    aria-label="クラウドアカウント"
+>
+    ☁
+</button>
     </div>
 
     <div id="currentSaveSlotLabel">
         保存スロット：なし
     </div>
-
+<div id="cloudAuthStatus">
+    クラウド：未ログイン
+</div>
 </div>
     <h1>冒険者ギルド2 ステータス計算機</h1>
 
@@ -242,6 +253,105 @@
             id="characterSaveSlotList"
             class="character-save-slot-list"
         ></div>
+
+    </div>
+</div>
+<!-- ===================================
+     クラウドログイン画面
+=================================== -->
+
+<div
+    id="cloudAuthModal"
+    class="cloud-auth-modal"
+    hidden
+>
+    <div class="cloud-auth-window">
+
+        <div class="cloud-auth-header">
+
+            <h3>☁ クラウドアカウント</h3>
+
+            <button
+                id="cloudAuthClose"
+                type="button"
+            >
+                閉じる
+            </button>
+
+        </div>
+
+        <div class="cloud-auth-content">
+
+            <!-- 未ログイン時 -->
+
+            <form id="cloudLoginForm">
+
+                <label>
+                    メールアドレス
+
+                    <input
+                        id="cloudEmailInput"
+                        type="email"
+                        autocomplete="email"
+                        required
+                    >
+                </label>
+
+                <label>
+                    パスワード
+
+                    <input
+                        id="cloudPasswordInput"
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </label>
+
+                <button
+                    id="cloudLoginButton"
+                    type="submit"
+                    class="cloud-primary-button"
+                >
+                    ログイン
+                </button>
+
+                <button
+                    id="cloudSignUpButton"
+                    type="button"
+                >
+                    新規登録
+                </button>
+
+            </form>
+
+            <!-- ログイン中 -->
+
+            <div
+                id="cloudLoggedInArea"
+                hidden
+            >
+
+                <p>ログイン中のアカウント</p>
+
+                <strong id="cloudUserEmail"></strong>
+
+                <button
+                    id="cloudLogoutButton"
+                    type="button"
+                >
+                    ログアウト
+                </button>
+
+            </div>
+
+            <p
+                id="cloudAuthMessage"
+                role="status"
+                aria-live="polite"
+            ></p>
+
+        </div>
 
     </div>
 </div>
