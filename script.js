@@ -16014,7 +16014,67 @@ const manageButton =
         document.getElementById(
             "characterSaveModalClose"
         );
-console.log("保存ボタン:", saveButton);
+// =======================================
+// エクスポート・インポート初期化
+// =======================================
+
+const exportButton =
+    document.getElementById(
+        "exportCharacterSavesButton"
+    );
+
+const importButton =
+    document.getElementById(
+        "importCharacterSavesButton"
+    );
+
+const importInput =
+    document.getElementById(
+        "importCharacterSavesInput"
+    );
+
+// ===================================
+// エクスポート
+// ===================================
+
+exportButton?.addEventListener(
+    "click",
+    exportCharacterSaves
+);
+
+// ===================================
+// インポートボタン
+// ===================================
+
+importButton?.addEventListener(
+    "click",
+    () =>
+    {
+        importInput?.click();
+    }
+);
+
+// ===================================
+// ファイル選択
+// ===================================
+
+importInput?.addEventListener(
+    "change",
+    async event =>
+    {
+        const file =
+            event.target.files?.[0];
+
+        if(file)
+        {
+            await importCharacterSaves(file);
+        }
+
+        // 同じファイルを再選択できるようにする
+        event.target.value = "";
+    }
+);
+    console.log("保存ボタン:", saveButton);
 console.log("上書き保存ボタン:", overwriteButton);
 console.log("ロードボタン:", loadButton);
 console.log("閉じるボタン:", closeButton);
@@ -16305,4 +16365,365 @@ function getDefaultCharacterSaveName()
         jobText +
         personalityShort
     ) || "キャラクター";
+}
+// =======================================
+// 保存データのエクスポート
+// =======================================
+
+function exportCharacterSaves()
+{
+    try
+    {
+        // 正式な100スロット
+        const slots =
+            getCharacterSaveSlots();
+
+        // 現在編集中のキャラクターも取得
+        const draft = {
+            version: SAVE_DATA_VERSION,
+
+            savedAt:
+                new Date().toISOString(),
+
+            currentSaveSlot,
+
+            data: getCharacterSaveData()
+        };
+
+        // エクスポートデータ
+        const exportData = {
+            format: "character-save-backup",
+
+            version: SAVE_DATA_VERSION,
+
+            exportedAt:
+                new Date().toISOString(),
+
+            slots,
+
+            draft
+        };
+
+        const json =
+            JSON.stringify(
+                exportData,
+                null,
+                2
+            );
+
+        // ===================================
+        // JSONファイルを生成
+        // ===================================
+
+        const blob = new Blob(
+            [json],
+            {
+                type:
+                    "application/json;charset=utf-8"
+            }
+        );
+
+        const url =
+            URL.createObjectURL(blob);
+
+        const link =
+            document.createElement("a");
+
+        const date =
+            new Date()
+                .toISOString()
+                .slice(0, 10);
+
+        link.href = url;
+
+        link.download =
+            `character_backup_${date}.json`;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        // ダウンロード開始後に解放
+        setTimeout(
+            () => URL.revokeObjectURL(url),
+            1000
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "エクスポート失敗:",
+            error
+        );
+
+        alert(
+            "保存データの書き出しに失敗しました。"
+        );
+    }
+}
+// =======================================
+// インポートデータの検証
+// =======================================
+
+function validateCharacterImportData(data)
+{
+    if(
+        !data ||
+        typeof data !== "object" ||
+        Array.isArray(data)
+    )
+    {
+        throw new Error(
+            "JSONの形式が正しくありません"
+        );
+    }
+
+    if(data.format !== "character-save-backup")
+    {
+        throw new Error(
+            "このシミュレーターのバックアップファイルではありません"
+        );
+    }
+
+    if(data.version !== SAVE_DATA_VERSION)
+    {
+        throw new Error(
+            "対応していない保存データのバージョンです"
+        );
+    }
+
+    if(
+        !Array.isArray(data.slots) ||
+        data.slots.length !== SAVE_SLOT_COUNT
+    )
+    {
+        throw new Error(
+            "セーブスロット数が正しくありません"
+        );
+    }
+
+    // キャラクターデータの基本形式
+    function validCharacter(character)
+    {
+        return (
+            character &&
+            typeof character === "object" &&
+            !Array.isArray(character) &&
+            Array.isArray(character.equipment) &&
+            character.equipment.length === 60
+        );
+    }
+
+    for(const slot of data.slots)
+    {
+        if(slot === null)
+        {
+            continue;
+        }
+
+        if(
+            !slot ||
+            typeof slot !== "object" ||
+            Array.isArray(slot) ||
+            slot.version !== SAVE_DATA_VERSION ||
+            !validCharacter(slot.data) ||
+            (
+                slot.name !== undefined &&
+                (
+                    typeof slot.name !== "string" ||
+                    slot.name.length > 100
+                )
+            )
+        )
+        {
+            throw new Error(
+                "スロット内に不正な保存データがあります"
+            );
+        }
+    }
+
+    const draft = data.draft;
+
+    if(
+        !draft ||
+        typeof draft !== "object" ||
+        draft.version !== SAVE_DATA_VERSION ||
+        !validCharacter(draft.data)
+    )
+    {
+        throw new Error(
+            "編集中データの形式が正しくありません"
+        );
+    }
+
+    const slotNumber = draft.currentSaveSlot;
+
+    if(
+        slotNumber !== null &&
+        (
+            !Number.isInteger(slotNumber) ||
+            slotNumber < 1 ||
+            slotNumber > SAVE_SLOT_COUNT ||
+            data.slots[slotNumber - 1] === null
+        )
+    )
+    {
+        throw new Error(
+            "編集中データの保存スロット情報が不正です"
+        );
+    }
+
+    return true;
+}
+// =======================================
+// 保存データのインポート
+// =======================================
+
+async function importCharacterSaves(file)
+{
+    if(!file)
+    {
+        return;
+    }
+
+    try
+    {
+        // ===================================
+        // JSONを読み込んで検証
+        // ===================================
+
+        const text =
+            await file.text();
+
+        const data =
+            JSON.parse(text);
+
+        validateCharacterImportData(data);
+
+        const savedCount =
+            data.slots.filter(
+                slot => slot !== null
+            ).length;
+
+        // ===================================
+        // 上書き確認
+        // ===================================
+
+        const ok = confirm(
+            `保存データをインポートしますか？\n\n` +
+            `保存済みスロット：${savedCount}件\n\n` +
+            "現在の100スロットと編集中データはすべて置き換えられます。\n" +
+            "この操作を元に戻すには、事前に作成したバックアップが必要です。"
+        );
+
+        if(!ok)
+        {
+            return;
+        }
+
+        // ===================================
+        // 現在の保存状態を退避
+        // ===================================
+
+        const oldSlots =
+            localStorage.getItem(
+                SAVE_STORAGE_KEYS.slots
+            );
+
+        const oldDraft =
+            localStorage.getItem(
+                SAVE_STORAGE_KEYS.draft
+            );
+
+        // 自動保存の一時停止
+        characterAutoSaveReady = false;
+
+        try
+        {
+            // ===================================
+            // インポートデータを書き込む
+            // ===================================
+
+            localStorage.setItem(
+                SAVE_STORAGE_KEYS.slots,
+                JSON.stringify(data.slots)
+            );
+
+            localStorage.setItem(
+                SAVE_STORAGE_KEYS.draft,
+                JSON.stringify(data.draft)
+            );
+        }
+        catch(writeError)
+        {
+            // 書き込み失敗時は元の状態へ戻す
+            try
+            {
+                if(oldSlots === null)
+                {
+                    localStorage.removeItem(
+                        SAVE_STORAGE_KEYS.slots
+                    );
+                }
+                else
+                {
+                    localStorage.setItem(
+                        SAVE_STORAGE_KEYS.slots,
+                        oldSlots
+                    );
+                }
+
+                if(oldDraft === null)
+                {
+                    localStorage.removeItem(
+                        SAVE_STORAGE_KEYS.draft
+                    );
+                }
+                else
+                {
+                    localStorage.setItem(
+                        SAVE_STORAGE_KEYS.draft,
+                        oldDraft
+                    );
+                }
+            }
+            catch(rollbackError)
+            {
+                console.error(
+                    "保存データの復旧にも失敗:",
+                    rollbackError
+                );
+
+                alert(
+                    "保存領域の復旧に失敗しました。バックアップからの復元が必要です。"
+                );
+
+                return;
+            }
+
+            characterAutoSaveReady = true;
+
+            throw writeError;
+        }
+
+        // ===================================
+        // ページ再読み込み
+        // ===================================
+
+        // 自動復元処理がインポートデータを読み込む
+        window.location.reload();
+    }
+    catch(error)
+    {
+        console.error(
+            "インポート失敗:",
+            error
+        );
+
+        alert(
+            `インポートに失敗しました。\n${error.message}`
+        );
+    }
 }
