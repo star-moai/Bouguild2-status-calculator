@@ -13777,7 +13777,11 @@ function openCharacterSaveModal(mode)
     );
         return;
     }
-
+// 保存画面をbody直下に配置
+if(modal.parentElement !== document.body)
+{
+    document.body.appendChild(modal);
+}
     title.textContent =
         mode === "load"
             ? "ロード"
