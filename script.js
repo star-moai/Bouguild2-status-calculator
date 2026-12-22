@@ -431,11 +431,25 @@ createSelectPreview(
     "npcPeriodSelect",
     () => null
 );
+// =======================================
 // 基本能力値の装備補正表示を生成
-createBaseStatBonusDisplays();
-initializeCharacterSaveButtons();
-};
+// =======================================
 
+createBaseStatBonusDisplays();
+
+// =======================================
+// セーブ・ロードボタン初期化
+// =======================================
+
+initializeCharacterSaveButtons();
+
+// =======================================
+// 編集中データの自動保存・復元
+// =======================================
+
+initializeCharacterDraftPersistence();
+
+};
 
 // =======================================
 // JSON読込
@@ -14269,6 +14283,241 @@ previewSelectIds.forEach(id =>
                         );
     console.log(
         "キャラクターデータの復元完了"
+    );
+}
+// =======================================
+// 編集中データの自動保存
+// =======================================
+
+// 自動保存が開始されているか
+let characterAutoSaveInitialized = false;
+
+// 自動保存してよい状態か
+let characterAutoSaveReady = false;
+
+// 前回保存した内容
+let lastCharacterDraftSnapshot = null;
+// =======================================
+// 編集中データを自動保存
+// =======================================
+
+function saveCharacterDraft()
+{
+    if(!characterAutoSaveReady)
+    {
+        return false;
+    }
+
+    try
+    {
+        // 現在のキャラクターデータ
+        const characterData =
+            getCharacterSaveData();
+
+        // スロットとの紐づきも記録
+        const snapshot = JSON.stringify({
+            currentSaveSlot,
+            data: characterData
+        });
+
+        // 前回と変化がなければ保存しない
+        if(snapshot === lastCharacterDraftSnapshot)
+        {
+            return true;
+        }
+
+        // 自動保存専用データ
+        const draft = {
+            version: SAVE_DATA_VERSION,
+
+            savedAt:
+                new Date().toISOString(),
+
+            currentSaveSlot,
+
+            data: characterData
+        };
+
+        // 保存
+        localStorage.setItem(
+            SAVE_STORAGE_KEYS.draft,
+            JSON.stringify(draft)
+        );
+
+        lastCharacterDraftSnapshot =
+            snapshot;
+
+        return true;
+    }
+    catch(error)
+    {
+        console.error(
+            "編集中データの自動保存に失敗:",
+            error
+        );
+
+        return false;
+    }
+}
+// =======================================
+// 編集中データを復元
+// =======================================
+
+function restoreCharacterDraft()
+{
+    const draft =
+        readSaveStorage(
+            SAVE_STORAGE_KEYS.draft,
+            null
+        );
+
+    // 自動保存データがない場合
+    if(!draft)
+    {
+        return true;
+    }
+
+    // ===================================
+    // 保存データの形式を確認
+    // ===================================
+
+    if(
+        draft.version !== SAVE_DATA_VERSION ||
+        !draft.data ||
+        typeof draft.data !== "object" ||
+        !Array.isArray(draft.data.equipment)
+    )
+    {
+        console.error(
+            "自動保存データの形式が正しくありません",
+            draft
+        );
+
+        return false;
+    }
+
+    try
+    {
+        // ===================================
+        // キャラクターを復元
+        // ===================================
+
+        applyCharacterSaveData(
+            draft.data
+        );
+
+        // ===================================
+        // 保存スロットの紐づきを復元
+        // ===================================
+
+        const slotNumber =
+            draft.currentSaveSlot;
+
+        if(
+            Number.isInteger(slotNumber) &&
+            slotNumber >= 1 &&
+            slotNumber <= SAVE_SLOT_COUNT
+        )
+        {
+            const slots =
+                getCharacterSaveSlots();
+
+            currentSaveSlot =
+                slots[slotNumber - 1]
+                    ? slotNumber
+                    : null;
+        }
+        else
+        {
+            currentSaveSlot = null;
+        }
+
+        updateCurrentSaveSlotDisplay();
+
+        console.log(
+            "編集中データを復元しました"
+        );
+
+        return true;
+    }
+    catch(error)
+    {
+        console.error(
+            "編集中データの復元に失敗:",
+            error
+        );
+
+        return false;
+    }
+}
+// =======================================
+// 自動保存システムの初期化
+// =======================================
+
+function initializeCharacterDraftPersistence()
+{
+    // 二重初期化を防止
+    if(characterAutoSaveInitialized)
+    {
+        return;
+    }
+
+    characterAutoSaveInitialized = true;
+
+    // ===================================
+    // 起動時に前回のデータを復元
+    // ===================================
+
+    const restored =
+        restoreCharacterDraft();
+
+    if(!restored)
+    {
+        console.warn(
+            "自動復元に失敗したため、自動保存を開始しません。"
+        );
+
+        return;
+    }
+
+    // 復元が完了したので自動保存を許可
+    characterAutoSaveReady = true;
+
+    // ===================================
+    // 定期的に変更を確認
+    // ===================================
+
+    setInterval(
+        saveCharacterDraft,
+        2000
+    );
+
+    // ===================================
+    // ページが非表示になったとき
+    // ===================================
+
+    document.addEventListener(
+        "visibilitychange",
+        () =>
+        {
+            if(document.visibilityState === "hidden")
+            {
+                saveCharacterDraft();
+            }
+        }
+    );
+
+    // ===================================
+    // ページを離れるとき
+    // ===================================
+
+    window.addEventListener(
+        "pagehide",
+        saveCharacterDraft
+    );
+
+    console.log(
+        "キャラクター自動保存を開始しました"
     );
 }
 // =======================================
