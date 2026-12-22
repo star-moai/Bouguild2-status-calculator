@@ -2352,3 +2352,75 @@ select[hidden] {
         min-width: 62px;
     }
 }
+/* =========================
+   保存名入力画面
+========================= */
+
+.character-save-name-label {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    padding: 10px 4px;
+
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.character-save-name-input {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 10px;
+
+    border: 1px solid #aaa;
+    border-radius: 5px;
+
+    font-size: 16px;
+    font-weight: normal;
+}
+
+.character-save-name-input:focus {
+    outline: 2px solid #4488cc;
+    outline-offset: 1px;
+}
+
+.character-save-name-actions {
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 8px;
+
+    padding: 10px 4px;
+}
+
+.character-save-name-actions button {
+    padding: 8px 18px;
+
+    border: 1px solid #aaa;
+    border-radius: 5px;
+
+    background: white;
+
+    cursor: pointer;
+}
+
+.character-save-name-confirm {
+    background: #4488cc !important;
+
+    color: white;
+
+    border-color: #4488cc !important;
+}
+
+.character-save-name-confirm:hover {
+    background: #3377bb !important;
+}
+
+/* 保存名が長い場合は折り返す */
+
+.character-save-slot-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
