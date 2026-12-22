@@ -2508,3 +2508,160 @@ select[hidden] {
     }
 
 }
+/* =========================
+   保存データ整理画面
+========================= */
+
+.character-save-slot-list.is-manage {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* 整理画面の1行 */
+
+.character-manage-row {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+
+    padding: 8px;
+
+    background: white;
+
+    border: 1px solid #ccc;
+    border-radius: 6px;
+
+    min-width: 0;
+}
+
+/* 紐づきスロット */
+
+.character-manage-row.current {
+    border-color: #4488cc;
+    background: #edf5ff;
+}
+
+/* 空きスロット */
+
+.character-manage-row.empty {
+    opacity: 0.6;
+}
+
+/* ドラッグ中 */
+
+.character-manage-row.dragging {
+    background: #dcecff;
+
+    border: 2px solid #4488cc;
+
+    box-shadow:
+        0 3px 10px rgba(0,0,0,0.15);
+}
+
+/* 左端のドラッグボタン */
+
+.character-manage-handle {
+    flex: 0 0 34px;
+
+    height: 38px;
+
+    border: 1px solid #bbb;
+    border-radius: 5px;
+
+    background: #f4f4f4;
+
+    cursor: grab;
+
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.character-manage-handle:active {
+    cursor: grabbing;
+}
+
+.character-manage-handle:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+/* 保存情報 */
+
+.character-manage-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+
+    gap: 3px;
+
+    min-width: 0;
+
+    font-size: 13px;
+
+    overflow-wrap: anywhere;
+}
+
+/* 操作欄 */
+
+.character-manage-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.character-manage-actions button {
+    padding: 6px 9px;
+
+    border: 1px solid #bbb;
+    border-radius: 4px;
+
+    background: white;
+    cursor: pointer;
+}
+
+.character-manage-delete {
+    color: #b42318;
+    border-color: #d8aaa5 !important;
+}
+
+/* 名前変更の入力欄 */
+
+.character-manage-name-input {
+    width: 100%;
+    min-width: 0;
+
+    box-sizing: border-box;
+
+    padding: 7px;
+
+    font-size: 16px;
+
+    border: 1px solid #4488cc;
+    border-radius: 4px;
+}
+
+/* スマホ */
+
+@media (max-width: 600px) {
+
+    .character-manage-row {
+        gap: 5px;
+        padding: 6px;
+    }
+
+    .character-manage-handle {
+        flex-basis: 30px;
+    }
+
+    .character-manage-actions {
+        flex-direction: column;
+    }
+
+    .character-manage-actions button {
+        padding: 5px 7px;
+        font-size: 12px;
+    }
+}
