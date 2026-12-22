@@ -14332,8 +14332,11 @@ if(modal.parentElement !== document.body)
             ? "ロード"
             : "保存先を選択";
 
-    list.replaceChildren();
+list.replaceChildren();
 
+list.classList.remove(
+    "is-name-editor"
+);
     const slots =
         getCharacterSaveSlots();
 
@@ -14476,7 +14479,9 @@ function openCharacterSaveNameEditor(
         `スロット${slotNumber}に保存`;
 
     list.replaceChildren();
-
+list.classList.add(
+    "is-name-editor"
+);
     // ===================================
     // 入力欄
     // ===================================
@@ -14503,16 +14508,14 @@ function openCharacterSaveNameEditor(
     // 説明
     // ===================================
 
-    const label =
-        document.createElement("label");
+const label =
+    document.createElement("div");
 
-    label.textContent =
-        "保存名（自由に変更できます）";
+label.textContent =
+    "保存名（自由に変更できます）";
 
-    label.className =
-        "character-save-name-label";
-
-    label.appendChild(input);
+label.className =
+    "character-save-name-label";
 
     // ===================================
     // 操作ボタン
@@ -14615,10 +14618,11 @@ function openCharacterSaveNameEditor(
         saveButton
     );
 
-    list.append(
-        label,
-        actions
-    );
+list.append(
+    label,
+    input,
+    actions
+);
 
     // ===================================
     // 自動フォーカス・全文選択
