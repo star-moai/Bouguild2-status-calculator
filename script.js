@@ -14549,7 +14549,7 @@ label.className =
     function executeSave()
     {
         const name =
-            input.value.trim();
+    input.value.trim().slice(0, 100);
 
         if(!name)
         {
