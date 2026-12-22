@@ -14327,6 +14327,34 @@ if(modal.parentElement !== document.body)
 {
     document.body.appendChild(modal);
 }
+// ===================================
+// 保存データ整理モード
+// ===================================
+
+if(mode === "manage")
+{
+    title.textContent =
+        "保存データの整理";
+
+    list.classList.remove(
+        "is-name-editor"
+    );
+
+    list.classList.add(
+        "is-manage"
+    );
+
+    modal.hidden = false;
+
+    renderCharacterSaveManager();
+
+    return;
+}
+
+// 通常の保存・ロードモード
+list.classList.remove(
+    "is-manage"
+);
     title.textContent =
         mode === "load"
             ? "ロード"
@@ -14447,6 +14475,179 @@ name.textContent = saved
     modal.hidden = false;
 
     list.scrollTop = 0;
+}
+// =======================================
+// 保存データ整理画面
+// =======================================
+
+function renderCharacterSaveManager(
+    scrollTop = 0
+)
+{
+    const list =
+        document.getElementById(
+            "characterSaveSlotList"
+        );
+
+    if(!list)
+    {
+        return;
+    }
+
+    list.replaceChildren();
+
+    const slots =
+        getCharacterSaveSlots();
+
+    slots.forEach((saved, index) =>
+    {
+        const slotNumber = index + 1;
+
+        const row =
+            document.createElement("div");
+
+        row.className =
+            "character-manage-row";
+
+        row.dataset.originalIndex =
+            String(index);
+
+        if(!saved)
+        {
+            row.classList.add("empty");
+        }
+
+        if(currentSaveSlot === slotNumber)
+        {
+            row.classList.add("current");
+        }
+
+        // ===================================
+        // ドラッグ用ハンドル
+        // ===================================
+
+        const handle =
+            document.createElement("button");
+
+        handle.type = "button";
+        handle.className =
+            "character-manage-handle";
+
+        handle.textContent = "☰";
+
+        handle.setAttribute(
+            "aria-label",
+            `スロット${slotNumber}を移動`
+        );
+
+        if(!saved)
+        {
+            handle.disabled = true;
+        }
+
+        // ===================================
+        // スロット情報
+        // ===================================
+
+        const info =
+            document.createElement("div");
+
+        info.className =
+            "character-manage-info";
+
+        const number =
+            document.createElement("strong");
+
+        number.textContent =
+            `スロット ${slotNumber}`;
+
+        const name =
+            document.createElement("span");
+
+        name.textContent =
+            saved
+                ? saved.name ?? "保存済み"
+                : "空きスロット";
+
+        info.append(
+            number,
+            name
+        );
+
+        // ===================================
+        // 操作ボタン
+        // ===================================
+
+        const actions =
+            document.createElement("div");
+
+        actions.className =
+            "character-manage-actions";
+
+        if(saved)
+        {
+            const renameButton =
+                document.createElement("button");
+
+            renameButton.type = "button";
+            renameButton.textContent =
+                "名前変更";
+
+            renameButton.addEventListener(
+                "click",
+                () =>
+                {
+                    editCharacterSaveName(
+                        slotNumber
+                    );
+                }
+            );
+
+            const deleteButton =
+                document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.textContent =
+                "削除";
+
+            deleteButton.className =
+                "character-manage-delete";
+
+            deleteButton.addEventListener(
+                "click",
+                () =>
+                {
+                    deleteCharacterSaveSlot(
+                        slotNumber
+                    );
+                }
+            );
+
+            actions.append(
+                renameButton,
+                deleteButton
+            );
+        }
+
+        row.append(
+            handle,
+            info,
+            actions
+        );
+
+        list.appendChild(row);
+
+        if(saved)
+        {
+            initializeCharacterSaveDrag(
+                handle,
+                row,
+                list
+            );
+        }
+    });
+
+    list.scrollTop = scrollTop;
 }
 // =======================================
 // 保存名の入力画面
@@ -14632,6 +14833,550 @@ list.append(
     input.select();
 }
 // =======================================
+// 保存名の変更
+// =======================================
+
+function editCharacterSaveName(slotNumber)
+{
+    const slots =
+        getCharacterSaveSlots();
+
+    const saved =
+        slots[slotNumber - 1];
+
+    if(!saved)
+    {
+        return;
+    }
+
+    const list =
+        document.getElementById(
+            "characterSaveSlotList"
+        );
+
+    if(!list)
+    {
+        return;
+    }
+
+    const previousScrollTop =
+        list.scrollTop;
+
+    const row =
+        list.children[slotNumber - 1];
+
+    if(!row)
+    {
+        return;
+    }
+
+    const info =
+        row.querySelector(
+            ".character-manage-info"
+        );
+
+    const actions =
+        row.querySelector(
+            ".character-manage-actions"
+        );
+
+    if(!info || !actions)
+    {
+        return;
+    }
+
+    const input =
+        document.createElement("input");
+
+    input.type = "text";
+    input.maxLength = 100;
+    input.value =
+        saved.name ?? "保存済み";
+
+    input.className =
+        "character-manage-name-input";
+
+    const saveButton =
+        document.createElement("button");
+
+    saveButton.type = "button";
+    saveButton.textContent = "決定";
+
+    const cancelButton =
+        document.createElement("button");
+
+    cancelButton.type = "button";
+    cancelButton.textContent = "取消";
+
+    info.replaceChildren(input);
+
+    actions.replaceChildren(
+        saveButton,
+        cancelButton
+    );
+
+    function finish()
+    {
+        renderCharacterSaveManager(
+            previousScrollTop
+        );
+    }
+
+    function saveName()
+    {
+        const name =
+            input.value.trim();
+
+        if(!name)
+        {
+            alert(
+                "保存名を入力してください。"
+            );
+
+            input.focus();
+            return;
+        }
+
+        if(name.length > 100)
+        {
+            alert(
+                "保存名は100文字以内にしてください。"
+            );
+
+            return;
+        }
+
+        const latest =
+            getCharacterSaveSlots();
+
+        if(!latest[slotNumber - 1])
+        {
+            alert(
+                "保存データが見つかりません。"
+            );
+
+            finish();
+            return;
+        }
+
+        latest[slotNumber - 1].name =
+            name;
+
+        if(
+            writeSaveStorage(
+                SAVE_STORAGE_KEYS.slots,
+                latest
+            )
+        )
+        {
+            finish();
+        }
+    }
+
+    saveButton.addEventListener(
+        "click",
+        saveName
+    );
+
+    cancelButton.addEventListener(
+        "click",
+        finish
+    );
+
+    input.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(event.key === "Enter")
+            {
+                saveName();
+            }
+
+            if(event.key === "Escape")
+            {
+                finish();
+            }
+        }
+    );
+
+    input.focus();
+    input.select();
+}
+// =======================================
+// 保存データの削除
+// =======================================
+
+function deleteCharacterSaveSlot(slotNumber)
+{
+    const slots =
+        getCharacterSaveSlots();
+
+    const saved =
+        slots[slotNumber - 1];
+
+    if(!saved)
+    {
+        return;
+    }
+
+    const name =
+        saved.name ?? "保存済み";
+
+    const ok = confirm(
+        `スロット${slotNumber}「${name}」を削除しますか？\n` +
+        "この操作は元に戻せません。"
+    );
+
+    if(!ok)
+    {
+        return;
+    }
+
+    const list =
+        document.getElementById(
+            "characterSaveSlotList"
+        );
+
+    const scrollTop =
+        list?.scrollTop ?? 0;
+
+    slots[slotNumber - 1] = null;
+
+    const success =
+        writeSaveStorage(
+            SAVE_STORAGE_KEYS.slots,
+            slots
+        );
+
+    if(!success)
+    {
+        return;
+    }
+
+    // 紐づいているスロットを削除した場合
+    if(currentSaveSlot === slotNumber)
+    {
+        currentSaveSlot = null;
+
+        updateCurrentSaveSlotDisplay();
+    }
+
+    renderCharacterSaveManager(
+        scrollTop
+    );
+}
+// =======================================
+// 保存スロットのドラッグ移動
+// =======================================
+
+function initializeCharacterSaveDrag(
+    handle,
+    row,
+    list
+)
+{
+    handle.addEventListener(
+        "pointerdown",
+        event =>
+        {
+            if(
+                event.pointerType === "mouse" &&
+                event.button !== 0
+            )
+            {
+                return;
+            }
+
+            event.preventDefault();
+
+            const pointerId =
+                event.pointerId;
+
+            const originalSlots =
+                getCharacterSaveSlots();
+
+            const originalScrollTop =
+                list.scrollTop;
+
+            let pointerX = event.clientX;
+            let pointerY = event.clientY;
+            let active = true;
+            let frameId = null;
+
+            row.classList.add("dragging");
+
+            handle.setPointerCapture(pointerId);
+
+            // ===================================
+            // 指定位置へ行を移動
+            // ===================================
+
+            function updatePosition()
+            {
+                if(!active)
+                {
+                    return;
+                }
+
+                const rect =
+                    list.getBoundingClientRect();
+
+                const x = Math.max(
+                    rect.left + 5,
+                    Math.min(
+                        pointerX,
+                        rect.right - 5
+                    )
+                );
+
+                const y = Math.max(
+                    rect.top + 5,
+                    Math.min(
+                        pointerY,
+                        rect.bottom - 5
+                    )
+                );
+
+                const element =
+                    document.elementFromPoint(x, y);
+
+                const target =
+                    element?.closest(
+                        ".character-manage-row"
+                    );
+
+                if(
+                    !target ||
+                    target === row ||
+                    target.parentElement !== list
+                )
+                {
+                    return;
+                }
+
+                const rows =
+                    Array.from(list.children);
+
+                const from =
+                    rows.indexOf(row);
+
+                const to =
+                    rows.indexOf(target);
+
+                if(from < to)
+                {
+                    list.insertBefore(
+                        row,
+                        target.nextSibling
+                    );
+                }
+                else
+                {
+                    list.insertBefore(
+                        row,
+                        target
+                    );
+                }
+            }
+
+            // ===================================
+            // 端に近づいたら自動スクロール
+            // ===================================
+
+            function autoScroll()
+            {
+                if(!active)
+                {
+                    return;
+                }
+
+                const rect =
+                    list.getBoundingClientRect();
+
+                const edge = 45;
+
+                if(pointerY < rect.top + edge)
+                {
+                    list.scrollTop -= 10;
+                }
+                else if(pointerY > rect.bottom - edge)
+                {
+                    list.scrollTop += 10;
+                }
+
+                updatePosition();
+
+                frameId =
+                    requestAnimationFrame(
+                        autoScroll
+                    );
+            }
+
+            frameId =
+                requestAnimationFrame(
+                    autoScroll
+                );
+
+            // ===================================
+            // ドラッグ中
+            // ===================================
+
+            function onMove(moveEvent)
+            {
+                if(
+                    moveEvent.pointerId !== pointerId
+                )
+                {
+                    return;
+                }
+
+                pointerX = moveEvent.clientX;
+                pointerY = moveEvent.clientY;
+
+                updatePosition();
+            }
+
+            // ===================================
+            // ドラッグ終了
+            // ===================================
+
+            function finish(cancelled = false)
+            {
+                if(!active)
+                {
+                    return;
+                }
+
+                active = false;
+
+                cancelAnimationFrame(frameId);
+
+                handle.removeEventListener(
+                    "pointermove",
+                    onMove
+                );
+
+                handle.removeEventListener(
+                    "pointerup",
+                    onUp
+                );
+
+                handle.removeEventListener(
+                    "pointercancel",
+                    onCancel
+                );
+
+                if(handle.hasPointerCapture(pointerId))
+                {
+                    handle.releasePointerCapture(
+                        pointerId
+                    );
+                }
+
+                row.classList.remove("dragging");
+
+                if(cancelled)
+                {
+                    renderCharacterSaveManager(
+                        originalScrollTop
+                    );
+
+                    return;
+                }
+
+                // ===================================
+                // 変更後の並び順
+                // ===================================
+
+                const order =
+                    Array.from(list.children).map(
+                        element =>
+                            Number(
+                                element.dataset.originalIndex
+                            )
+                    );
+
+                const reordered =
+                    order.map(index =>
+                        originalSlots[index]
+                    );
+
+                const success =
+                    writeSaveStorage(
+                        SAVE_STORAGE_KEYS.slots,
+                        reordered
+                    );
+
+                if(!success)
+                {
+                    renderCharacterSaveManager(
+                        originalScrollTop
+                    );
+
+                    return;
+                }
+
+                // ===================================
+                // 現在の紐づきスロットも移動
+                // ===================================
+
+                if(currentSaveSlot !== null)
+                {
+                    const originalIndex =
+                        currentSaveSlot - 1;
+
+                    const newIndex =
+                        order.indexOf(
+                            originalIndex
+                        );
+
+                    currentSaveSlot =
+                        newIndex >= 0
+                            ? newIndex + 1
+                            : null;
+
+                    updateCurrentSaveSlotDisplay();
+                }
+
+                renderCharacterSaveManager(
+                    list.scrollTop
+                );
+            }
+
+            function onUp(upEvent)
+            {
+                if(upEvent.pointerId === pointerId)
+                {
+                    finish(false);
+                }
+            }
+
+            function onCancel(cancelEvent)
+            {
+                if(cancelEvent.pointerId === pointerId)
+                {
+                    finish(true);
+                }
+            }
+
+            handle.addEventListener(
+                "pointermove",
+                onMove
+            );
+
+            handle.addEventListener(
+                "pointerup",
+                onUp
+            );
+
+            handle.addEventListener(
+                "pointercancel",
+                onCancel
+            );
+        }
+    );
+}
+// =======================================
 // スロット選択処理
 // =======================================
 
@@ -14728,6 +15473,10 @@ openCharacterSaveNameEditor(
 function initializeCharacterSaveButtons()
 {
 console.log("セーブボタン初期化開始");
+const manageButton =
+    document.getElementById(
+        "manageCharacterSavesButton"
+    );
     const saveButton =
         document.getElementById(
             "saveCharacterButton"
@@ -14751,6 +15500,17 @@ console.log("保存ボタン:", saveButton);
 console.log("上書き保存ボタン:", overwriteButton);
 console.log("ロードボタン:", loadButton);
 console.log("閉じるボタン:", closeButton);
+// ===================================
+// 保存データの整理
+// ===================================
+
+manageButton?.addEventListener(
+    "click",
+    () =>
+    {
+        openCharacterSaveModal("manage");
+    }
+);
     // ===================================
     // 通常保存
     // ===================================
