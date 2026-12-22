@@ -14338,9 +14338,8 @@ modal.dataset.mode = mode;
 
 if(mode === "manage")
 {
-    title.textContent =
-        "保存データの整理";
-
+title.textContent =
+    "☷ 保存データの整理";
     list.classList.remove(
         "is-name-editor"
     );
