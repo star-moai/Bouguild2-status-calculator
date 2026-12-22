@@ -2834,3 +2834,111 @@ select[hidden] {
 
     background: #e8efff;
 }
+/* =========================
+   保存データ整理画面：オレンジ系
+========================= */
+
+/* ヘッダー */
+
+.character-save-modal[data-mode="manage"]
+.character-save-header {
+    background: #fff0df;
+
+    border-bottom: 2px solid #df9147;
+}
+
+/* タイトル */
+
+.character-save-modal[data-mode="manage"]
+.character-save-header h3 {
+    color: #92520f;
+}
+
+/* 説明文 */
+
+.character-save-modal[data-mode="manage"]
+.character-save-header h3::after {
+    content: "ドラッグで並べ替え・名前変更・削除ができます";
+
+    font-size: 12px;
+    font-weight: normal;
+
+    color: #956d43;
+}
+
+/* スロット行 */
+
+.character-save-modal[data-mode="manage"]
+.character-manage-row {
+    border-left: 4px solid #e5a466;
+}
+
+/* 現在のスロット */
+
+.character-save-modal[data-mode="manage"]
+.character-manage-row.current {
+    border: 2px solid #df9147;
+    border-left: 4px solid #df9147;
+
+    background: #fff5e9;
+}
+
+/* ドラッグ中 */
+
+.character-save-modal[data-mode="manage"]
+.character-manage-row.dragging {
+    border: 2px solid #d9822b;
+    border-left: 4px solid #d9822b;
+
+    background: #ffe6c8;
+
+    box-shadow:
+        0 4px 12px rgba(145, 82, 15, 0.2);
+}
+
+/* ドラッグハンドル */
+
+.character-save-modal[data-mode="manage"]
+.character-manage-handle {
+    background: #fff3e4;
+
+    border-color: #dfad7b;
+
+    color: #92520f;
+}
+
+.character-save-modal[data-mode="manage"]
+.character-manage-handle:hover:not(:disabled) {
+    background: #ffe0bc;
+}
+
+/* 名前変更ボタン */
+
+.character-save-modal[data-mode="manage"]
+.character-manage-actions
+button:not(.character-manage-delete) {
+    background: #fff8ee;
+
+    border-color: #dfad7b;
+
+    color: #92520f;
+}
+
+/* 削除ボタンは赤色のまま */
+
+.character-save-modal[data-mode="manage"]
+.character-manage-delete {
+    background: #fff4f3;
+
+    border-color: #d8aaa5;
+
+    color: #b42318;
+}
+
+/* 名前編集時の入力欄 */
+
+.character-save-modal[data-mode="manage"]
+.character-manage-name-input:focus {
+    outline: 2px solid #df9147;
+    outline-offset: 1px;
+}
