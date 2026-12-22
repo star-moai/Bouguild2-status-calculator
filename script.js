@@ -13722,8 +13722,466 @@ function updateCurrentSaveSlotDisplay()
 
 function getCharacterSaveData()
 {
-    return JSON.parse(
+    // stateをJSON形式でコピー
+    const data = JSON.parse(
         JSON.stringify(state)
+    );
+
+    // ===================================
+    // HTML上の選択値も保存
+    // ===================================
+
+    const formIds = [
+        "npcSelect",
+        "npcPeriodSelect",
+        "raceSelect",
+        "previousJobSelect",
+        "currentJobSelect",
+        "materialSelect",
+        "personality1Select",
+        "personality2Select",
+        "levelInput",
+        "strengthSelect",
+        "intelligenceSelect",
+        "spiritSelect",
+        "vitalitySelect",
+        "agilitySelect",
+        "luckSelect"
+    ];
+
+    data.formValues = {};
+
+    formIds.forEach(id =>
+    {
+        const element =
+            document.getElementById(id);
+
+        if(element)
+        {
+            data.formValues[id] =
+                element.value;
+        }
+    });
+
+    return data;
+}
+// =======================================
+// キャラクター保存データを復元
+// =======================================
+
+function applyCharacterSaveData(data)
+{
+    if(
+        !data ||
+        typeof data !== "object" ||
+        !Array.isArray(data.equipment)
+    )
+    {
+        throw new Error(
+            "保存データの形式が正しくありません"
+        );
+    }
+
+    const form = data.formValues ?? {};
+
+    // ===================================
+    // 選択欄の値を設定する共通関数
+    // ===================================
+
+    function restoreSelect(id, ...candidates)
+    {
+        const select =
+            document.getElementById(id);
+
+        if(!select)
+        {
+            return;
+        }
+
+        for(const candidate of candidates)
+        {
+            if(
+                candidate === null ||
+                candidate === undefined
+            )
+            {
+                continue;
+            }
+
+            const value = String(candidate);
+
+            const option =
+                Array.from(select.options).find(
+                    option =>
+                        option.value === value ||
+                        option.textContent.trim() === value
+                );
+
+            if(option)
+            {
+                select.value = option.value;
+                return;
+            }
+        }
+    }
+
+    // ===================================
+    // 古い保存データ用の補助
+    // ===================================
+
+    function getSavedFixedEquipment(
+        type,
+        group = null
+    )
+    {
+        return (
+            data.fixedEquipment ?? []
+        ).find(item =>
+            item.type === type &&
+            (
+                group === null ||
+                item.group === group
+            )
+        );
+    }
+
+    // ===================================
+    // ① NPC
+    // ===================================
+
+    restoreSelect(
+        "npcSelect",
+        form.npcSelect,
+        data.npc,
+        "ユーザーメイク"
+    );
+
+    state.npc =
+        document.getElementById(
+            "npcSelect"
+        ).value;
+
+    // NPCに応じた進行度候補を生成
+    updateNpcPeriods(state.npc);
+
+    restoreSelect(
+        "npcPeriodSelect",
+        form.npcPeriodSelect,
+        data.npcPeriod
+    );
+
+    state.npcPeriod =
+        document.getElementById(
+            "npcPeriodSelect"
+        ).value;
+
+    // ===================================
+    // ② 種族
+    // ===================================
+
+    updateRace(state.npc);
+
+    const savedRace =
+        getSavedFixedEquipment("race");
+
+    restoreSelect(
+        "raceSelect",
+        form.raceSelect,
+        data.race,
+        savedRace?.id,
+        savedRace?.name
+    );
+
+    if(state.npc === "ユーザーメイク")
+    {
+        state.race =
+            document.getElementById(
+                "raceSelect"
+            ).value;
+    }
+
+    // ===================================
+    // ③ 前職
+    // ===================================
+
+    updatePreviousJob(state.npc);
+
+    const savedPreviousJob =
+        getSavedFixedEquipment(
+            "previousJob"
+        );
+
+    restoreSelect(
+        "previousJobSelect",
+        form.previousJobSelect,
+        savedPreviousJob?.id,
+        savedPreviousJob?.name,
+        data.previousJob
+    );
+
+    // ===================================
+    // ④ 現職
+    // ===================================
+
+    updateCurrentJob();
+
+    const savedCurrentJob =
+        getSavedFixedEquipment(
+            "currentJob"
+        );
+
+    restoreSelect(
+        "currentJobSelect",
+        form.currentJobSelect,
+        savedCurrentJob?.id,
+        savedCurrentJob?.name,
+        data.currentJob
+    );
+
+    // ===================================
+    // ⑤ 魔造素材・個性
+    // ===================================
+
+    updateMaterial(state.npc);
+    updatePersonality1(state.npc);
+    updatePersonality2(state.npc);
+
+    const savedMaterial =
+        getSavedFixedEquipment(
+            "item",
+            "material"
+        );
+
+    const savedPersonality1 =
+        getSavedFixedEquipment(
+            "item",
+            "personality1"
+        );
+
+    const savedPersonality2 =
+        getSavedFixedEquipment(
+            "item",
+            "personality2"
+        );
+
+    restoreSelect(
+        "materialSelect",
+        form.materialSelect,
+        savedMaterial?.id,
+        data.material
+    );
+
+    restoreSelect(
+        "personality1Select",
+        form.personality1Select,
+        savedPersonality1?.id,
+        data.personality1
+    );
+
+    restoreSelect(
+        "personality2Select",
+        form.personality2Select,
+        savedPersonality2?.id,
+        data.personality2
+    );
+
+    state.material =
+        document.getElementById(
+            "materialSelect"
+        ).value;
+
+    // ===================================
+    // ⑥ レベル
+    // ===================================
+
+    updateLevelLimit();
+
+    const savedLevel =
+        Number(
+            form.levelInput ?? data.level
+        );
+
+    if(Number.isFinite(savedLevel))
+    {
+        state.level = Math.max(
+            1,
+            Math.min(
+                state.maxLevel,
+                Math.floor(savedLevel)
+            )
+        );
+    }
+
+    document.getElementById(
+        "levelInput"
+    ).value = state.level;
+
+    levelChanged();
+
+    // ===================================
+    // ⑦ 基本能力値
+    // ===================================
+
+    updateStats();
+
+    const statSettings = [
+        ["strengthSelect", "strength"],
+        ["intelligenceSelect", "intelligence"],
+        ["spiritSelect", "spirit"],
+        ["vitalitySelect", "vitality"],
+        ["agilitySelect", "agility"],
+        ["luckSelect", "luck"]
+    ];
+
+    statSettings.forEach(
+        ([selectId, stateKey]) =>
+        {
+            restoreSelect(
+                selectId,
+                form[selectId],
+                data[stateKey]
+            );
+        }
+    );
+
+    statChanged();
+
+    // ===================================
+    // ⑧ ゴーレム改造
+    // ===================================
+
+    state.golemMods =
+        Array.isArray(data.golemMods)
+            ? [...data.golemMods]
+            : [];
+
+    state.collapsedGolemGroups = {
+        ...(data.collapsedGolemGroups ?? {})
+    };
+
+    // ===================================
+    // ⑨ 魔造素材の追加設定
+    // ===================================
+
+    state.materialEquipment = {
+        materialId: null,
+        superRareId: null,
+        title: "(無称号)",
+        gemId: null,
+        ...(data.materialEquipment ?? {})
+    };
+
+    // ===================================
+    // ⑩ 通常装備60枠
+    // ===================================
+
+    state.equipment = Array.from(
+        { length: 60 },
+        (_, index) => ({
+            ...createEmptyEquipment(),
+            ...(data.equipment[index] ?? {})
+        })
+    );
+
+    state.selectedEquipmentIndex = null;
+
+    // ===================================
+    // ⑪ 行動率設定
+    // ===================================
+
+    const actionRates = [
+        "attackActionRate",
+        "priestMagicRate",
+        "mageMagicRate",
+        "dragonBreathRate"
+    ];
+
+    actionRates.forEach(key =>
+    {
+        const value = Number(data[key]);
+
+        if(Number.isFinite(value))
+        {
+            state[key] = value;
+        }
+
+        const slider =
+            document.getElementById(
+                `${key}Slider`
+            );
+
+        const input =
+            document.getElementById(
+                `${key}Input`
+            );
+
+        if(slider)
+        {
+            slider.value = state[key];
+        }
+
+        if(input)
+        {
+            input.value = state[key];
+        }
+    });
+
+    // ===================================
+    // ⑫ パーティ設定
+    // ===================================
+
+    // オブジェクト自体は置き換えない
+    Object.assign(
+        state.partySettings,
+        data.partySettings ?? {}
+    );
+
+    const party =
+        state.partySettings;
+
+    const partySizeSelect =
+        document.getElementById(
+            "partySizeSelect"
+        );
+
+    if(partySizeSelect)
+    {
+        partySizeSelect.value =
+            String(party.partySize);
+    }
+
+    const sageSelect =
+        document.getElementById(
+            "partySageSelect"
+        );
+
+    if(sageSelect)
+    {
+        sageSelect.value = party.sage;
+    }
+
+    // ===================================
+    // ⑬ 固有装備・ゴーレム改造を更新
+    // ===================================
+
+    updateGolemArea();
+
+    updateFixedEquipment();
+
+    // ===================================
+    // ⑭ 通常装備と各種計算を更新
+    // ===================================
+
+    updateNormalEquipmentArea();
+
+    // ===================================
+    // ⑮ パーティ設定の表示を更新
+    // ===================================
+
+    updatePartySettingsUI();
+
+    console.log(
+        "キャラクターデータの復元完了"
     );
 }
 // =======================================
@@ -13907,24 +14365,61 @@ function handleCharacterSaveSlotClick(
     saved
 )
 {
-    // ===================================
-    // ロード
-    // ===================================
+// ===================================
+// ロード
+// ===================================
 
-    if(mode === "load")
+if(mode === "load")
+{
+    if(!saved)
     {
-        if(!saved)
-        {
-            return;
-        }
-
-        // ロード処理は次の段階で実装
-        alert(
-            "ロード処理は次の段階で接続します。"
-        );
-
         return;
     }
+
+    const ok = confirm(
+        `スロット${slotNumber}をロードしますか？\n` +
+        "現在編集中のデータは置き換えられます。"
+    );
+
+    if(!ok)
+    {
+        return;
+    }
+
+    try
+    {
+        // キャラクターを復元
+        applyCharacterSaveData(
+            saved.data
+        );
+
+        // ロードしたスロットに紐づけ
+        currentSaveSlot =
+            slotNumber;
+
+        updateCurrentSaveSlotDisplay();
+
+        // 保存画面を閉じる
+        closeCharacterSaveModal();
+
+        alert(
+            `スロット${slotNumber}をロードしました。`
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "キャラクターの復元に失敗:",
+            error
+        );
+
+        alert(
+            "ロードに失敗しました。コンソールを確認してください。"
+        );
+    }
+
+    return;
+}
 
     // ===================================
     // 保存
