@@ -13914,6 +13914,9 @@ function getCharacterSaveData()
     // 通常装備の計算結果
     delete data.equipmentCalculated;
 
+    // 固有装備一覧は選択内容から再生成する
+    delete data.fixedEquipment;
+    
     // 固有装備の計算結果
     delete data.fixedEquipmentCalculated;
 
@@ -17477,6 +17480,7 @@ function normalizeCharacterForComparison(data)
     // ===================================
 
     delete result.equipmentCalculated;
+    delete result.fixedEquipment;
     delete result.fixedEquipmentCalculated;
     delete result.materialCalculated;
 
