@@ -334,7 +334,30 @@
                 <p>ログイン中のアカウント</p>
 
                 <strong id="cloudUserEmail"></strong>
+<!-- クラウド保存データの確認 -->
 
+<button
+    id="cloudCheckButton"
+    type="button"
+>
+    クラウドの保存状態を確認
+</button>
+
+<!-- 初回アップロード -->
+
+<button
+    id="cloudInitialUploadButton"
+    type="button"
+>
+    現在のデータをクラウドに保存
+</button>
+
+<div
+    id="cloudSaveInfo"
+    aria-live="polite"
+>
+    クラウドの保存状態：未確認
+</div>
                 <button
                     id="cloudLogoutButton"
                     type="button"
