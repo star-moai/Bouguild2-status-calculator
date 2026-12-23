@@ -17921,4 +17921,411 @@ if(restoreButton)
         restoreCloudCharacterSave
     );
 }
+// =======================================
+// 同期基準登録
+// =======================================
+
+const registerBaseButton =
+    document.getElementById(
+        "cloudRegisterBaseButton"
+    );
+
+registerBaseButton?.addEventListener(
+    "click",
+    registerCloudSyncBase
+);
+
+
+// =======================================
+// クラウド更新保存
+// =======================================
+
+const updateButton =
+    document.getElementById(
+        "cloudUpdateButton"
+    );
+
+updateButton?.addEventListener(
+    "click",
+    updateCloudCharacterSave
+);
+}
+// =======================================
+// クラウド同期の基準番号
+// =======================================
+
+// ログインユーザーごと・タブごとに管理
+
+function getCloudRevisionKey(userId)
+{
+    return `character_cloud_revision_${userId}`;
+}
+
+
+// =======================================
+// 同期基準番号を取得
+// =======================================
+
+function getCloudBaseRevision(userId)
+{
+    const value =
+        sessionStorage.getItem(
+            getCloudRevisionKey(userId)
+        );
+
+    if(value === null)
+    {
+        return null;
+    }
+
+    const revision = Number(value);
+
+    if(
+        !Number.isSafeInteger(revision) ||
+        revision < 1
+    )
+    {
+        return null;
+    }
+
+    return revision;
+}
+
+
+// =======================================
+// 同期基準番号を保存
+// =======================================
+
+function setCloudBaseRevision(userId, revision)
+{
+    if(
+        !Number.isSafeInteger(revision) ||
+        revision < 1
+    )
+    {
+        throw new Error(
+            "更新番号が正しくありません"
+        );
+    }
+
+    sessionStorage.setItem(
+        getCloudRevisionKey(userId),
+        String(revision)
+    );
+}
+// =======================================
+// 同期基準を確認・登録
+// =======================================
+
+async function registerCloudSyncBase()
+{
+    const info =
+        document.getElementById(
+            "cloudSaveInfo"
+        );
+
+    const button =
+        document.getElementById(
+            "cloudRegisterBaseButton"
+        );
+
+    if(!info || !button)
+    {
+        return;
+    }
+
+    button.disabled = true;
+
+    try
+    {
+        const { userId, saved } =
+            await getCloudCharacterSave();
+
+        if(!saved)
+        {
+            throw new Error(
+                "クラウドに保存データがありません"
+            );
+        }
+
+        const cloudData =
+            saved.save_data;
+
+        validateCharacterImportData(
+            cloudData
+        );
+
+        // ===================================
+        // ローカルの保存内容
+        // ===================================
+
+        const localSlots =
+            getCharacterSaveSlots();
+
+        const localDraft = {
+            currentSaveSlot,
+            data: getCharacterSaveData()
+        };
+
+        const cloudDraft = {
+            currentSaveSlot:
+                cloudData.draft.currentSaveSlot,
+
+            data:
+                cloudData.draft.data
+        };
+
+        // ===================================
+        // 内容が一致するか確認
+        // ===================================
+
+        const slotsMatched =
+            isSameJsonData(
+                localSlots,
+                cloudData.slots
+            );
+
+        const draftMatched =
+            isSameJsonData(
+                localDraft,
+                cloudDraft
+            );
+
+        if(!slotsMatched || !draftMatched)
+        {
+            info.textContent =
+                "同期基準を登録できません。\n" +
+                "ローカルとクラウドの内容が異なります。\n" +
+                "先にデータを比較・確認してください。";
+
+            return;
+        }
+
+        // ===================================
+        // 一致した場合のみ基準を登録
+        // ===================================
+
+        const revision =
+            Number(saved.revision);
+
+        setCloudBaseRevision(
+            userId,
+            revision
+        );
+
+        info.textContent =
+            "同期基準の登録が完了しました。\n" +
+            `基準更新番号：${revision}\n` +
+            "クラウドへの更新保存が可能です。";
+    }
+    catch(error)
+    {
+        console.error(
+            "同期基準登録失敗:",
+            error
+        );
+
+        info.textContent =
+            `同期基準の登録に失敗しました：${error.message}`;
+    }
+    finally
+    {
+        button.disabled = false;
+    }
+}
+// =======================================
+// クラウドへの更新保存
+// =======================================
+
+async function updateCloudCharacterSave()
+{
+    const info =
+        document.getElementById(
+            "cloudSaveInfo"
+        );
+
+    const button =
+        document.getElementById(
+            "cloudUpdateButton"
+        );
+
+    if(!info || !button)
+    {
+        return;
+    }
+
+    button.disabled = true;
+
+    try
+    {
+        // ===================================
+        // ログインユーザーを取得
+        // ===================================
+
+        const { data, error: authError } =
+            await cloudSupabase.auth.getUser();
+
+        if(authError || !data?.user)
+        {
+            throw new Error(
+                "クラウドにログインしていません"
+            );
+        }
+
+        const userId = data.user.id;
+
+        // ===================================
+        // 同期基準番号を取得
+        // ===================================
+
+        const baseRevision =
+            getCloudBaseRevision(userId);
+
+        if(baseRevision === null)
+        {
+            info.textContent =
+                "同期基準が登録されていません。\n" +
+                "先に「同期基準を登録」を実行してください。";
+
+            return;
+        }
+
+        // ===================================
+        // ローカルのデータを取得
+        // ===================================
+
+        const slots =
+            getCharacterSaveSlots();
+
+        const draft = {
+            version: SAVE_DATA_VERSION,
+
+            savedAt:
+                new Date().toISOString(),
+
+            currentSaveSlot,
+
+            data: getCharacterSaveData()
+        };
+
+        const saveData = {
+            format: "character-save-backup",
+
+            version: SAVE_DATA_VERSION,
+
+            exportedAt:
+                new Date().toISOString(),
+
+            slots,
+
+            draft
+        };
+
+        // ===================================
+        // データ形式の検証
+        // ===================================
+
+        validateCharacterImportData(
+            saveData
+        );
+
+        // ===================================
+        // 保存確認
+        // ===================================
+
+        const savedCount =
+            slots.filter(
+                slot => slot !== null
+            ).length;
+
+        const ok = confirm(
+            "現在のローカルデータをクラウドへ保存しますか？\n\n" +
+            `保存済みスロット：${savedCount}件\n` +
+            `同期基準番号：${baseRevision}\n\n` +
+            "クラウドが別の端末で更新されている場合は、保存を拒否します。"
+        );
+
+        if(!ok)
+        {
+            return;
+        }
+
+        info.textContent =
+            "クラウドへ更新保存しています...";
+
+        // ===================================
+        // 更新番号が一致する場合だけ保存
+        // ===================================
+
+        const { data: newRevision, error } =
+            await cloudSupabase.rpc(
+                "update_character_saves_if_revision",
+                {
+                    p_expected_revision:
+                        baseRevision,
+
+                    p_save_data:
+                        saveData
+                }
+            );
+
+        if(error)
+        {
+            throw error;
+        }
+
+        // ===================================
+        // 競合が発生した場合
+        // ===================================
+
+        if(newRevision === null)
+        {
+            info.textContent =
+                "⚠ クラウド保存を中止しました。\n\n" +
+                "別の端末でデータが更新された可能性があります。\n" +
+                "現在のローカルデータは変更していません。\n" +
+                "クラウドとローカルを比較してください。";
+
+            alert(
+                "クラウドの更新番号が一致しません。\n" +
+                "データを保護するため、上書きを中止しました。"
+            );
+
+            return;
+        }
+
+        // ===================================
+        // 更新成功
+        // ===================================
+
+        const revision =
+            Number(newRevision);
+
+        setCloudBaseRevision(
+            userId,
+            revision
+        );
+
+        info.textContent =
+            "クラウドへの更新保存が完了しました。\n" +
+            `更新番号：${revision}`;
+
+        alert(
+            "クラウドへの更新保存が完了しました！"
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "クラウド更新保存失敗:",
+            error
+        );
+
+        info.textContent =
+            `クラウド更新保存に失敗しました：${error.message}`;
+    }
+    finally
+    {
+        button.disabled = false;
+    }
 }
