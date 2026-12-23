@@ -3272,3 +3272,62 @@ button:not(.character-manage-delete) {
 
     color: #216443;
 }
+/* =========================
+   クラウド画面のスクロール対応
+========================= */
+
+/* モーダル全体 */
+
+.cloud-auth-modal {
+    box-sizing: border-box;
+
+    overflow: hidden;
+}
+
+/* ウィンドウ */
+
+.cloud-auth-window {
+    display: flex;
+    flex-direction: column;
+
+    width: 420px;
+    max-width: 100%;
+
+    /* 画面より大きくならない */
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+
+    overflow: hidden;
+}
+
+/* ヘッダーは固定 */
+
+.cloud-auth-header {
+    flex-shrink: 0;
+}
+
+/* 内容部分だけスクロール */
+
+.cloud-auth-content {
+    flex: 1 1 auto;
+
+    min-height: 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    overscroll-behavior: contain;
+
+    -webkit-overflow-scrolling: touch;
+}
+
+/* スクロールバー */
+
+.cloud-auth-content::-webkit-scrollbar {
+    width: 7px;
+}
+
+.cloud-auth-content::-webkit-scrollbar-thumb {
+    background: #bac5df;
+    border-radius: 4px;
+}
