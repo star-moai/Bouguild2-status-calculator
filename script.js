@@ -17272,6 +17272,179 @@ async function checkCloudCharacterSave()
     }
 }
 // =======================================
+// クラウドとローカルの保存データ比較
+// =======================================
+
+async function compareCloudCharacterSave()
+{
+    const info =
+        document.getElementById("cloudSaveInfo");
+
+    const button =
+        document.getElementById("cloudCompareButton");
+
+    if(!info || !button)
+    {
+        return;
+    }
+
+    button.disabled = true;
+
+    info.textContent =
+        "保存データを比較しています...";
+
+    try
+    {
+        // ===================================
+        // クラウドのデータを取得
+        // ===================================
+
+        const { saved } =
+            await getCloudCharacterSave();
+
+        if(!saved)
+        {
+            info.textContent =
+                "クラウドに保存データがありません。";
+
+            return;
+        }
+
+        const cloudData =
+            saved.save_data;
+
+        // ===================================
+        // クラウドデータの形式を検証
+        // ===================================
+
+        validateCharacterImportData(cloudData);
+
+        // ===================================
+        // ローカルのデータを取得
+        // ===================================
+
+        const localSlots =
+            getCharacterSaveSlots();
+
+        const localDraft = {
+            currentSaveSlot,
+
+            data: getCharacterSaveData()
+        };
+
+        // ===================================
+        // 比較対象を作成
+        // ===================================
+
+        const cloudSlots =
+            cloudData.slots;
+
+        const cloudDraft = {
+            currentSaveSlot:
+                cloudData.draft.currentSaveSlot,
+
+            data:
+                cloudData.draft.data
+        };
+
+        // ===================================
+        // スロットごとの比較
+        // ===================================
+
+        const differentSlots = [];
+
+        for(let i = 0; i < SAVE_SLOT_COUNT; i++)
+        {
+            const local =
+                JSON.stringify(localSlots[i]);
+
+            const cloud =
+                JSON.stringify(cloudSlots[i]);
+
+            if(local !== cloud)
+            {
+                differentSlots.push(i + 1);
+            }
+        }
+
+        // ===================================
+        // 編集中データの比較
+        // ===================================
+
+        const draftDifferent =
+            JSON.stringify(localDraft) !==
+            JSON.stringify(cloudDraft);
+
+        // ===================================
+        // 保存件数
+        // ===================================
+
+        const localCount =
+            localSlots.filter(
+                slot => slot !== null
+            ).length;
+
+        const cloudCount =
+            cloudSlots.filter(
+                slot => slot !== null
+            ).length;
+
+        // ===================================
+        // 結果表示
+        // ===================================
+
+        let result =
+            `【ローカル】\n` +
+            `保存済み：${localCount}件\n\n` +
+            `【クラウド】\n` +
+            `保存済み：${cloudCount}件\n` +
+            `更新番号：${saved.revision}\n\n`;
+
+        if(differentSlots.length === 0)
+        {
+            result +=
+                "セーブスロット：一致\n";
+        }
+        else
+        {
+            result +=
+                `異なるスロット：${differentSlots.length}件\n`;
+
+            result +=
+                `対象：${differentSlots.join(", ")}\n`;
+        }
+
+        result +=
+            draftDifferent
+                ? "編集中データ：差異あり\n"
+                : "編集中データ：一致\n";
+
+        const allMatched =
+            differentSlots.length === 0 &&
+            !draftDifferent;
+
+        result += allMatched
+            ? "\n比較結果：一致しています"
+            : "\n比較結果：差異があります";
+
+        info.textContent = result;
+    }
+    catch(error)
+    {
+        console.error(
+            "クラウド比較失敗:",
+            error
+        );
+
+        info.textContent =
+            `比較に失敗しました：${error.message}`;
+    }
+    finally
+    {
+        button.disabled = false;
+    }
+}
+// =======================================
 // クラウドへの初回アップロード
 // =======================================
 
@@ -17434,6 +17607,22 @@ function initializeCloudSaveButtons()
             "cloudInitialUploadButton"
         );
 
+// =======================================
+// クラウド比較ボタン
+// =======================================
+
+const compareButton =
+    document.getElementById(
+        "cloudCompareButton"
+    );
+
+if(compareButton)
+{
+    compareButton.addEventListener(
+        "click",
+        compareCloudCharacterSave
+    );
+}
     if(checkButton)
     {
         checkButton.addEventListener(
