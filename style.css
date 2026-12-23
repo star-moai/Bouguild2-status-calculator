@@ -3240,3 +3240,35 @@ button:not(.character-manage-delete) {
 
     box-sizing: border-box;
 }
+/* =========================
+   クラウド保存操作
+========================= */
+
+#cloudSaveInfo {
+    padding: 10px;
+
+    background: #f1f5ff;
+
+    border: 1px solid #d4dff5;
+    border-radius: 5px;
+
+    color: #465a86;
+
+    font-size: 12px;
+
+    line-height: 1.7;
+
+    white-space: pre-line;
+}
+
+#cloudCheckButton {
+    background: #f4f7ff;
+    border-color: #aabce5;
+}
+
+#cloudInitialUploadButton {
+    background: #e8f4ed;
+    border-color: #91c7a8;
+
+    color: #216443;
+}
