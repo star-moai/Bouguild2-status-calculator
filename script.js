@@ -17516,6 +17516,202 @@ const draftDifferent =
     }
 }
 // =======================================
+// クラウドから保存データを復元
+// =======================================
+
+async function restoreCloudCharacterSave()
+{
+    const info =
+        document.getElementById(
+            "cloudSaveInfo"
+        );
+
+    const button =
+        document.getElementById(
+            "cloudRestoreButton"
+        );
+
+    if(!info || !button)
+    {
+        return;
+    }
+
+    button.disabled = true;
+
+    info.textContent =
+        "クラウドデータを取得しています...";
+
+    try
+    {
+        // ===================================
+        // クラウドデータを取得
+        // ===================================
+
+        const { saved } =
+            await getCloudCharacterSave();
+
+        if(!saved)
+        {
+            info.textContent =
+                "クラウドに保存データがありません。";
+
+            return;
+        }
+
+        const cloudData =
+            saved.save_data;
+
+        // ===================================
+        // データ形式の検証
+        // ===================================
+
+        validateCharacterImportData(
+            cloudData
+        );
+
+        // ===================================
+        // ローカルデータを取得
+        // ===================================
+
+        const localSlots =
+            getCharacterSaveSlots();
+
+        const localDraft = {
+            currentSaveSlot,
+
+            data: getCharacterSaveData()
+        };
+
+        const cloudDraft = {
+            currentSaveSlot:
+                cloudData.draft.currentSaveSlot,
+
+            data:
+                cloudData.draft.data
+        };
+
+        // ===================================
+        // 差異を確認
+        // ===================================
+
+        let differentSlotCount = 0;
+
+        for(let i = 0; i < SAVE_SLOT_COUNT; i++)
+        {
+            if(
+                !isSameJsonData(
+                    localSlots[i],
+                    cloudData.slots[i]
+                )
+            )
+            {
+                differentSlotCount++;
+            }
+        }
+
+        const draftDifferent =
+            !isSameJsonData(
+                localDraft,
+                cloudDraft
+            );
+
+        // ===================================
+        // 差異がない場合
+        // ===================================
+
+        if(
+            differentSlotCount === 0 &&
+            !draftDifferent
+        )
+        {
+            info.textContent =
+                "ローカルとクラウドのデータは一致しています。\n" +
+                "復元する必要はありません。";
+
+            return;
+        }
+
+        // ===================================
+        // 復元内容を確認
+        // ===================================
+
+        const cloudCount =
+            cloudData.slots.filter(
+                slot => slot !== null
+            ).length;
+
+        const localCount =
+            localSlots.filter(
+                slot => slot !== null
+            ).length;
+
+        const updatedAt =
+            new Date(
+                saved.updated_at
+            ).toLocaleString("ja-JP");
+
+        const ok = confirm(
+            "クラウドデータを復元しますか？\n\n" +
+
+            "【現在のローカル】\n" +
+            `保存済み：${localCount}件\n\n` +
+
+            "【クラウド】\n" +
+            `保存済み：${cloudCount}件\n` +
+            `更新番号：${saved.revision}\n` +
+            `最終更新：${updatedAt}\n\n` +
+
+            "【差異】\n" +
+            `異なるスロット：${differentSlotCount}件\n` +
+            `編集中データ：${draftDifferent ? "差異あり" : "一致"}\n\n` +
+
+            "復元すると現在のローカルデータが置き換わります。\n\n" +
+            "先にJSONバックアップを作成しておくことをおすすめします。"
+        );
+
+        if(!ok)
+        {
+            info.textContent =
+                "クラウドからの復元をキャンセルしました。";
+
+            return;
+        }
+
+        // ===================================
+        // JSONインポート機能を再利用
+        // ===================================
+
+        const json =
+            JSON.stringify(cloudData);
+
+        const blob =
+            new Blob(
+                [json],
+                {
+                    type:
+                        "application/json"
+                }
+            );
+
+        // 既存のインポート処理を利用
+        await importCharacterSaves(blob);
+    }
+    catch(error)
+    {
+        console.error(
+            "クラウド復元失敗:",
+            error
+        );
+
+        info.textContent =
+            `クラウドからの復元に失敗しました：${error.message}`;
+    }
+    finally
+    {
+        button.disabled = false;
+    }
+}
+// =======================================
 // クラウドへの初回アップロード
 // =======================================
 
@@ -17709,4 +17905,20 @@ if(compareButton)
             uploadInitialCharacterSave
         );
     }
+// =======================================
+// クラウド復元ボタン
+// =======================================
+
+const restoreButton =
+    document.getElementById(
+        "cloudRestoreButton"
+    );
+
+if(restoreButton)
+{
+    restoreButton.addEventListener(
+        "click",
+        restoreCloudCharacterSave
+    );
+}
 }
