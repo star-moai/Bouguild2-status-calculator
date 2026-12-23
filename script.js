@@ -468,6 +468,9 @@ initializeCharacterDraftPersistence();
 // クラウド認証
 await initializeCloudAuth();
 
+// クラウド保存操作
+initializeCloudSaveButtons();
+
 };
 
 // =======================================
@@ -17157,6 +17160,293 @@ async function initializeCloudAuth()
 
         setMessage(
             "クラウド認証状態を確認できませんでした。"
+        );
+    }
+}
+// =======================================
+// クラウド保存データを取得
+// =======================================
+
+async function getCloudCharacterSave()
+{
+    // 現在ログインしているユーザーを取得
+    const { data, error: authError } =
+        await cloudSupabase.auth.getUser();
+
+    if(authError || !data?.user)
+    {
+        throw new Error(
+            "クラウドにログインしていません"
+        );
+    }
+
+    const userId = data.user.id;
+
+    // ===================================
+    // 保存データを取得
+    // ===================================
+
+    const { data: saved, error } =
+        await cloudSupabase
+            .from("character_saves")
+            .select(
+                "user_id, save_data, revision, updated_at"
+            )
+            .eq("user_id", userId)
+            .maybeSingle();
+
+    if(error)
+    {
+        throw error;
+    }
+
+    return {
+        userId,
+        saved
+    };
+}
+// =======================================
+// クラウド保存状態を表示
+// =======================================
+
+async function checkCloudCharacterSave()
+{
+    const info =
+        document.getElementById(
+            "cloudSaveInfo"
+        );
+
+    if(!info)
+    {
+        return;
+    }
+
+    info.textContent =
+        "クラウドの保存状態を確認中...";
+
+    try
+    {
+        const { saved } =
+            await getCloudCharacterSave();
+
+        if(!saved)
+        {
+            info.textContent =
+                "クラウドの保存状態：データなし";
+
+            return;
+        }
+
+        const saveData =
+            saved.save_data;
+
+        const slots =
+            Array.isArray(saveData?.slots)
+                ? saveData.slots
+                : [];
+
+        const savedCount =
+            slots.filter(
+                slot => slot !== null
+            ).length;
+
+        const updatedAt =
+            new Date(
+                saved.updated_at
+            ).toLocaleString("ja-JP");
+
+        info.textContent =
+            `クラウド保存済み：${savedCount}件\n` +
+            `更新番号：${saved.revision}\n` +
+            `最終更新：${updatedAt}`;
+    }
+    catch(error)
+    {
+        console.error(
+            "クラウド保存状態の取得失敗:",
+            error
+        );
+
+        info.textContent =
+            "クラウド保存状態の取得に失敗しました";
+    }
+}
+// =======================================
+// クラウドへの初回アップロード
+// =======================================
+
+async function uploadInitialCharacterSave()
+{
+    const info =
+        document.getElementById(
+            "cloudSaveInfo"
+        );
+
+    const button =
+        document.getElementById(
+            "cloudInitialUploadButton"
+        );
+
+    if(!info || !button)
+    {
+        return;
+    }
+
+    button.disabled = true;
+
+    try
+    {
+        // ===================================
+        // クラウドの既存データを確認
+        // ===================================
+
+        const { userId, saved } =
+            await getCloudCharacterSave();
+
+        if(saved)
+        {
+            alert(
+                "クラウドには既に保存データがあります。\n" +
+                "誤った上書きを防ぐため、初回アップロードは実行しません。"
+            );
+
+            return;
+        }
+
+        // ===================================
+        // 現在のローカルデータを取得
+        // ===================================
+
+        const slots =
+            getCharacterSaveSlots();
+
+        const draft = {
+            version: SAVE_DATA_VERSION,
+
+            savedAt:
+                new Date().toISOString(),
+
+            currentSaveSlot,
+
+            data: getCharacterSaveData()
+        };
+
+        // 既存のJSON形式に合わせる
+        const saveData = {
+            format: "character-save-backup",
+
+            version: SAVE_DATA_VERSION,
+
+            exportedAt:
+                new Date().toISOString(),
+
+            slots,
+
+            draft
+        };
+
+        const savedCount =
+            slots.filter(
+                slot => slot !== null
+            ).length;
+
+        // ===================================
+        // 保存前の確認
+        // ===================================
+
+        const ok = confirm(
+            "現在の保存データをクラウドへ登録しますか？\n\n" +
+            `保存済みスロット：${savedCount}件\n` +
+            "編集中データ：あり\n\n" +
+            "クラウドにデータがない場合のみ登録します。"
+        );
+
+        if(!ok)
+        {
+            return;
+        }
+
+        info.textContent =
+            "クラウドへ保存しています...";
+
+        // ===================================
+        // 新規データとして登録
+        // ===================================
+
+        const { error } =
+            await cloudSupabase
+                .from("character_saves")
+                .insert({
+                    user_id: userId,
+                    save_data: saveData
+                });
+
+        if(error)
+        {
+            throw error;
+        }
+
+        // ===================================
+        // 保存成功
+        // ===================================
+
+        info.textContent =
+            "クラウドへの初回保存が完了しました";
+
+        await checkCloudCharacterSave();
+
+        alert(
+            "クラウドへの保存が完了しました！"
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "クラウドへの初回保存失敗:",
+            error
+        );
+
+        info.textContent =
+            "クラウドへの保存に失敗しました";
+
+        alert(
+            `クラウド保存失敗：${error.message}`
+        );
+    }
+    finally
+    {
+        button.disabled = false;
+    }
+}
+// =======================================
+// クラウド保存ボタンの初期化
+// =======================================
+
+function initializeCloudSaveButtons()
+{
+    const checkButton =
+        document.getElementById(
+            "cloudCheckButton"
+        );
+
+    const uploadButton =
+        document.getElementById(
+            "cloudInitialUploadButton"
+        );
+
+    if(checkButton)
+    {
+        checkButton.addEventListener(
+            "click",
+            checkCloudCharacterSave
+        );
+    }
+
+    if(uploadButton)
+    {
+        uploadButton.addEventListener(
+            "click",
+            uploadInitialCharacterSave
         );
     }
 }
