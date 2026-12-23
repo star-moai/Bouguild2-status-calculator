@@ -17286,6 +17286,63 @@ async function checkCloudCharacterSave()
     }
 }
 // =======================================
+// JSONのプロパティ順序を統一
+// =======================================
+
+function normalizeJsonForComparison(value)
+{
+    // 配列の場合
+    if(Array.isArray(value))
+    {
+        return value.map(
+            item => normalizeJsonForComparison(item)
+        );
+    }
+
+    // オブジェクトの場合
+    if(
+        value !== null &&
+        typeof value === "object"
+    )
+    {
+        const normalized = {};
+
+        // キーを並べ替える
+        const keys =
+            Object.keys(value).sort();
+
+        for(const key of keys)
+        {
+            normalized[key] =
+                normalizeJsonForComparison(
+                    value[key]
+                );
+        }
+
+        return normalized;
+    }
+
+    // 文字列・数値・真偽値・null
+    return value;
+}
+
+
+// =======================================
+// JSONの内容を比較
+// =======================================
+
+function isSameJsonData(a, b)
+{
+    return (
+        JSON.stringify(
+            normalizeJsonForComparison(a)
+        ) ===
+        JSON.stringify(
+            normalizeJsonForComparison(b)
+        )
+    );
+}
+// =======================================
 // クラウドとローカルの保存データ比較
 // =======================================
 
@@ -17367,28 +17424,28 @@ async function compareCloudCharacterSave()
 
         const differentSlots = [];
 
-        for(let i = 0; i < SAVE_SLOT_COUNT; i++)
-        {
-            const local =
-                JSON.stringify(localSlots[i]);
+for(let i = 0; i < SAVE_SLOT_COUNT; i++)
+{
+    const local =
+        localSlots[i];
 
-            const cloud =
-                JSON.stringify(cloudSlots[i]);
+    const cloud =
+        cloudSlots[i];
 
-            if(local !== cloud)
-            {
-                differentSlots.push(i + 1);
-            }
-        }
-
+    if(!isSameJsonData(local, cloud))
+    {
+        differentSlots.push(i + 1);
+    }
+}
         // ===================================
         // 編集中データの比較
         // ===================================
 
-        const draftDifferent =
-            JSON.stringify(localDraft) !==
-            JSON.stringify(cloudDraft);
-
+const draftDifferent =
+    !isSameJsonData(
+        localDraft,
+        cloudDraft
+    );
         // ===================================
         // 保存件数
         // ===================================
