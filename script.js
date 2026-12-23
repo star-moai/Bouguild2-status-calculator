@@ -17343,6 +17343,111 @@ function isSameJsonData(a, b)
     );
 }
 // =======================================
+// JSONデータの差異を詳しく調べる
+// =======================================
+
+function findJsonDifferences(
+    a,
+    b,
+    path = "",
+    results = [],
+    maxResults = 30
+)
+{
+    if(results.length >= maxResults)
+    {
+        return results;
+    }
+
+    // 両方が同じ値なら終了
+    if(Object.is(a, b))
+    {
+        return results;
+    }
+
+    // ===================================
+    // 配列の場合
+    // ===================================
+
+    if(Array.isArray(a) && Array.isArray(b))
+    {
+        const length =
+            Math.max(a.length, b.length);
+
+        for(let i = 0; i < length; i++)
+        {
+            findJsonDifferences(
+                a[i],
+                b[i],
+                `${path}[${i}]`,
+                results,
+                maxResults
+            );
+
+            if(results.length >= maxResults)
+            {
+                break;
+            }
+        }
+
+        return results;
+    }
+
+    // ===================================
+    // オブジェクトの場合
+    // ===================================
+
+    if(
+        a !== null &&
+        b !== null &&
+        typeof a === "object" &&
+        typeof b === "object" &&
+        !Array.isArray(a) &&
+        !Array.isArray(b)
+    )
+    {
+        const keys = new Set([
+            ...Object.keys(a),
+            ...Object.keys(b)
+        ]);
+
+        for(const key of keys)
+        {
+            const nextPath =
+                path
+                    ? `${path}.${key}`
+                    : key;
+
+            findJsonDifferences(
+                a[key],
+                b[key],
+                nextPath,
+                results,
+                maxResults
+            );
+
+            if(results.length >= maxResults)
+            {
+                break;
+            }
+        }
+
+        return results;
+    }
+
+    // ===================================
+    // 値の違いを記録
+    // ===================================
+
+    results.push({
+        path,
+        local: a,
+        cloud: b
+    });
+
+    return results;
+}
+// =======================================
 // クラウドとローカルの保存データ比較
 // =======================================
 
@@ -17446,6 +17551,26 @@ const draftDifferent =
         localDraft,
         cloudDraft
     );
+// =======================================
+// 編集中データの差異をコンソールに表示
+// =======================================
+
+if(draftDifferent)
+{
+    const differences =
+        findJsonDifferences(
+            localDraft,
+            cloudDraft
+        );
+
+    console.group(
+        "クラウドとローカルの編集中データの差異"
+    );
+
+    console.table(differences);
+
+    console.groupEnd();
+}
         // ===================================
         // 保存件数
         // ===================================
