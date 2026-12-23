@@ -17326,7 +17326,40 @@ function normalizeJsonForComparison(value)
     return value;
 }
 
+// =======================================
+// キャラクター比較用データの整理
+// =======================================
 
+function normalizeCharacterForComparison(data)
+{
+    if(!data || typeof data !== "object")
+    {
+        return data;
+    }
+
+    // 元データは変更しない
+    const result =
+        structuredClone(data);
+
+    // 計算結果は比較対象から除外
+    delete result.equipmentCalculated;
+
+    // UIの折りたたみ状態は比較対象から除外
+    delete result.collapsedGolemGroups;
+
+    // 魔造素材IDの型を統一
+    if(
+        result.material !== "" &&
+        result.material !== null &&
+        result.material !== undefined
+    )
+    {
+        result.material =
+            String(result.material);
+    }
+
+    return result;
+}
 // =======================================
 // JSONの内容を比較
 // =======================================
@@ -17546,10 +17579,30 @@ for(let i = 0; i < SAVE_SLOT_COUNT; i++)
         // 編集中データの比較
         // ===================================
 
+const comparableLocalDraft = {
+    currentSaveSlot:
+        localDraft.currentSaveSlot,
+
+    data:
+        normalizeCharacterForComparison(
+            localDraft.data
+        )
+};
+
+const comparableCloudDraft = {
+    currentSaveSlot:
+        cloudDraft.currentSaveSlot,
+
+    data:
+        normalizeCharacterForComparison(
+            cloudDraft.data
+        )
+};
+
 const draftDifferent =
     !isSameJsonData(
-        localDraft,
-        cloudDraft
+        comparableLocalDraft,
+        comparableCloudDraft
     );
 // =======================================
 // 編集中データの差異をコンソールに表示
@@ -17559,8 +17612,8 @@ if(draftDifferent)
 {
     const differences =
         findJsonDifferences(
-            localDraft,
-            cloudDraft
+    comparableLocalDraft,
+    comparableCloudDraft
         );
 
     console.group(
