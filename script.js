@@ -17949,6 +17949,53 @@ updateButton?.addEventListener(
     "click",
     updateCloudCharacterSave
 );
+// =======================================
+// 自動アップロード ON / OFF
+// =======================================
+
+const autoUploadButton =
+    document.getElementById(
+        "cloudAutoUploadButton"
+    );
+
+autoUploadButton?.addEventListener(
+    "click",
+    async () =>
+    {
+        if(cloudAutoUploadState.busy)
+        {
+            return;
+        }
+
+        if(cloudAutoUploadState.enabled)
+        {
+            stopCloudAutoUpload(
+                "自動アップロードをOFFにしました。"
+            );
+        }
+        else
+        {
+            await startCloudAutoUpload();
+        }
+    }
+);
+
+// ログアウトやアカウント変更時に停止
+cloudSupabase.auth.onAuthStateChange(
+    (_event, session) =>
+    {
+        if(
+            cloudAutoUploadState.enabled &&
+            session?.user?.id !==
+                cloudAutoUploadState.userId
+        )
+        {
+            stopCloudAutoUpload(
+                "ログイン状態が変わったため自動アップロードを停止しました。"
+            );
+        }
+    }
+);
 }
 // =======================================
 // クラウド同期の基準番号
@@ -18327,5 +18374,528 @@ async function updateCloudCharacterSave()
     finally
     {
         button.disabled = false;
+    }
+}
+// =======================================
+// クラウド自動アップロード状態
+// =======================================
+
+const cloudAutoUploadState = {
+    enabled: false,
+    starting: false,
+    busy: false,
+
+    userId: null,
+
+    // 最後にクラウドへ保存した内容
+    lastUploadedSignature: null,
+
+    // 変更検出
+    pendingSignature: null,
+    pendingSince: 0,
+
+    timer: null
+};
+
+
+// =======================================
+// 自動アップロード状態の表示
+// =======================================
+
+function setCloudAutoUploadStatus(message)
+{
+    const status =
+        document.getElementById(
+            "cloudAutoUploadStatus"
+        );
+
+    const button =
+        document.getElementById(
+            "cloudAutoUploadButton"
+        );
+
+    if(status)
+    {
+        status.textContent = message;
+    }
+
+    if(button)
+    {
+        button.textContent =
+            cloudAutoUploadState.enabled
+                ? "自動アップロード：ON"
+                : "自動アップロード：OFF";
+
+        button.dataset.enabled =
+            cloudAutoUploadState.enabled
+                ? "true"
+                : "false";
+
+        button.setAttribute(
+            "aria-pressed",
+            String(cloudAutoUploadState.enabled)
+        );
+
+        button.disabled =
+            cloudAutoUploadState.starting;
+    }
+}
+// =======================================
+// 現在の保存データを取得
+// =======================================
+
+function getCurrentCloudSnapshot()
+{
+    return {
+        slots: getCharacterSaveSlots(),
+
+        draft: {
+            currentSaveSlot,
+
+            data: getCharacterSaveData()
+        }
+    };
+}
+
+
+// =======================================
+// データの比較用文字列
+// =======================================
+
+function getCloudSnapshotSignature(snapshot)
+{
+    return JSON.stringify(
+        normalizeJsonForComparison(snapshot)
+    );
+}
+
+
+// =======================================
+// クラウド保存用データを生成
+// =======================================
+
+function createCloudSavePayload(snapshot)
+{
+    const now =
+        new Date().toISOString();
+
+    return {
+        format: "character-save-backup",
+
+        version: SAVE_DATA_VERSION,
+
+        exportedAt: now,
+
+        slots: snapshot.slots,
+
+        draft: {
+            version: SAVE_DATA_VERSION,
+
+            savedAt: now,
+
+            currentSaveSlot:
+                snapshot.draft.currentSaveSlot,
+
+            data:
+                snapshot.draft.data
+        }
+    };
+}
+// =======================================
+// 自動アップロード停止
+// =======================================
+
+function stopCloudAutoUpload(
+    message = "自動アップロードを停止しました。"
+)
+{
+    if(cloudAutoUploadState.timer !== null)
+    {
+        clearInterval(
+            cloudAutoUploadState.timer
+        );
+
+        cloudAutoUploadState.timer = null;
+    }
+
+    cloudAutoUploadState.enabled = false;
+
+    cloudAutoUploadState.userId = null;
+
+    cloudAutoUploadState.pendingSignature = null;
+    cloudAutoUploadState.pendingSince = 0;
+
+    cloudAutoUploadState.lastUploadedSignature = null;
+
+    setCloudAutoUploadStatus(message);
+}
+// =======================================
+// クラウド自動アップロード
+// =======================================
+
+async function processCloudAutoUpload()
+{
+    const auto =
+        cloudAutoUploadState;
+
+    // ===================================
+    // 実行条件を確認
+    // ===================================
+
+    if(
+        !auto.enabled ||
+        auto.busy ||
+        auto.starting ||
+        document.hidden ||
+        !characterAutoSaveReady
+    )
+    {
+        return;
+    }
+
+    let signature;
+    let snapshot;
+
+    try
+    {
+        snapshot =
+            getCurrentCloudSnapshot();
+
+        signature =
+            getCloudSnapshotSignature(
+                snapshot
+            );
+    }
+    catch(error)
+    {
+        console.error(error);
+
+        stopCloudAutoUpload(
+            "保存データの取得に失敗しました。"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // 変更がない場合
+    // ===================================
+
+    if(
+        signature ===
+        auto.lastUploadedSignature
+    )
+    {
+        auto.pendingSignature = null;
+        auto.pendingSince = 0;
+
+        return;
+    }
+
+    // ===================================
+    // 新しい変更を検出
+    // ===================================
+
+    if(
+        signature !==
+        auto.pendingSignature
+    )
+    {
+        auto.pendingSignature = signature;
+        auto.pendingSince = Date.now();
+
+        setCloudAutoUploadStatus(
+            "変更を検出しました。自動保存の準備中..."
+        );
+
+        return;
+    }
+
+    // ===================================
+    // 変更が落ち着くまで待つ
+    // ===================================
+
+    if(
+        Date.now() - auto.pendingSince < 2000
+    )
+    {
+        return;
+    }
+
+    // ===================================
+    // アップロード開始
+    // ===================================
+
+    auto.busy = true;
+
+    setCloudAutoUploadStatus(
+        "クラウドへ自動保存中..."
+    );
+
+    try
+    {
+        const userId = auto.userId;
+
+        // 現在の同期基準番号
+        const baseRevision =
+            getCloudBaseRevision(userId);
+
+        if(baseRevision === null)
+        {
+            throw new Error(
+                "同期基準番号がありません"
+            );
+        }
+
+        // ログイン状態の再確認
+        const { data: authData, error: authError } =
+            await cloudSupabase.auth.getUser();
+
+        if(
+            authError ||
+            authData?.user?.id !== userId
+        )
+        {
+            throw new Error(
+                "ログイン状態が変更されました"
+            );
+        }
+
+        // ===================================
+        // クラウド保存データを生成
+        // ===================================
+
+        const saveData =
+            createCloudSavePayload(
+                snapshot
+            );
+
+        validateCharacterImportData(
+            saveData
+        );
+
+        // ===================================
+        // 更新番号を指定して保存
+        // ===================================
+
+        const { data: newRevision, error } =
+            await cloudSupabase.rpc(
+                "update_character_saves_if_revision",
+                {
+                    p_expected_revision:
+                        baseRevision,
+
+                    p_save_data:
+                        saveData
+                }
+            );
+
+        if(error)
+        {
+            throw error;
+        }
+
+        // ===================================
+        // 競合検出
+        // ===================================
+
+        if(newRevision === null)
+        {
+            stopCloudAutoUpload(
+                "⚠ 競合を検出しました。\n" +
+                "別端末でクラウドデータが更新されています。\n" +
+                "自動アップロードを停止しました。"
+            );
+
+            return;
+        }
+
+        // ===================================
+        // 更新成功
+        // ===================================
+
+        const revision =
+            Number(newRevision);
+
+        setCloudBaseRevision(
+            userId,
+            revision
+        );
+
+        // 今回送信した内容を記録
+        auto.lastUploadedSignature =
+            signature;
+
+        auto.pendingSignature = null;
+        auto.pendingSince = 0;
+
+        setCloudAutoUploadStatus(
+            "☁ 自動保存済み\n" +
+            `更新番号：${revision}`
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "クラウド自動保存失敗:",
+            error
+        );
+
+        stopCloudAutoUpload(
+            "⚠ 自動保存に失敗しました。\n" +
+            error.message +
+            "\nローカルデータは保持されています。"
+        );
+    }
+    finally
+    {
+        auto.busy = false;
+    }
+}
+// =======================================
+// 自動アップロード開始
+// =======================================
+
+async function startCloudAutoUpload()
+{
+    const auto =
+        cloudAutoUploadState;
+
+    if(auto.enabled || auto.starting)
+    {
+        return;
+    }
+
+    auto.starting = true;
+
+    setCloudAutoUploadStatus(
+        "自動アップロードの開始準備中..."
+    );
+
+    try
+    {
+        // ===================================
+        // クラウドデータを取得
+        // ===================================
+
+        const { userId, saved } =
+            await getCloudCharacterSave();
+
+        if(!saved)
+        {
+            throw new Error(
+                "クラウドに保存データがありません"
+            );
+        }
+
+        validateCharacterImportData(
+            saved.save_data
+        );
+
+        // ===================================
+        // 同期基準番号を確認
+        // ===================================
+
+        const baseRevision =
+            getCloudBaseRevision(userId);
+
+        if(baseRevision === null)
+        {
+            throw new Error(
+                "先に同期基準を登録してください"
+            );
+        }
+
+        if(
+            baseRevision !==
+            Number(saved.revision)
+        )
+        {
+            throw new Error(
+                "クラウドの更新番号が変わっています。\n" +
+                "先にデータを比較してください。"
+            );
+        }
+
+        // ===================================
+        // ローカルデータと比較
+        // ===================================
+
+        const snapshot =
+            getCurrentCloudSnapshot();
+
+        const cloudSnapshot = {
+            slots:
+                saved.save_data.slots,
+
+            draft: {
+                currentSaveSlot:
+                    saved.save_data.draft.currentSaveSlot,
+
+                data:
+                    saved.save_data.draft.data
+            }
+        };
+
+        if(
+            !isSameJsonData(
+                snapshot,
+                cloudSnapshot
+            )
+        )
+        {
+            throw new Error(
+                "ローカルとクラウドの内容が異なります。\n" +
+                "先に内容を確認・同期してください。"
+            );
+        }
+
+        // ===================================
+        // 自動アップロードを有効化
+        // ===================================
+
+        auto.userId = userId;
+
+        auto.lastUploadedSignature =
+            getCloudSnapshotSignature(
+                snapshot
+            );
+
+        auto.pendingSignature = null;
+        auto.pendingSince = 0;
+
+        auto.enabled = true;
+
+        auto.timer = setInterval(
+            processCloudAutoUpload,
+            1000
+        );
+
+        setCloudAutoUploadStatus(
+            "☁ 自動アップロード有効\n" +
+            `同期基準番号：${baseRevision}`
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "自動アップロード開始失敗:",
+            error
+        );
+
+        stopCloudAutoUpload(
+            "自動アップロードを開始できません。\n" +
+            error.message
+        );
+    }
+    finally
+    {
+        auto.starting = false;
+
+        setCloudAutoUploadStatus(
+            document.getElementById(
+                "cloudAutoUploadStatus"
+            )?.textContent ?? ""
+        );
     }
 }
