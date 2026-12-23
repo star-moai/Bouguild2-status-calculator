@@ -3331,3 +3331,25 @@ button:not(.character-manage-delete) {
     background: #bac5df;
     border-radius: 4px;
 }
+/* =========================
+   クラウド復元ボタン
+========================= */
+
+#cloudRestoreButton {
+    background: #fff4e5;
+
+    border: 1px solid #e0ae61;
+
+    color: #8a5200;
+
+    font-weight: bold;
+}
+
+#cloudRestoreButton:hover {
+    background: #ffe6bd;
+}
+
+#cloudRestoreButton:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
