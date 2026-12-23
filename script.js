@@ -13827,6 +13827,74 @@ function updateCurrentSaveSlotDisplay()
             : `保存スロット：${currentSaveSlot}`;
 }
 // =======================================
+// キャラクター選択値を保存用に統一
+// =======================================
+
+function normalizeCharacterSelectionsForSave(data)
+{
+    const form = data.formValues ?? {};
+
+    // ===================================
+    // NPC
+    // ===================================
+
+    data.npc =
+        form.npcSelect ?? "";
+
+    // ===================================
+    // NPC進行度
+    // ===================================
+
+    data.npcPeriod =
+        form.npcPeriodSelect ?? "";
+
+    // ===================================
+    // 前職・現職
+    // ===================================
+
+    data.previousJob =
+        form.previousJobSelect ?? "";
+
+    data.currentJob =
+        form.currentJobSelect ?? "";
+
+    // ===================================
+    // 魔造素材
+    // ===================================
+
+    data.material =
+        form.materialSelect ?? "";
+
+    // ===================================
+    // 個性
+    // ===================================
+
+    data.personality1 =
+        form.personality1Select ?? "";
+
+    data.personality2 =
+        form.personality2Select ?? "";
+
+    // ===================================
+    // 種族
+    // ===================================
+
+    if(data.npc === "ユーザーメイク")
+    {
+        // ユーザーメイクでは選択欄のIDを使用
+        data.race =
+            form.raceSelect ?? "";
+    }
+    else
+    {
+        // NPCでは内部の種族IDを維持
+        data.race =
+            state.race;
+    }
+
+    return data;
+}
+// =======================================
 // キャラクター保存データを取得
 // =======================================
 function getCharacterSaveData()
@@ -13914,16 +13982,10 @@ function getCharacterSaveData()
         }
     });
 // =======================================
-// 選択欄の値を保存データへ反映
+// 選択項目と保存データの整合性を統一
 // =======================================
 
-// NPC進行度
-data.npcPeriod =
-    data.formValues.npcPeriodSelect ?? "";
-
-// 魔造素材
-data.material =
-    data.formValues.materialSelect ?? "";
+normalizeCharacterSelectionsForSave(data);
 
 return data;
 }
