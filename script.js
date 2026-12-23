@@ -17518,6 +17518,79 @@ function normalizeCharacterForComparison(data)
     return result;
 }
 // =======================================
+// セーブスロット比較用データの整理
+// =======================================
+
+function normalizeSaveSlotForComparison(slot)
+{
+    // 空きスロット
+    if(slot === null)
+    {
+        return null;
+    }
+
+    // 元の保存データを変更しない
+    const result = structuredClone(slot);
+
+    // キャラクター部分だけ正規化
+    result.data =
+        normalizeCharacterForComparison(
+            result.data
+        );
+
+    return result;
+}
+// =======================================
+// クラウド同期用データ全体の整理
+// =======================================
+
+function normalizeCloudSnapshotForComparison(snapshot)
+{
+    return {
+        // ===================================
+        // 100スロット
+        // ===================================
+
+        slots: snapshot.slots.map(
+            slot =>
+                normalizeSaveSlotForComparison(
+                    slot
+                )
+        ),
+
+        // ===================================
+        // 編集中データ
+        // ===================================
+
+        draft: {
+            currentSaveSlot:
+                snapshot.draft.currentSaveSlot,
+
+            data:
+                normalizeCharacterForComparison(
+                    snapshot.draft.data
+                )
+        }
+    };
+}
+// =======================================
+// クラウドとローカルの保存内容を比較
+// =======================================
+
+function isSameCloudSnapshot(a, b)
+{
+    const normalizedA =
+        normalizeCloudSnapshotForComparison(a);
+
+    const normalizedB =
+        normalizeCloudSnapshotForComparison(b);
+
+    return isSameJsonData(
+        normalizedA,
+        normalizedB
+    );
+}
+// =======================================
 // JSONの内容を比較
 // =======================================
 
@@ -17722,10 +17795,14 @@ async function compareCloudCharacterSave()
 for(let i = 0; i < SAVE_SLOT_COUNT; i++)
 {
     const local =
-        localSlots[i];
+        normalizeSaveSlotForComparison(
+            localSlots[i]
+        );
 
     const cloud =
-        cloudSlots[i];
+        normalizeSaveSlotForComparison(
+            cloudSlots[i]
+        );
 
     if(!isSameJsonData(local, cloud))
     {
@@ -17933,23 +18010,43 @@ async function restoreCloudCharacterSave()
 
         for(let i = 0; i < SAVE_SLOT_COUNT; i++)
         {
-            if(
-                !isSameJsonData(
-                    localSlots[i],
-                    cloudData.slots[i]
-                )
-            )
-            {
-                differentSlotCount++;
-            }
+if(
+    !isSameJsonData(
+        normalizeSaveSlotForComparison(
+            localSlots[i]
+        ),
+
+        normalizeSaveSlotForComparison(
+            cloudData.slots[i]
+        )
+    )
+)
+{
+    differentSlotCount++;
+}
         }
 
-        const draftDifferent =
-            !isSameJsonData(
-                localDraft,
-                cloudDraft
-            );
+const draftDifferent =
+    !isSameJsonData(
+        {
+            currentSaveSlot:
+                localDraft.currentSaveSlot,
 
+            data:
+                normalizeCharacterForComparison(
+                    localDraft.data
+                )
+        },
+        {
+            currentSaveSlot:
+                cloudDraft.currentSaveSlot,
+
+            data:
+                normalizeCharacterForComparison(
+                    cloudDraft.data
+                )
+        }
+    );
         // ===================================
         // 差異がない場合
         // ===================================
@@ -18461,12 +18558,16 @@ async function registerCloudSyncBase()
         // 内容が一致するか確認
         // ===================================
 
-        const slotsMatched =
-            isSameJsonData(
-                localSlots,
-                cloudData.slots
-            );
+const slotsMatched =
+    isSameJsonData(
+        localSlots.map(
+            normalizeSaveSlotForComparison
+        ),
 
+        cloudData.slots.map(
+            normalizeSaveSlotForComparison
+        )
+    );
 const draftMatched =
     isSameJsonData(
         {
@@ -18814,23 +18915,14 @@ function getCurrentCloudSnapshot()
 
 function getCloudSnapshotSignature(snapshot)
 {
-    const comparable = {
-        slots: snapshot.slots,
-
-        draft: {
-            currentSaveSlot:
-                snapshot.draft.currentSaveSlot,
-
-            data:
-                normalizeCharacterForComparison(
-                    snapshot.draft.data
-                )
-        }
-    };
+    const normalized =
+        normalizeCloudSnapshotForComparison(
+            snapshot
+        );
 
     return JSON.stringify(
         normalizeJsonForComparison(
-            comparable
+            normalized
         )
     );
 }
@@ -19204,20 +19296,15 @@ async function startCloudAutoUpload()
         };
 
 // ===================================
-// 計算結果を除外して比較
+// 共通の比較処理を使用
 // ===================================
 
-const localSignature =
-    getCloudSnapshotSignature(
-        snapshot
-    );
-
-const cloudSignature =
-    getCloudSnapshotSignature(
+if(
+    !isSameCloudSnapshot(
+        snapshot,
         cloudSnapshot
-    );
-
-if(localSignature !== cloudSignature)
+    )
+)
 {
     throw new Error(
         "ローカルとクラウドの内容が異なります。\n" +
