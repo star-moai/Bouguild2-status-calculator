@@ -2107,7 +2107,11 @@ function updateCharacterCreation()
     updateMaterial(
         selectedNpc
     );
-
+// NPC変更後の魔造素材を反映
+state.material =
+    document.getElementById(
+        "materialSelect"
+    ).value || "";
     updatePersonality1(
         selectedNpc
     );
@@ -3131,8 +3135,10 @@ function materialChanged()
             ).value
         );
 
-    state.material =
-        currentMaterial;
+state.material =
+    document.getElementById(
+        "materialSelect"
+    ).value || "";
 
     const wasGolem =
         GOLEM_MATERIAL_IDS.includes(
@@ -13858,6 +13864,12 @@ function getCharacterSaveData()
                 element.value;
         }
     });
+// =======================================
+// 魔造素材IDを選択欄と統一
+// =======================================
+
+data.material =
+    data.formValues.materialSelect ?? "";
 
     return data;
 }
@@ -14081,11 +14093,11 @@ function applyCharacterSaveData(data)
         data.personality2
     );
 
-    state.material =
-        document.getElementById(
-            "materialSelect"
-        ).value;
-
+// 魔造素材IDは選択欄の値に統一
+state.material =
+    document.getElementById(
+        "materialSelect"
+    ).value || "";
     // ===================================
     // ⑥ レベル
     // ===================================
