@@ -3427,3 +3427,47 @@ button:not(.character-manage-delete) {
 
     overflow-wrap: anywhere;
 }
+/* =========================
+   クラウド自動ダウンロード
+========================= */
+
+#cloudAutoDownloadButton {
+    background: #f2f2f2;
+
+    border: 1px solid #aaa;
+
+    color: #555;
+
+    font-weight: bold;
+}
+
+#cloudAutoDownloadButton[data-enabled="true"] {
+    background: #e4edff;
+
+    border-color: #819edc;
+
+    color: #294a93;
+}
+
+#cloudAutoDownloadStatus {
+    padding: 10px;
+
+    background: #f6f8fc;
+
+    border: 1px solid #dbe1ee;
+    border-radius: 5px;
+
+    color: #45516c;
+
+    font-size: 12px;
+    line-height: 1.7;
+
+    white-space: pre-line;
+
+    overflow-wrap: anywhere;
+}
+
+#cloudAutoDownloadButton:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
