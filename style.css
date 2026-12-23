@@ -3353,3 +3353,38 @@ button:not(.character-manage-delete) {
     opacity: 0.5;
     cursor: wait;
 }
+/* =========================
+   クラウド更新保存
+========================= */
+
+#cloudRegisterBaseButton {
+    background: #f1f4ff;
+
+    border: 1px solid #a0afe0;
+
+    color: #344c97;
+}
+
+#cloudUpdateButton {
+    background: #e5f5ec;
+
+    border: 1px solid #77b996;
+
+    color: #17633c;
+
+    font-weight: bold;
+}
+
+#cloudRegisterBaseButton:hover {
+    background: #dfe7ff;
+}
+
+#cloudUpdateButton:hover {
+    background: #d1eddf;
+}
+
+#cloudRegisterBaseButton:disabled,
+#cloudUpdateButton:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
