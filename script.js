@@ -13829,13 +13829,54 @@ function updateCurrentSaveSlotDisplay()
 // =======================================
 // キャラクター保存データを取得
 // =======================================
-
 function getCharacterSaveData()
 {
-    // stateをJSON形式でコピー
+    // ===================================
+    // 現在のstateをコピー
+    // ===================================
+
     const data = JSON.parse(
         JSON.stringify(state)
     );
+
+    // ===================================
+    // 再計算可能な情報を除外
+    // ===================================
+
+    // 通常装備の計算結果
+    delete data.equipmentCalculated;
+
+    // 固有装備の計算結果
+    delete data.fixedEquipmentCalculated;
+
+    // 魔造素材の計算結果
+    delete data.materialCalculated;
+
+    // 装備倍率
+    delete data.equipmentMultipliers;
+
+    // アイテムステータス倍率
+    delete data.itemStatMultipliers;
+
+    // 装備による基本能力値補正
+    delete data.equipmentBaseStatBonuses;
+
+    // 装備可能枠数
+    delete data.equipmentSlots;
+
+    // 獲得スキル
+    delete data.acquiredSkillIds;
+
+    // 有効・無効スキル
+    delete data.activeSkillIds;
+    delete data.inactiveSkillIds;
+
+    // ===================================
+    // 一時的なUI操作状態
+    // ===================================
+
+    // 現在選択中の装備スロット
+    delete data.selectedEquipmentIndex;
 
     // ===================================
     // HTML上の選択値も保存
@@ -17357,22 +17398,47 @@ function normalizeJsonForComparison(value)
 
 function normalizeCharacterForComparison(data)
 {
-    if(!data || typeof data !== "object")
+    if(
+        !data ||
+        typeof data !== "object"
+    )
     {
         return data;
     }
 
-    // 元データは変更しない
+    // 元データを変更しない
     const result =
         structuredClone(data);
 
-    // 計算結果は比較対象から除外
-    delete result.equipmentCalculated;
+    // ===================================
+    // 計算結果を比較対象から除外
+    // ===================================
 
-    // UIの折りたたみ状態は比較対象から除外
+    delete result.equipmentCalculated;
+    delete result.fixedEquipmentCalculated;
+    delete result.materialCalculated;
+
+    delete result.equipmentMultipliers;
+    delete result.itemStatMultipliers;
+    delete result.equipmentBaseStatBonuses;
+
+    delete result.equipmentSlots;
+
+    delete result.acquiredSkillIds;
+    delete result.activeSkillIds;
+    delete result.inactiveSkillIds;
+
+    // ===================================
+    // UI情報を比較対象から除外
+    // ===================================
+
+    delete result.selectedEquipmentIndex;
     delete result.collapsedGolemGroups;
 
+    // ===================================
     // 魔造素材IDの型を統一
+    // ===================================
+
     if(
         result.material !== "" &&
         result.material !== null &&
@@ -18335,12 +18401,27 @@ async function registerCloudSyncBase()
                 cloudData.slots
             );
 
-        const draftMatched =
-            isSameJsonData(
-                localDraft,
-                cloudDraft
-            );
+const draftMatched =
+    isSameJsonData(
+        {
+            currentSaveSlot:
+                localDraft.currentSaveSlot,
 
+            data:
+                normalizeCharacterForComparison(
+                    localDraft.data
+                )
+        },
+        {
+            currentSaveSlot:
+                cloudDraft.currentSaveSlot,
+
+            data:
+                normalizeCharacterForComparison(
+                    cloudDraft.data
+                )
+        }
+    );
         if(!slotsMatched || !draftMatched)
         {
             info.textContent =
@@ -18662,13 +18743,29 @@ function getCurrentCloudSnapshot()
 
 
 // =======================================
-// データの比較用文字列
+// クラウド同期用の比較文字列
 // =======================================
 
 function getCloudSnapshotSignature(snapshot)
 {
+    const comparable = {
+        slots: snapshot.slots,
+
+        draft: {
+            currentSaveSlot:
+                snapshot.draft.currentSaveSlot,
+
+            data:
+                normalizeCharacterForComparison(
+                    snapshot.draft.data
+                )
+        }
+    };
+
     return JSON.stringify(
-        normalizeJsonForComparison(snapshot)
+        normalizeJsonForComparison(
+            comparable
+        )
     );
 }
 
@@ -19040,19 +19137,27 @@ async function startCloudAutoUpload()
             }
         };
 
-        if(
-            !isSameJsonData(
-                snapshot,
-                cloudSnapshot
-            )
-        )
-        {
-            throw new Error(
-                "ローカルとクラウドの内容が異なります。\n" +
-                "先に内容を確認・同期してください。"
-            );
-        }
+// ===================================
+// 計算結果を除外して比較
+// ===================================
 
+const localSignature =
+    getCloudSnapshotSignature(
+        snapshot
+    );
+
+const cloudSignature =
+    getCloudSnapshotSignature(
+        cloudSnapshot
+    );
+
+if(localSignature !== cloudSignature)
+{
+    throw new Error(
+        "ローカルとクラウドの内容が異なります。\n" +
+        "先に内容を確認・同期してください。"
+    );
+}
         // ===================================
         // 自動アップロードを有効化
         // ===================================
