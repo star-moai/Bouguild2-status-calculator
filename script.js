@@ -1318,11 +1318,19 @@ function npcChanged()
         selectedNpc
     );
     
-    updateNpcPeriods(
-        selectedNpc
-    );
+// NPCに応じた進行度候補を更新
+updateNpcPeriods(
+    selectedNpc
+);
 
-    updateCharacterCreation();
+// 現在の進行度選択値をstateに反映
+state.npcPeriod =
+    document.getElementById(
+        "npcPeriodSelect"
+    ).value || "";
+
+updateCharacterCreation();
+    
     if(selectedNpc === "")
     {
         console.log(
@@ -13865,14 +13873,18 @@ function getCharacterSaveData()
         }
     });
 // =======================================
-// 魔造素材IDを選択欄と統一
+// 選択欄の値を保存データへ反映
 // =======================================
 
+// NPC進行度
+data.npcPeriod =
+    data.formValues.npcPeriodSelect ?? "";
+
+// 魔造素材
 data.material =
     data.formValues.materialSelect ?? "";
 
-    return data;
-}
+return data;
 // =======================================
 // キャラクター保存データを復元
 // =======================================
