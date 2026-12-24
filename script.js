@@ -19282,7 +19282,7 @@ function showCloudAutoSyncDirection(direction)
         messages[direction] ?? "不明な状態";
 
     console.log(
-        "[双方向同期]",
+        "[クラウド同期]",
         message
     );
 
@@ -19408,6 +19408,80 @@ async function checkCloudAutoSyncInitialState()
     }
 }
 // =======================================
+// 初回同期のデータ選択ダイアログ
+// =======================================
+
+function showCloudSyncChoiceDialog()
+{
+    return new Promise(resolve =>
+    {
+        const dialog =
+            document.getElementById(
+                "cloudSyncChoiceDialog"
+            );
+
+        const cloudButton =
+            document.getElementById(
+                "cloudSyncChooseCloudButton"
+            );
+
+        const localButton =
+            document.getElementById(
+                "cloudSyncChooseLocalButton"
+            );
+
+        const cancelButton =
+            document.getElementById(
+                "cloudSyncChooseCancelButton"
+            );
+
+        if(
+            !dialog ||
+            !cloudButton ||
+            !localButton ||
+            !cancelButton
+        )
+        {
+            resolve("cancel");
+            return;
+        }
+
+        // 選択結果を確定
+        function finish(result)
+        {
+            dialog.close();
+            resolve(result);
+        }
+
+        // クラウドを選択
+        cloudButton.onclick = () =>
+        {
+            finish("cloud");
+        };
+
+        // ローカルを選択
+        localButton.onclick = () =>
+        {
+            finish("local");
+        };
+
+        // キャンセル
+        cancelButton.onclick = () =>
+        {
+            finish("cancel");
+        };
+
+        // Escキーによるキャンセル
+        dialog.oncancel = event =>
+        {
+            event.preventDefault();
+            finish("cancel");
+        };
+
+        dialog.showModal();
+    });
+}
+// =======================================
 // 双方向同期の開始準備
 // =======================================
 
@@ -19430,7 +19504,7 @@ async function prepareCloudAutoSync()
     )
     {
         console.warn(
-            "[双方向同期] 既存の自動アップロード・ダウンロードをOFFにしてください。"
+            "[クラウド同期] 既存の自動アップロード・ダウンロードをOFFにしてください。"
         );
 
         return false;
@@ -19542,7 +19616,7 @@ async function prepareCloudAutoSync()
         sync.conflict = false;
 
         console.log(
-            "[双方向同期] 開始準備完了",
+            "[クラウド同期] 開始準備完了",
             {
                 userId,
                 revision
@@ -19554,7 +19628,7 @@ async function prepareCloudAutoSync()
     catch(error)
     {
         console.error(
-            "[双方向同期] 開始準備失敗:",
+            "[クラウド同期] 開始準備失敗:",
             error
         );
 
@@ -19644,7 +19718,7 @@ async function checkCloudAutoSyncDirection()
         if(beforeSignature !== afterSignature)
         {
             console.warn(
-                "[双方向同期] 通信中にローカルが変更されました。再判定します。"
+                "[クラウド同期] 通信中にローカルが変更されました。再判定します。"
             );
         }
 
@@ -19666,7 +19740,7 @@ async function checkCloudAutoSyncDirection()
     catch(error)
     {
         console.error(
-            "[双方向同期] 更新確認失敗:",
+            "[クラウド同期] 更新確認失敗:",
             error
         );
 
@@ -19858,7 +19932,7 @@ const wasEnabled = sync.enabled;
     )
     {
         throw new Error(
-            "双方向同期の基準情報がありません"
+            "クラウド同期の基準情報がありません"
         );
     }
 
@@ -20068,7 +20142,7 @@ const wasEnabled = sync.enabled;
     )
     {
         throw new Error(
-            "双方向同期の基準情報がありません"
+            "クラウド同期の基準情報がありません"
         );
     }
 
@@ -20382,7 +20456,7 @@ setCloudAutoSyncStatus(
     conflict ? "conflict" : "idle"
 );
     console.warn(
-        "[双方向同期]",
+        "[クラウド同期]",
         message
     );
 }
@@ -20754,7 +20828,7 @@ if(result.status === "cancelled")
             if(result.status === "downloaded")
             {
                 console.log(
-                    "[双方向同期] ダウンロード完了。ページを再読み込みします。"
+                    "[クラウド同期] ダウンロード完了。ページを再読み込みします。"
                 );
 
                 window.location.reload();
@@ -20770,7 +20844,7 @@ if(result.status === "cancelled")
     catch(error)
     {
         console.error(
-            "[双方向同期] 実行失敗:",
+            "[クラウド同期] 実行失敗:",
             error
         );
 
