@@ -701,13 +701,40 @@ function readSaveStorage(key, fallback)
     }
 }
 
+// =======================================
+// ローカル保存の競合確認
+// =======================================
 
+function canWriteLocalSave()
+{
+    if(!localSaveConflictState.detected)
+    {
+        return true;
+    }
+
+    console.warn(
+        "[ローカル保存]",
+        "別タブで保存内容が変更されているため、保存を中止しました。"
+    );
+
+    updateLocalSaveConflictWarning();
+
+    return false;
+}
 // =======================================
 // 保存データを書き込む
 // =======================================
 
 function writeSaveStorage(key, data)
 {
+    // ===================================
+// 別タブによる変更があれば保存しない
+// ===================================
+
+if(!canWriteLocalSave())
+{
+    return false;
+}
     try
     {
         localStorage.setItem(
