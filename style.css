@@ -3748,3 +3748,29 @@ button:not(.character-manage-delete) {
         font-size: 16px;
     }
 }
+/* =========================
+   複数タブ警告
+========================= */
+
+#multipleTabWarning {
+    margin-top: 6px;
+
+    padding: 8px 10px;
+
+    background: #fff3cd;
+    border: 1px solid #e5c46a;
+    border-radius: 6px;
+
+    color: #805b13;
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    white-space: pre-line;
+
+    max-width: 280px;
+}
+
+#multipleTabWarning[hidden] {
+    display: none;
+}
