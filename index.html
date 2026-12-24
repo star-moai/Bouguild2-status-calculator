@@ -337,6 +337,27 @@
 
                 <strong id="cloudUserEmail"></strong>
 
+
+
+<!-- ===================================
+     双方向自動同期
+=================================== -->
+
+<button
+    id="cloudAutoSyncButton"
+    type="button"
+    aria-pressed="false"
+>
+    双方向自動同期：OFF
+</button>
+
+<div
+    id="cloudAutoSyncStatus"
+    role="status"
+    aria-live="polite"
+>
+    双方向自動同期は停止しています。
+</div>                
                 
 <!-- ===================================
      詳細設定・手動操作
@@ -448,25 +469,6 @@
     </div>
 
 </details>
-<!-- ===================================
-     双方向自動同期
-=================================== -->
-
-<button
-    id="cloudAutoSyncButton"
-    type="button"
-    aria-pressed="false"
->
-    双方向自動同期：OFF
-</button>
-
-<div
-    id="cloudAutoSyncStatus"
-    role="status"
-    aria-live="polite"
->
-    双方向自動同期は停止しています。
-</div>                
 <div
     id="cloudSaveInfo"
     aria-live="polite"
