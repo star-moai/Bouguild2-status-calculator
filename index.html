@@ -365,7 +365,56 @@
 >
     クラウド自動同期は停止しています。
 </div>                
-                
+<!-- ===================================
+     初回同期データ選択ダイアログ
+=================================== -->
+
+<dialog id="cloudSyncChoiceDialog">
+
+    <div class="cloud-sync-choice-content">
+
+        <h3>
+            同期するデータを選択
+        </h3>
+
+        <p>
+            クラウドとこの端末のデータが異なります。
+            どちらのデータを使用するか選択してください。
+        </p>
+
+        <div class="cloud-sync-choice-warning">
+            選択したデータで、もう一方の保存内容が
+            置き換えられます。
+        </div>
+
+        <div class="cloud-sync-choice-buttons">
+
+            <button
+                id="cloudSyncChooseCloudButton"
+                type="button"
+            >
+                ☁️ クラウドのデータを使用
+            </button>
+
+            <button
+                id="cloudSyncChooseLocalButton"
+                type="button"
+            >
+                この端末のデータを使用
+            </button>
+
+            <button
+                id="cloudSyncChooseCancelButton"
+                type="button"
+            >
+                キャンセル
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>                
 <!-- ===================================
      詳細設定・手動操作
 =================================== -->
