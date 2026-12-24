@@ -3774,3 +3774,29 @@ button:not(.character-manage-delete) {
 #multipleTabWarning[hidden] {
     display: none;
 }
+/* =========================
+   ローカル保存競合警告
+========================= */
+
+#localSaveConflictWarning {
+    margin-top: 6px;
+
+    padding: 8px 10px;
+
+    background: #fdeaea;
+    border: 1px solid #e5a0a0;
+    border-radius: 6px;
+
+    color: #962d2d;
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    white-space: pre-line;
+
+    max-width: 280px;
+}
+
+#localSaveConflictWarning[hidden] {
+    display: none;
+}
