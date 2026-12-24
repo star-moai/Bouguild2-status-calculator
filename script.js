@@ -19608,6 +19608,143 @@ function stopCloudAutoDownload(
     setCloudAutoDownloadStatus(message);
 }
 // =======================================
+// 双方向同期用アップロード共通入口
+// =======================================
+
+async function uploadCloudAutoSyncSnapshot()
+{
+    const sync = cloudAutoSyncState;
+
+    // ===================================
+    // 同期基準の確認
+    // ===================================
+
+    if(
+        !sync.userId ||
+        sync.baseRevision === null ||
+        sync.baseSignature === null
+    )
+    {
+        throw new Error(
+            "双方向同期の基準情報がありません"
+        );
+    }
+
+    // ===================================
+    // 既存の自動同期との重複を防止
+    // ===================================
+
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.busy ||
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        throw new Error(
+            "既存の自動アップロード・ダウンロードが動作中です"
+        );
+    }
+
+    // ===================================
+    // 現在のローカルデータを取得
+    // ===================================
+
+    const snapshot =
+        getCurrentCloudSnapshot();
+
+    const signature =
+        getCloudSnapshotSignature(
+            snapshot
+        );
+
+    // 変更がなければ保存しない
+    if(signature === sync.baseSignature)
+    {
+        return {
+            status: "none"
+        };
+    }
+
+    // ===================================
+    // クラウドの現在状態を取得
+    // ===================================
+
+    const { userId, saved } =
+        await getCloudCharacterSave();
+
+    if(userId !== sync.userId)
+    {
+        throw new Error(
+            "ログインアカウントが変更されました"
+        );
+    }
+
+    if(!saved)
+    {
+        throw new Error(
+            "クラウドに保存データがありません"
+        );
+    }
+
+    const cloudRevision =
+        Number(saved.revision);
+
+    if(
+        !Number.isSafeInteger(cloudRevision) ||
+        cloudRevision < 1
+    )
+    {
+        throw new Error(
+            "クラウドの更新番号が不正です"
+        );
+    }
+
+    // ===================================
+    // 更新番号の競合確認
+    // ===================================
+
+    if(cloudRevision !== sync.baseRevision)
+    {
+        return {
+            status: "conflict",
+            cloudRevision
+        };
+    }
+
+    // ===================================
+    // 通信中のローカル変更を確認
+    // ===================================
+
+    const latestSnapshot =
+        getCurrentCloudSnapshot();
+
+    const latestSignature =
+        getCloudSnapshotSignature(
+            latestSnapshot
+        );
+
+    if(latestSignature !== signature)
+    {
+        return {
+            status: "local-changed"
+        };
+    }
+
+    // ===================================
+    // 実際の保存処理
+    // ===================================
+
+    // 次の段階で、既存の更新番号付き保存処理を接続する
+
+    return {
+        status: "ready",
+        userId,
+        baseRevision: sync.baseRevision,
+        snapshot: latestSnapshot
+    };
+}
+// =======================================
 // クラウド自動アップロード
 // =======================================
 
