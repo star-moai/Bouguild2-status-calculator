@@ -18961,7 +18961,197 @@ const cloudAutoDownloadState = {
 
     timer: null
 };
+// =======================================
+// 双方向自動同期の状態管理
+// =======================================
 
+const cloudAutoSyncState = {
+
+    // 自動同期が有効か
+    enabled: false,
+
+    // 開始処理中か
+    starting: false,
+
+    // 同期処理中か
+    busy: false,
+
+    // 競合が発生しているか
+    conflict: false,
+
+    // 同期対象のユーザーID
+    userId: null,
+
+    // 最後に同期した更新番号
+    baseRevision: null,
+
+    // 最後に同期したデータの比較情報
+    baseSignature: null,
+
+    // 定期確認用タイマー
+    timer: null
+
+};
+// =======================================
+// 双方向同期の基準を設定
+// =======================================
+
+function setCloudAutoSyncBase(
+    userId,
+    revision,
+    snapshot
+)
+{
+    const sync = cloudAutoSyncState;
+
+    if(
+        !userId ||
+        !Number.isSafeInteger(revision) ||
+        revision < 1
+    )
+    {
+        throw new Error(
+            "自動同期の基準情報が不正です"
+        );
+    }
+
+    sync.userId = userId;
+
+    sync.baseRevision = revision;
+
+    sync.baseSignature =
+        getCloudSnapshotSignature(
+            snapshot
+        );
+}
+// =======================================
+// 同期基準からローカルが変更されたか
+// =======================================
+
+function hasCloudAutoSyncLocalChanges()
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.baseSignature === null)
+    {
+        return null;
+    }
+
+    const snapshot =
+        getCurrentCloudSnapshot();
+
+    const signature =
+        getCloudSnapshotSignature(
+            snapshot
+        );
+
+    return signature !== sync.baseSignature;
+}
+// =======================================
+// 同期基準からクラウドが変更されたか
+// =======================================
+
+function hasCloudAutoSyncCloudChanges(
+    revision
+)
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.baseRevision === null)
+    {
+        return null;
+    }
+
+    if(
+        !Number.isSafeInteger(revision) ||
+        revision < 1
+    )
+    {
+        throw new Error(
+            "クラウドの更新番号が不正です"
+        );
+    }
+
+    // 更新番号が戻った場合は異常
+    if(revision < sync.baseRevision)
+    {
+        throw new Error(
+            "クラウドの更新番号が以前より小さくなっています"
+        );
+    }
+
+    return revision > sync.baseRevision;
+}
+// =======================================
+// 双方向同期の処理方向を判定
+// =======================================
+
+function getCloudAutoSyncDirection(
+    cloudRevision
+)
+{
+    const localChanged =
+        hasCloudAutoSyncLocalChanges();
+
+    const cloudChanged =
+        hasCloudAutoSyncCloudChanges(
+            cloudRevision
+        );
+
+    // 同期基準がない
+    if(
+        localChanged === null ||
+        cloudChanged === null
+    )
+    {
+        return "uninitialized";
+    }
+
+    // ローカルとクラウドの両方が変更
+    if(localChanged && cloudChanged)
+    {
+        return "conflict";
+    }
+
+    // ローカルのみ変更
+    if(localChanged)
+    {
+        return "upload";
+    }
+
+    // クラウドのみ変更
+    if(cloudChanged)
+    {
+        return "download";
+    }
+
+    // どちらも変更なし
+    return "none";
+}
+// =======================================
+// 双方向自動同期の状態を初期化
+// =======================================
+
+function resetCloudAutoSyncState()
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.timer !== null)
+    {
+        clearInterval(sync.timer);
+    }
+
+    sync.enabled = false;
+    sync.starting = false;
+    sync.busy = false;
+    sync.conflict = false;
+
+    sync.userId = null;
+    sync.baseRevision = null;
+    sync.baseSignature = null;
+
+    sync.timer = null;
+}
 
 // =======================================
 // 自動ダウンロード状態の表示
