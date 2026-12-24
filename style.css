@@ -3583,3 +3583,59 @@ button:not(.character-manage-delete) {
         padding: 10px;
     }
 }
+/* =========================
+   双方向同期ステータス色分け
+========================= */
+
+#cloudAutoSyncStatus {
+    padding: 12px;
+    border-radius: 8px;
+
+    font-size: 13px;
+    line-height: 1.7;
+
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+
+    transition:
+        background-color 0.2s,
+        border-color 0.2s,
+        color 0.2s;
+}
+
+/* 停止中 */
+#cloudAutoSyncStatus[data-status="idle"] {
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    color: #4b5563;
+}
+
+/* 同期済み */
+#cloudAutoSyncStatus[data-status="success"] {
+    background: #e8f5e9;
+    border: 1px solid #a5d6a7;
+    color: #256029;
+}
+
+/* 確認中・ダウンロード中 */
+#cloudAutoSyncStatus[data-status="checking"],
+#cloudAutoSyncStatus[data-status="downloading"] {
+    background: #e8f1ff;
+    border: 1px solid #a8c5ee;
+    color: #234d83;
+}
+
+/* アップロード中 */
+#cloudAutoSyncStatus[data-status="uploading"] {
+    background: #fff5db;
+    border: 1px solid #e5c46a;
+    color: #785500;
+}
+
+/* 競合・エラー */
+#cloudAutoSyncStatus[data-status="conflict"],
+#cloudAutoSyncStatus[data-status="error"] {
+    background: #fdeaea;
+    border: 1px solid #e7a3a3;
+    color: #982c2c;
+}
