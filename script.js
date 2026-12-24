@@ -19289,6 +19289,125 @@ function showCloudAutoSyncDirection(direction)
     return message;
 }
 // =======================================
+// 双方向同期開始前の状態を確認
+// =======================================
+
+async function checkCloudAutoSyncInitialState()
+{
+    // 通信前のローカル状態
+    const beforeSnapshot =
+        getCurrentCloudSnapshot();
+
+    const beforeSignature =
+        getCloudSnapshotSignature(
+            beforeSnapshot
+        );
+
+    try
+    {
+        // クラウドデータを取得
+        const { userId, saved } =
+            await getCloudCharacterSave();
+
+        // 通信後のローカル状態
+        const currentSnapshot =
+            getCurrentCloudSnapshot();
+
+        const currentSignature =
+            getCloudSnapshotSignature(
+                currentSnapshot
+            );
+
+        // 通信中に変更された場合
+        if(
+            beforeSignature !==
+            currentSignature
+        )
+        {
+            return {
+                status: "local-changed",
+                userId
+            };
+        }
+
+        // クラウドにデータがない場合
+        if(!saved)
+        {
+            return {
+                status: "cloud-empty",
+                userId,
+                localSnapshot: currentSnapshot
+            };
+        }
+
+        const revision =
+            Number(saved.revision);
+
+        if(
+            !Number.isSafeInteger(revision) ||
+            revision < 1
+        )
+        {
+            throw new Error(
+                "クラウドの更新番号が不正です"
+            );
+        }
+
+        // 保存形式を検証
+        validateCharacterImportData(
+            saved.save_data
+        );
+
+        const cloudSnapshot = {
+            slots: saved.save_data.slots,
+
+            draft: {
+                currentSaveSlot:
+                    saved.save_data.draft.currentSaveSlot,
+
+                data:
+                    saved.save_data.draft.data
+            }
+        };
+
+        // 内容が一致する場合
+        if(
+            isSameCloudSnapshot(
+                currentSnapshot,
+                cloudSnapshot
+            )
+        )
+        {
+            return {
+                status: "same",
+                userId,
+                revision
+            };
+        }
+
+        // 内容が異なる場合
+        return {
+            status: "different",
+            userId,
+            revision,
+            localSnapshot: currentSnapshot,
+            cloudSnapshot
+        };
+    }
+    catch(error)
+    {
+        console.error(
+            "初回同期状態の確認失敗:",
+            error
+        );
+
+        return {
+            status: "error",
+            message: error.message
+        };
+    }
+}
+// =======================================
 // 双方向同期の開始準備
 // =======================================
 
