@@ -336,7 +336,28 @@ function initializeLocalSaveConflictDetection()
             {
                 return;
             }
+// ===================================
+// 保存データの変更内容を確認
+// ===================================
 
+console.log(
+    "[別タブ保存変更の検出]",
+    {
+        key: event.key,
+
+        oldLength:
+            event.oldValue?.length ?? 0,
+
+        newLength:
+            event.newValue?.length ?? 0,
+
+        oldValue:
+            event.oldValue,
+
+        newValue:
+            event.newValue
+    }
+);
             localSaveConflictState.detected = true;
 
             localSaveConflictState.changedKeys.add(
