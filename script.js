@@ -18496,24 +18496,26 @@ autoSyncButton?.addEventListener(
     "click",
     async () =>
     {
-        if(
-            cloudAutoSyncState.busy ||
-            cloudAutoSyncState.starting
-        )
-        {
-            return;
-        }
+// ON中なら通信中でもOFF操作を受け付ける
+if(cloudAutoSyncState.enabled)
+{
+    stopCloudAutoSync(
+        "双方向自動同期をOFFにしました。"
+    );
 
-        if(cloudAutoSyncState.enabled)
-        {
-            stopCloudAutoSync(
-                "双方向自動同期をOFFにしました。"
-            );
-        }
-        else
-        {
-            await startCloudAutoSync();
-        }
+    return;
+}
+
+// OFFからONにする場合は処理中なら拒否
+if(
+    cloudAutoSyncState.busy ||
+    cloudAutoSyncState.starting
+)
+{
+    return;
+}
+
+await startCloudAutoSync();
     }
 );    
 }
@@ -20065,8 +20067,10 @@ function setCloudAutoSyncStatus(message)
             String(sync.enabled)
         );
 
-        button.disabled =
-            sync.starting || sync.busy;
+// ON中は同期処理中でもOFF操作を許可
+button.disabled =
+    !sync.enabled &&
+    (sync.starting || sync.busy);
     }
 }
 // =======================================
@@ -20402,10 +20406,17 @@ setCloudAutoSyncStatus(
             message: error.message
         };
     }
-    finally
-    {
-        sync.busy = false;
-    }
+finally
+{
+    sync.busy = false;
+
+    // 同期処理終了後にボタン状態を更新
+    setCloudAutoSyncStatus(
+        document.getElementById(
+            "cloudAutoSyncStatus"
+        )?.textContent ?? ""
+    );
+}
 }
 // =======================================
 // 更新番号付きクラウド保存の共通処理
