@@ -20163,7 +20163,10 @@ if(
 // 双方向自動同期の状態表示
 // =======================================
 
-function setCloudAutoSyncStatus(message)
+function setCloudAutoSyncStatus(
+    message,
+    type = "idle"
+)
 {
     const sync = cloudAutoSyncState;
 
@@ -20180,6 +20183,9 @@ function setCloudAutoSyncStatus(message)
     if(status)
     {
         status.textContent = message;
+
+        // 状態ごとの色分け
+        status.dataset.status = type;
     }
 
     if(button)
@@ -20197,10 +20203,10 @@ function setCloudAutoSyncStatus(message)
             String(sync.enabled)
         );
 
-// ON中は同期処理中でもOFF操作を許可
-button.disabled =
-    !sync.enabled &&
-    (sync.starting || sync.busy);
+        // ON中は通信中でもOFFにできる
+        button.disabled =
+            !sync.enabled &&
+            (sync.starting || sync.busy);
     }
 }
 // =======================================
@@ -20248,8 +20254,13 @@ function stopCloudAutoSync(
     sync.conflict = conflict;
 // 手動停止・競合停止時は自動再開しない
 clearCloudAutoSyncResume();
-    setCloudAutoSyncStatus(message);
-
+setCloudAutoSyncStatus(
+    conflict
+        ? "🔴 データの競合が発生しました。\n" +
+          "手動で内容を確認してください。"
+        : message,
+    conflict ? "conflict" : "idle"
+);
     console.warn(
         "[双方向同期]",
         message
@@ -20330,10 +20341,11 @@ saveCloudAutoSyncResume(
         10000
     );
 
-    setCloudAutoSyncStatus(
-        "☁ 双方向自動同期が有効です。\n" +
-        `同期基準番号：${sync.baseRevision}`
-    );
+setCloudAutoSyncStatus(
+    "🟢 クラウドと同期済み\n" +
+    `更新番号：${sync.baseRevision}`,
+    "success"
+);
 }
 // =======================================
 // ページ再読み込み後の双方向同期再開
@@ -20444,10 +20456,10 @@ const generation = sync.generation;
 
 // 手動テスト時はenabled=falseでも実行可能
 const wasEnabled = sync.enabled;
-    setCloudAutoSyncStatus(
-        "クラウドとの同期状態を確認しています..."
-    );
-
+setCloudAutoSyncStatus(
+    "🔄 同期状態を確認しています...",
+    "checking"
+);
     try
     {
         // ===================================
@@ -20513,10 +20525,11 @@ if(
 
 if(direction === "none")
 {
-    setCloudAutoSyncStatus(
-        "☁ 同期済み\n" +
-        `更新番号：${sync.baseRevision}`
-    );
+setCloudAutoSyncStatus(
+    "🟢 クラウドと同期済み\n" +
+    `更新番号：${sync.baseRevision}`,
+    "success"
+);
 
     return {
         status: "none"
@@ -20557,7 +20570,8 @@ if(direction === "none")
         if(direction === "upload")
         {
 setCloudAutoSyncStatus(
-    "ローカルの変更をクラウドへ保存しています..."
+    "🟡 クラウドへ保存しています...",
+    "uploading"
 );
 if(
     sync.generation !== generation ||
@@ -20584,8 +20598,9 @@ if(result.status === "cancelled")
 if(result.status === "saved")
 {
     setCloudAutoSyncStatus(
-        "☁ クラウドへ保存しました。\n" +
-        `更新番号：${result.revision}`
+        "🟢 クラウドと同期済み\n" +
+        `更新番号：${result.revision}`,
+        "success"
     );
 }
             return result;
@@ -20598,7 +20613,8 @@ if(result.status === "saved")
         if(direction === "download")
         {
 setCloudAutoSyncStatus(
-    "クラウドの変更をダウンロードしています..."
+    "🔵 クラウドから更新しています...",
+    "downloading"
 );
 if(
     sync.generation !== generation ||
@@ -20638,10 +20654,16 @@ if(result.status === "cancelled")
             error
         );
 
-        stopCloudAutoSync(
-            "同期処理でエラーが発生しました。"
-        );
+stopCloudAutoSync(
+    "⚠️ 同期できませんでした。\n" +
+    "通信状態を確認してください。"
+);
 
+setCloudAutoSyncStatus(
+    "⚠️ 同期できませんでした。\n" +
+    "通信状態を確認してください。",
+    "error"
+);
         return {
             status: "error",
             message: error.message
