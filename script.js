@@ -19745,6 +19745,90 @@ async function uploadCloudAutoSyncSnapshot()
     };
 }
 // =======================================
+// 更新番号付きクラウド保存の共通処理
+// =======================================
+
+async function saveCloudSnapshotWithRevision(
+    userId,
+    expectedRevision,
+    snapshot
+)
+{
+    if(
+        !userId ||
+        !Number.isSafeInteger(expectedRevision) ||
+        expectedRevision < 1
+    )
+    {
+        throw new Error(
+            "クラウド保存の基準情報が不正です"
+        );
+    }
+
+    // ログイン状態を確認
+    const { data: authData, error: authError } =
+        await cloudSupabase.auth.getUser();
+
+    if(
+        authError ||
+        authData?.user?.id !== userId
+    )
+    {
+        throw new Error(
+            "ログイン状態が変更されました"
+        );
+    }
+
+    // 保存データを生成
+    const saveData =
+        createCloudSavePayload(snapshot);
+
+    validateCharacterImportData(saveData);
+
+    // 更新番号を条件に保存
+    const { data: newRevision, error } =
+        await cloudSupabase.rpc(
+            "update_character_saves_if_revision",
+            {
+                p_expected_revision:
+                    expectedRevision,
+
+                p_save_data:
+                    saveData
+            }
+        );
+
+    if(error)
+    {
+        throw error;
+    }
+
+    // 競合
+    if(newRevision === null)
+    {
+        return {
+            status: "conflict"
+        };
+    }
+
+    const revision = Number(newRevision);
+
+    if(
+        !Number.isSafeInteger(revision) ||
+        revision <= expectedRevision
+    )
+    {
+        throw new Error(
+            "クラウド保存後の更新番号が不正です"
+        );
+    }
+
+    return {
+        status: "saved",
+        revision
+    };
+}
+// =======================================
 // クラウド自動アップロード
 // =======================================
 
@@ -19862,81 +19946,42 @@ async function processCloudAutoUpload()
             );
         }
 
-        // ログイン状態の再確認
-        const { data: authData, error: authError } =
-            await cloudSupabase.auth.getUser();
+// ===================================
+// 共通の更新番号付き保存処理
+// ===================================
 
-        if(
-            authError ||
-            authData?.user?.id !== userId
-        )
-        {
-            throw new Error(
-                "ログイン状態が変更されました"
-            );
-        }
+const result =
+    await saveCloudSnapshotWithRevision(
+        userId,
+        baseRevision,
+        snapshot
+    );
 
-        // ===================================
-        // クラウド保存データを生成
-        // ===================================
+// ===================================
+// 競合検出
+// ===================================
 
-        const saveData =
-            createCloudSavePayload(
-                snapshot
-            );
+if(result.status === "conflict")
+{
+    stopCloudAutoUpload(
+        "⚠ 競合を検出しました。\n" +
+        "別端末でクラウドデータが更新されています。\n" +
+        "自動アップロードを停止しました。"
+    );
 
-        validateCharacterImportData(
-            saveData
-        );
+    return;
+}
 
-        // ===================================
-        // 更新番号を指定して保存
-        // ===================================
+// ===================================
+// 更新成功
+// ===================================
 
-        const { data: newRevision, error } =
-            await cloudSupabase.rpc(
-                "update_character_saves_if_revision",
-                {
-                    p_expected_revision:
-                        baseRevision,
+const revision = result.revision;
 
-                    p_save_data:
-                        saveData
-                }
-            );
-
-        if(error)
-        {
-            throw error;
-        }
-
-        // ===================================
-        // 競合検出
-        // ===================================
-
-        if(newRevision === null)
-        {
-            stopCloudAutoUpload(
-                "⚠ 競合を検出しました。\n" +
-                "別端末でクラウドデータが更新されています。\n" +
-                "自動アップロードを停止しました。"
-            );
-
-            return;
-        }
-
-        // ===================================
-        // 更新成功
-        // ===================================
-
-        const revision =
-            Number(newRevision);
-
-        setCloudBaseRevision(
-            userId,
-            revision
-        );
-
+setCloudBaseRevision(
+    userId,
+    revision
+);
         // 今回送信した内容を記録
         auto.lastUploadedSignature =
             signature;
