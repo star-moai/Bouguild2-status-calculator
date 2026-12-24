@@ -16888,6 +16888,8 @@ async function importCharacterSaves(file)
 
 function updateCloudAuthUI(user)
 {
+    // ログインフォームの表示を更新
+    updateCloudLoginFormVisibility(user);
     const status =
         document.getElementById(
             "cloudAuthStatus"
@@ -16943,6 +16945,26 @@ function updateCloudAuthUI(user)
 
         userEmail.textContent = "";
     }
+}
+// =======================================
+// クラウドログインフォームの表示切り替え
+// =======================================
+
+function updateCloudLoginFormVisibility(user)
+{
+    const formArea =
+        document.getElementById(
+            "cloudLoginFormArea"
+        );
+
+    if(!formArea)
+    {
+        return;
+    }
+
+    // ログイン中はフォームを隠す
+    formArea.style.display =
+        user ? "none" : "";
 }
 // =======================================
 // クラウド認証の初期化
