@@ -3639,3 +3639,112 @@ button:not(.character-manage-delete) {
     border: 1px solid #e7a3a3;
     color: #982c2c;
 }
+/* =========================
+   初回同期データ選択ダイアログ
+========================= */
+
+#cloudSyncChoiceDialog {
+    width: min(90vw, 420px);
+    max-height: 85vh;
+
+    padding: 0;
+
+    border: 1px solid #cbd3e2;
+    border-radius: 12px;
+
+    background: #fff;
+    color: #333;
+
+    box-shadow:
+        0 12px 35px rgba(0, 0, 0, 0.25);
+
+    overflow-y: auto;
+}
+
+#cloudSyncChoiceDialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.cloud-sync-choice-content {
+    padding: 22px;
+}
+
+.cloud-sync-choice-content h3 {
+    margin: 0 0 14px;
+
+    font-size: 18px;
+    color: #334f86;
+}
+
+.cloud-sync-choice-content p {
+    margin-bottom: 14px;
+
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.cloud-sync-choice-warning {
+    padding: 12px;
+
+    margin-bottom: 18px;
+
+    background: #fff3e0;
+    border: 1px solid #e6c48a;
+    border-radius: 6px;
+
+    color: #815a20;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.cloud-sync-choice-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cloud-sync-choice-buttons button {
+    width: 100%;
+    min-height: 44px;
+
+    padding: 12px;
+
+    border-radius: 6px;
+
+    font-size: 14px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+/* クラウドを使用 */
+#cloudSyncChooseCloudButton {
+    background: #e8f0ff;
+    border: 1px solid #9cb8e6;
+    color: #315a9d;
+}
+
+/* ローカルを使用 */
+#cloudSyncChooseLocalButton {
+    background: #e8f5e9;
+    border: 1px solid #a5d6a7;
+    color: #286a35;
+}
+
+/* キャンセル */
+#cloudSyncChooseCancelButton {
+    background: #f3f4f6;
+    border: 1px solid #cbd0d8;
+    color: #555;
+}
+
+@media (max-width: 600px) {
+    .cloud-sync-choice-content {
+        padding: 18px;
+    }
+
+    .cloud-sync-choice-content h3 {
+        font-size: 16px;
+    }
+}
