@@ -18482,6 +18482,40 @@ cloudSupabase.auth.onAuthStateChange(
         }
     }
 );
+
+// =======================================
+// 双方向自動同期 ON / OFF
+// =======================================
+
+const autoSyncButton =
+    document.getElementById(
+        "cloudAutoSyncButton"
+    );
+
+autoSyncButton?.addEventListener(
+    "click",
+    async () =>
+    {
+        if(
+            cloudAutoSyncState.busy ||
+            cloudAutoSyncState.starting
+        )
+        {
+            return;
+        }
+
+        if(cloudAutoSyncState.enabled)
+        {
+            stopCloudAutoSync(
+                "双方向自動同期をOFFにしました。"
+            );
+        }
+        else
+        {
+            await startCloudAutoSync();
+        }
+    }
+);    
 }
 // =======================================
 // クラウド同期の基準番号
@@ -19994,6 +20028,48 @@ async function downloadCloudAutoSyncSnapshot()
     };
 }
 // =======================================
+// 双方向自動同期の状態表示
+// =======================================
+
+function setCloudAutoSyncStatus(message)
+{
+    const sync = cloudAutoSyncState;
+
+    const status =
+        document.getElementById(
+            "cloudAutoSyncStatus"
+        );
+
+    const button =
+        document.getElementById(
+            "cloudAutoSyncButton"
+        );
+
+    if(status)
+    {
+        status.textContent = message;
+    }
+
+    if(button)
+    {
+        button.textContent =
+            sync.enabled
+                ? "双方向自動同期：ON"
+                : "双方向自動同期：OFF";
+
+        button.dataset.enabled =
+            String(sync.enabled);
+
+        button.setAttribute(
+            "aria-pressed",
+            String(sync.enabled)
+        );
+
+        button.disabled =
+            sync.starting || sync.busy;
+    }
+}
+// =======================================
 // 双方向自動同期を停止
 // =======================================
 
@@ -20013,9 +20089,88 @@ function stopCloudAutoSync(
     sync.enabled = false;
     sync.conflict = conflict;
 
+    setCloudAutoSyncStatus(message);
+
     console.warn(
         "[双方向同期]",
         message
+    );
+}
+// =======================================
+// 双方向自動同期を開始
+// =======================================
+
+async function startCloudAutoSync()
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.enabled || sync.starting)
+    {
+        return;
+    }
+
+    // ===================================
+    // 既存の自動同期との併用禁止
+    // ===================================
+
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.starting ||
+        cloudAutoUploadState.busy ||
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.starting ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        setCloudAutoSyncStatus(
+            "先に自動アップロード・自動ダウンロードをOFFにしてください。"
+        );
+
+        return;
+    }
+
+    setCloudAutoSyncStatus(
+        "双方向自動同期の開始準備中..."
+    );
+
+    // ===================================
+    // 同期基準を確認
+    // ===================================
+
+    const ready =
+        await prepareCloudAutoSync();
+
+    if(!ready)
+    {
+        setCloudAutoSyncStatus(
+            "開始できませんでした。\n" +
+            "クラウドとの一致状態と同期基準を確認してください。"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // 自動同期を有効化
+    // ===================================
+
+    sync.enabled = true;
+    sync.conflict = false;
+
+    sync.timer = setInterval(
+        () =>
+        {
+            if(!document.hidden)
+            {
+                processCloudAutoSync();
+            }
+        },
+        10000
+    );
+
+    setCloudAutoSyncStatus(
+        "☁ 双方向自動同期が有効です。\n" +
+        `同期基準番号：${sync.baseRevision}`
     );
 }
 // =======================================
@@ -20078,6 +20233,10 @@ async function processCloudAutoSync()
 
     sync.busy = true;
 
+    setCloudAutoSyncStatus(
+        "クラウドとの同期状態を確認しています..."
+    );
+
     try
     {
         // ===================================
@@ -20131,12 +20290,17 @@ async function processCloudAutoSync()
         // 変更なし
         // ===================================
 
-        if(direction === "none")
-        {
-            return {
-                status: "none"
-            };
-        }
+if(direction === "none")
+{
+    setCloudAutoSyncStatus(
+        "☁ 同期済み\n" +
+        `更新番号：${sync.baseRevision}`
+    );
+
+    return {
+        status: "none"
+    };
+}
 
         // ===================================
         // 競合
@@ -20171,6 +20335,9 @@ async function processCloudAutoSync()
 
         if(direction === "upload")
         {
+setCloudAutoSyncStatus(
+    "ローカルの変更をクラウドへ保存しています..."
+);
             const result =
                 await uploadCloudAutoSyncSnapshot();
 
@@ -20181,7 +20348,13 @@ async function processCloudAutoSync()
                     true
                 );
             }
-
+if(result.status === "saved")
+{
+    setCloudAutoSyncStatus(
+        "☁ クラウドへ保存しました。\n" +
+        `更新番号：${result.revision}`
+    );
+}
             return result;
         }
 
@@ -20191,6 +20364,9 @@ async function processCloudAutoSync()
 
         if(direction === "download")
         {
+setCloudAutoSyncStatus(
+    "クラウドの変更をダウンロードしています..."
+);
             const result =
                 await downloadCloudAutoSyncSnapshot();
 
