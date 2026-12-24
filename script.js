@@ -700,7 +700,28 @@ function readSaveStorage(key, fallback)
         return fallback;
     }
 }
+// =======================================
+// ローカル保存競合の通知
+// =======================================
 
+let localSaveConflictNoticeShown = false;
+
+function showLocalSaveConflictNotice()
+{
+    // 同じ警告を何度も表示しない
+    if(localSaveConflictNoticeShown)
+    {
+        return;
+    }
+
+    localSaveConflictNoticeShown = true;
+
+    alert(
+        "⚠ 別のタブで保存データが更新されています。\n\n" +
+        "このタブからの保存は停止しています。\n" +
+        "編集内容を確認してから、ページを再読み込みしてください。"
+    );
+}
 // =======================================
 // ローカル保存の競合確認
 // =======================================
@@ -717,7 +738,11 @@ function canWriteLocalSave()
         "別タブで保存内容が変更されているため、保存を中止しました。"
     );
 
+    // 画面上の警告を更新
     updateLocalSaveConflictWarning();
+
+    // 保存拒否を通知
+    showLocalSaveConflictNotice();
 
     return false;
 }
