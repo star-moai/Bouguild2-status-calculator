@@ -400,6 +400,54 @@ function isSameLocalSaveContent(
     }
 }
 // =======================================
+// ローカル保存競合時にクラウド同期を停止
+// =======================================
+
+function stopCloudSyncForLocalConflict()
+{
+    const message =
+        "⚠ 別タブで保存データが変更されました。\n" +
+        "クラウド自動同期を停止しました。\n" +
+        "内容を確認してから再読み込みしてください。";
+
+    // 双方向自動同期を停止
+    if(
+        cloudAutoSyncState.enabled ||
+        cloudAutoSyncState.starting ||
+        cloudAutoSyncState.busy
+    )
+    {
+        stopCloudAutoSync(
+            message,
+            true
+        );
+    }
+
+    // 旧方式の自動アップロードを停止
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.starting ||
+        cloudAutoUploadState.busy
+    )
+    {
+        stopCloudAutoUpload(
+            message
+        );
+    }
+
+    // 旧方式の自動ダウンロードを停止
+    if(
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.starting ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        stopCloudAutoDownload(
+            message
+        );
+    }
+}
+// =======================================
 // 別タブによる保存変更を監視
 // =======================================
 
@@ -444,7 +492,8 @@ if(
 
             localSaveConflictState.detectedAt =
                 Date.now();
-
+            // クラウド自動同期も停止
+            stopCloudSyncForLocalConflict();
             console.warn(
                 "[ローカル保存競合]",
                 "別タブで保存データが変更されました。",
@@ -21292,6 +21341,20 @@ async function uploadInitialCloudAutoSyncData(
 
 async function handleCloudAutoSyncStart()
 {
+// ===================================
+// ローカル保存競合中は同期を開始しない
+// ===================================
+
+if(localSaveConflictState.detected)
+{
+    setCloudAutoSyncStatus(
+        "⚠ 別タブで保存データが変更されています。\n" +
+        "ページを再読み込みしてから同期してください。",
+        "conflict"
+    );
+
+    return;
+}
     const sync = cloudAutoSyncState;
 
     if(sync.enabled || sync.starting || sync.busy)
@@ -21785,6 +21848,21 @@ async function resumeCloudAutoSync()
 
 async function processCloudAutoSync()
 {
+// ===================================
+// ローカル保存競合中は同期を実行しない
+// ===================================
+
+if(localSaveConflictState.detected)
+{
+    stopCloudAutoSync(
+        "ローカル保存競合を検出したため同期を停止しました。",
+        true
+    );
+
+    return {
+        status: "local-conflict"
+    };
+}
     const sync = cloudAutoSyncState;
 
     // ===================================
