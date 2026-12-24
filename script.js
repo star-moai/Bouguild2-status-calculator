@@ -19994,6 +19994,244 @@ async function downloadCloudAutoSyncSnapshot()
     };
 }
 // =======================================
+// 双方向自動同期を停止
+// =======================================
+
+function stopCloudAutoSync(
+    message = "双方向自動同期を停止しました。",
+    conflict = false
+)
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.timer !== null)
+    {
+        clearInterval(sync.timer);
+        sync.timer = null;
+    }
+
+    sync.enabled = false;
+    sync.conflict = conflict;
+
+    console.warn(
+        "[双方向同期]",
+        message
+    );
+}
+// =======================================
+// 双方向自動同期の実行
+// =======================================
+
+async function processCloudAutoSync()
+{
+    const sync = cloudAutoSyncState;
+
+    // ===================================
+    // 実行条件
+    // ===================================
+
+    if(
+        sync.busy ||
+        sync.starting ||
+        !characterAutoSaveReady
+    )
+    {
+        return {
+            status: "skipped"
+        };
+    }
+
+    // ===================================
+    // 同期基準の確認
+    // ===================================
+
+    if(
+        !sync.userId ||
+        sync.baseRevision === null ||
+        sync.baseSignature === null
+    )
+    {
+        return {
+            status: "uninitialized"
+        };
+    }
+
+    // ===================================
+    // 既存の自動同期との重複を防止
+    // ===================================
+
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.busy ||
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        stopCloudAutoSync(
+            "既存の自動アップロード・ダウンロードが動作しています。"
+        );
+
+        return {
+            status: "stopped"
+        };
+    }
+
+    sync.busy = true;
+
+    try
+    {
+        // ===================================
+        // クラウドの更新番号を取得
+        // ===================================
+
+        const { userId, saved } =
+            await getCloudCharacterSave();
+
+        if(userId !== sync.userId)
+        {
+            throw new Error(
+                "ログインアカウントが変更されました"
+            );
+        }
+
+        if(!saved)
+        {
+            throw new Error(
+                "クラウドに保存データがありません"
+            );
+        }
+
+        const revision =
+            Number(saved.revision);
+
+        if(
+            !Number.isSafeInteger(revision) ||
+            revision < 1
+        )
+        {
+            throw new Error(
+                "クラウドの更新番号が不正です"
+            );
+        }
+
+        // ===================================
+        // 同期方向を判定
+        // ===================================
+
+        const direction =
+            getCloudAutoSyncDirection(
+                revision
+            );
+
+        showCloudAutoSyncDirection(
+            direction
+        );
+
+        // ===================================
+        // 変更なし
+        // ===================================
+
+        if(direction === "none")
+        {
+            return {
+                status: "none"
+            };
+        }
+
+        // ===================================
+        // 競合
+        // ===================================
+
+        if(direction === "conflict")
+        {
+            stopCloudAutoSync(
+                "ローカルとクラウドの両方に変更があります。",
+                true
+            );
+
+            return {
+                status: "conflict"
+            };
+        }
+
+        // ===================================
+        // 未初期化
+        // ===================================
+
+        if(direction === "uninitialized")
+        {
+            return {
+                status: "uninitialized"
+            };
+        }
+
+        // ===================================
+        // アップロード
+        // ===================================
+
+        if(direction === "upload")
+        {
+            const result =
+                await uploadCloudAutoSyncSnapshot();
+
+            if(result.status === "conflict")
+            {
+                stopCloudAutoSync(
+                    "アップロード中に競合が発生しました。",
+                    true
+                );
+            }
+
+            return result;
+        }
+
+        // ===================================
+        // ダウンロード
+        // ===================================
+
+        if(direction === "download")
+        {
+            const result =
+                await downloadCloudAutoSyncSnapshot();
+
+            if(result.status === "downloaded")
+            {
+                console.log(
+                    "[双方向同期] ダウンロード完了。ページを再読み込みします。"
+                );
+
+                window.location.reload();
+            }
+
+            return result;
+        }
+
+        return {
+            status: "unknown"
+        };
+    }
+    catch(error)
+    {
+        console.error(
+            "[双方向同期] 実行失敗:",
+            error
+        );
+
+        stopCloudAutoSync(
+            "同期処理でエラーが発生しました。"
+        );
+
+        return {
+            status: "error",
+            message: error.message
+        };
+    }
+    finally
+    {
+        sync.busy = false;
+    }
+}
+// =======================================
 // 更新番号付きクラウド保存の共通処理
 // =======================================
 
