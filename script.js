@@ -726,7 +726,9 @@ function showLocalSaveConflictNotice()
 // ローカル保存の競合確認
 // =======================================
 
-function canWriteLocalSave()
+function canWriteLocalSave(
+    notify = true
+)
 {
     if(!localSaveConflictState.detected)
     {
@@ -741,8 +743,11 @@ function canWriteLocalSave()
     // 画面上の警告を更新
     updateLocalSaveConflictWarning();
 
-    // 保存拒否を通知
-    showLocalSaveConflictNotice();
+    // 手動保存の場合だけ通知
+    if(notify)
+    {
+        showLocalSaveConflictNotice();
+    }
 
     return false;
 }
@@ -752,11 +757,13 @@ function canWriteLocalSave()
 
 function writeSaveStorage(key, data)
 {
-    // ===================================
+// ===================================
 // 別タブによる変更があれば保存しない
 // ===================================
 
-if(!canWriteLocalSave())
+if(!canWriteLocalSave(
+    key !== SAVE_STORAGE_KEYS.draft
+))
 {
     return false;
 }
@@ -14900,7 +14907,14 @@ function saveCharacterDraft()
     {
         return false;
     }
+// ===================================
+// 別タブで保存データが変更されていたら停止
+// ===================================
 
+if(!canWriteLocalSave(false))
+{
+    return;
+}
     try
     {
         // 現在のキャラクターデータ
