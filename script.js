@@ -444,16 +444,20 @@ function initializeMultipleTabDetection()
     // タブを閉じるとき
     // ===================================
 
-    window.addEventListener(
-        "pagehide",
-        () =>
-        {
-            multi.channel?.postMessage({
-                type: "bye",
-                tabId: multi.tabId
-            });
-        }
-    );
+window.addEventListener(
+    "pagehide",
+    () =>
+    {
+        // 別タブへ終了通知
+        multi.channel?.postMessage({
+            type: "bye",
+            tabId: multi.tabId
+        });
+
+        // 同期担当ロックを解放
+        releaseCloudAutoSyncTabLock();
+    }
+);
 }
 // =======================================
 // Supabase接続設定
@@ -19242,6 +19246,19 @@ const cloudAutoSyncState = {
 
     // OFF操作や再開始を識別する番号
     generation: 0,
+
+// ===================================
+// 複数タブの同期担当管理
+// ===================================
+
+// 同期担当ロックを保持しているか
+    ownsTabLock: false,
+
+// ロック解放用
+    releaseTabLock: null,
+
+// ロック取得処理中か
+    acquiringTabLock: false,
 };
 // =======================================
 // 双方向自動同期の再開設定
@@ -20632,6 +20649,8 @@ function stopCloudAutoSync(
     }
 
     sync.enabled = false;
+// 同期担当ロックを解放
+    releaseCloudAutoSyncTabLock();
     sync.generation++;
     sync.conflict = conflict;
 // 手動停止・競合停止時は自動再開しない
@@ -21241,6 +21260,111 @@ if(result.status === "cloud-empty")
     );
 }
 // =======================================
+// 双方向同期のタブ間ロック取得
+// =======================================
+
+async function acquireCloudAutoSyncTabLock()
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.ownsTabLock)
+    {
+        return true;
+    }
+
+    if(sync.acquiringTabLock)
+    {
+        return false;
+    }
+
+    if(!navigator.locks)
+    {
+        throw new Error(
+            "このブラウザは複数タブ同期の制御に対応していません"
+        );
+    }
+
+    sync.acquiringTabLock = true;
+
+    let resolveAcquired;
+
+    const acquiredPromise =
+        new Promise(resolve =>
+        {
+            resolveAcquired = resolve;
+        });
+
+    try
+    {
+        navigator.locks.request(
+            "character-cloud-auto-sync",
+            {
+                mode: "exclusive",
+                ifAvailable: true
+            },
+            async lock =>
+            {
+                if(!lock)
+                {
+                    resolveAcquired(false);
+                    return;
+                }
+
+                sync.ownsTabLock = true;
+
+                let release;
+
+                const holdPromise =
+                    new Promise(resolve =>
+                    {
+                        release = resolve;
+                    });
+
+                sync.releaseTabLock = release;
+
+                resolveAcquired(true);
+
+                // ロックを保持
+                await holdPromise;
+
+                sync.ownsTabLock = false;
+                sync.releaseTabLock = null;
+            }
+        ).catch(error =>
+        {
+            console.error(
+                "同期タブロック取得失敗:",
+                error
+            );
+
+            resolveAcquired(false);
+        });
+
+        return await acquiredPromise;
+    }
+    finally
+    {
+        sync.acquiringTabLock = false;
+    }
+}
+// =======================================
+// 双方向同期のタブ間ロック解放
+// =======================================
+
+function releaseCloudAutoSyncTabLock()
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.releaseTabLock)
+    {
+        sync.releaseTabLock();
+        sync.releaseTabLock = null;
+    }
+
+    sync.ownsTabLock = false;
+}
+
+// =======================================
 // 双方向自動同期を開始
 // =======================================
 
@@ -21252,7 +21376,37 @@ async function startCloudAutoSync()
     {
         return;
     }
+// ===================================
+// 同期担当タブのロックを取得
+// ===================================
 
+let lockAcquired = false;
+
+try
+{
+    lockAcquired =
+        await acquireCloudAutoSyncTabLock();
+}
+catch(error)
+{
+    setCloudAutoSyncStatus(
+        error.message,
+        "error"
+    );
+
+    return;
+}
+
+if(!lockAcquired)
+{
+    setCloudAutoSyncStatus(
+        "別のタブで自動同期が動作しています。\n" +
+        "このタブでは開始できません。",
+        "idle"
+    );
+
+    return;
+}
     // ===================================
     // 既存の自動同期との併用禁止
     // ===================================
@@ -21290,7 +21444,7 @@ async function startCloudAutoSync()
             "開始できませんでした。\n" +
             "クラウドとの一致状態と同期基準を確認してください。"
         );
-
+releaseCloudAutoSyncTabLock();
         return;
     }
 
