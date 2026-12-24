@@ -19703,7 +19703,8 @@ function stopCloudAutoDownload(
 async function uploadCloudAutoSyncSnapshot()
 {
     const sync = cloudAutoSyncState;
-
+const generation = sync.generation;
+const wasEnabled = sync.enabled;
     // ===================================
     // 同期基準の確認
     // ===================================
@@ -19761,7 +19762,17 @@ async function uploadCloudAutoSyncSnapshot()
 
     const { userId, saved } =
         await getCloudCharacterSave();
-
+if(
+    !canContinueCloudAutoSync(
+        generation,
+        wasEnabled
+    )
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
     if(userId !== sync.userId)
     {
         throw new Error(
@@ -19825,14 +19836,36 @@ async function uploadCloudAutoSyncSnapshot()
 // ===================================
 
 const expectedRevision = sync.baseRevision;
-
+// OFF操作後は新しい保存を開始しない
+if(
+    !canContinueCloudAutoSync(
+        generation,
+        wasEnabled
+    )
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
 const result =
     await saveCloudSnapshotWithRevision(
         userId,
         expectedRevision,
         latestSnapshot
     );
-
+// 保存中にOFFになった場合
+if(
+    !canContinueCloudAutoSync(
+        generation,
+        wasEnabled
+    )
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
 // ===================================
 // 競合した場合
 // ===================================
@@ -19880,7 +19913,8 @@ return {
 async function downloadCloudAutoSyncSnapshot()
 {
     const sync = cloudAutoSyncState;
-
+const generation = sync.generation;
+const wasEnabled = sync.enabled;
     // ===================================
     // 同期基準の確認
     // ===================================
@@ -19937,7 +19971,17 @@ async function downloadCloudAutoSyncSnapshot()
 
     const { userId, saved } =
         await getCloudCharacterSave();
-
+if(
+    !canContinueCloudAutoSync(
+        generation,
+        wasEnabled
+    )
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
     if(userId !== sync.userId)
     {
         throw new Error(
@@ -20056,7 +20100,18 @@ async function downloadCloudAutoSyncSnapshot()
     // ===================================
     // ローカルへ反映
     // ===================================
-
+// OFF操作後はローカルを上書きしない
+if(
+    !canContinueCloudAutoSync(
+        generation,
+        wasEnabled
+    )
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
     applyCloudDataToLocalStorage(
         cloudData
     );
@@ -20125,6 +20180,29 @@ button.disabled =
     !sync.enabled &&
     (sync.starting || sync.busy);
     }
+}
+// =======================================
+// 双方向同期の実行継続を確認
+// =======================================
+
+function canContinueCloudAutoSync(
+    generation,
+    wasEnabled
+)
+{
+    const sync = cloudAutoSyncState;
+
+    // OFFからの手動実行は許可
+    if(!wasEnabled)
+    {
+        return true;
+    }
+
+    // 実行開始後に停止・再開始された場合は拒否
+    return (
+        sync.enabled &&
+        sync.generation === generation
+    );
 }
 // =======================================
 // 双方向自動同期を停止
@@ -20470,7 +20548,10 @@ if(
 }
             const result =
                 await uploadCloudAutoSyncSnapshot();
-
+if(result.status === "cancelled")
+{
+    return result;
+}
             if(result.status === "conflict")
             {
                 stopCloudAutoSync(
@@ -20508,7 +20589,10 @@ if(
 }
             const result =
                 await downloadCloudAutoSyncSnapshot();
-
+if(result.status === "cancelled")
+{
+    return result;
+}
             if(result.status === "downloaded")
             {
                 console.log(
