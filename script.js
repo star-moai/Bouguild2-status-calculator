@@ -272,6 +272,190 @@ const SAVE_STORAGE_KEYS = {
 let currentSaveSlot = null;
 
 // =======================================
+// 複数タブ検出
+// =======================================
+
+const multipleTabState = {
+
+    // このタブ固有のID
+    tabId: crypto.randomUUID(),
+
+    // 通信チャンネル
+    channel: null,
+
+    // 検出した別タブ
+    otherTabs: new Set(),
+
+    // 最終応答時刻
+    lastSeen: new Map(),
+
+    // 定期確認タイマー
+    timer: null
+
+};
+// =======================================
+// 複数タブ警告の表示更新
+// =======================================
+
+function updateMultipleTabWarning()
+{
+    const warning =
+        document.getElementById(
+            "multipleTabWarning"
+        );
+
+    if(!warning)
+    {
+        return;
+    }
+
+    const count =
+        multipleTabState.otherTabs.size;
+
+    warning.hidden = count === 0;
+
+    if(count > 0)
+    {
+        warning.textContent =
+            "⚠ 同じアプリが別のタブでも開かれています。\n" +
+            "同時編集すると保存データが上書きされる可能性があります。";
+    }
+}
+// =======================================
+// 複数タブの通信処理
+// =======================================
+
+function initializeMultipleTabDetection()
+{
+    if(!("BroadcastChannel" in window))
+    {
+        console.warn(
+            "BroadcastChannelが利用できません"
+        );
+
+        return;
+    }
+
+    const multi = multipleTabState;
+
+    multi.channel =
+        new BroadcastChannel(
+            "character-save-tabs"
+        );
+
+    // ===================================
+    // 別タブからのメッセージ
+    // ===================================
+
+    multi.channel.onmessage = event =>
+    {
+        const message = event.data;
+
+        if(
+            !message ||
+            message.tabId === multi.tabId
+        )
+        {
+            return;
+        }
+
+        // 別タブを検出
+        if(
+            message.type === "hello" ||
+            message.type === "alive"
+        )
+        {
+            multi.otherTabs.add(
+                message.tabId
+            );
+
+            multi.lastSeen.set(
+                message.tabId,
+                Date.now()
+            );
+
+            // 新しいタブへ応答
+            if(message.type === "hello")
+            {
+                multi.channel.postMessage({
+                    type: "alive",
+                    tabId: multi.tabId
+                });
+            }
+        }
+
+        // 別タブが閉じた
+        if(message.type === "bye")
+        {
+            multi.otherTabs.delete(
+                message.tabId
+            );
+
+            multi.lastSeen.delete(
+                message.tabId
+            );
+        }
+
+        updateMultipleTabWarning();
+    };
+
+    // ===================================
+    // 起動時に存在を通知
+    // ===================================
+
+    multi.channel.postMessage({
+        type: "hello",
+        tabId: multi.tabId
+    });
+
+    // ===================================
+    // 定期的に生存通知
+    // ===================================
+
+    multi.timer = setInterval(
+        () =>
+        {
+            const now = Date.now();
+
+            multi.channel.postMessage({
+                type: "alive",
+                tabId: multi.tabId
+            });
+
+            // 応答が途絶えたタブを削除
+            for(
+                const [tabId, lastTime]
+                of multi.lastSeen
+            )
+            {
+                if(now - lastTime > 15000)
+                {
+                    multi.lastSeen.delete(tabId);
+                    multi.otherTabs.delete(tabId);
+                }
+            }
+
+            updateMultipleTabWarning();
+        },
+        5000
+    );
+
+    // ===================================
+    // タブを閉じるとき
+    // ===================================
+
+    window.addEventListener(
+        "pagehide",
+        () =>
+        {
+            multi.channel?.postMessage({
+                type: "bye",
+                tabId: multi.tabId
+            });
+        }
+    );
+}
+// =======================================
 // Supabase接続設定
 // =======================================
 
@@ -474,6 +658,10 @@ initializeCloudSaveButtons();
 
 // 双方向自動同期の自動再開
 await resumeCloudAutoSync();    
+
+// 複数タブ検出
+initializeMultipleTabDetection();
+
 };
 
 // =======================================
