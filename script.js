@@ -310,6 +310,96 @@ const localSaveConflictState = {
 
 };
 // =======================================
+// ローカル保存データの実質的な比較
+// =======================================
+
+function isSameLocalSaveContent(
+    key,
+    oldValue,
+    newValue
+)
+{
+    // 完全一致
+    if(oldValue === newValue)
+    {
+        return true;
+    }
+
+    // 追加・削除は変更として扱う
+    if(
+        oldValue === null ||
+        newValue === null
+    )
+    {
+        return false;
+    }
+
+    try
+    {
+        const oldData =
+            JSON.parse(oldValue);
+
+        const newData =
+            JSON.parse(newValue);
+
+        // ===================================
+        // 編集中データ
+        // ===================================
+
+        if(key === SAVE_STORAGE_KEYS.draft)
+        {
+            return isSameJsonData(
+                {
+                    currentSaveSlot:
+                        oldData.currentSaveSlot,
+
+                    data:
+                        normalizeCharacterForComparison(
+                            oldData.data
+                        )
+                },
+                {
+                    currentSaveSlot:
+                        newData.currentSaveSlot,
+
+                    data:
+                        normalizeCharacterForComparison(
+                            newData.data
+                        )
+                }
+            );
+        }
+
+        // ===================================
+        // セーブスロット
+        // ===================================
+
+        if(key === SAVE_STORAGE_KEYS.slots)
+        {
+            return isSameJsonData(
+                oldData.map(
+                    normalizeSaveSlotForComparison
+                ),
+                newData.map(
+                    normalizeSaveSlotForComparison
+                )
+            );
+        }
+
+        return oldValue === newValue;
+    }
+    catch(error)
+    {
+        console.error(
+            "ローカル保存データ比較失敗:",
+            error
+        );
+
+        // 比較できない場合は変更扱い
+        return false;
+    }
+}
+// =======================================
 // 別タブによる保存変更を監視
 // =======================================
 
@@ -331,33 +421,21 @@ function initializeLocalSaveConflictDetection()
                 return;
             }
 
-            // 値が実際に変わっていない場合
-            if(event.oldValue === event.newValue)
-            {
-                return;
-            }
 // ===================================
-// 保存データの変更内容を確認
+// 実質的な保存内容が同じなら無視
 // ===================================
 
-console.log(
-    "[別タブ保存変更の検出]",
-    {
-        key: event.key,
+if(
+    isSameLocalSaveContent(
+        event.key,
+        event.oldValue,
+        event.newValue
+    )
+)
+{
+    return;
+}
 
-        oldLength:
-            event.oldValue?.length ?? 0,
-
-        newLength:
-            event.newValue?.length ?? 0,
-
-        oldValue:
-            event.oldValue,
-
-        newValue:
-            event.newValue
-    }
-);
             localSaveConflictState.detected = true;
 
             localSaveConflictState.changedKeys.add(
