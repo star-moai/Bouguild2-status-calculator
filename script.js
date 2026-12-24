@@ -18540,7 +18540,7 @@ if(
     return;
 }
 
-await startCloudAutoSync();
+await handleCloudAutoSyncStart();
     }
 );    
 }
@@ -20458,6 +20458,114 @@ setCloudAutoSyncStatus(
     console.warn(
         "[クラウド同期]",
         message
+    );
+}
+// =======================================
+// 双方向同期開始前の案内
+// =======================================
+
+async function handleCloudAutoSyncStart()
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.enabled || sync.starting || sync.busy)
+    {
+        return;
+    }
+
+    // ===================================
+    // 現在の状態を確認
+    // ===================================
+
+    setCloudAutoSyncStatus(
+        "クラウドとこの端末のデータを確認しています...",
+        "checking"
+    );
+
+    const result =
+        await checkCloudAutoSyncInitialState();
+
+    // ===================================
+    // 一致している場合
+    // ===================================
+
+    if(result.status === "same")
+    {
+        // 同期基準番号を登録
+        setCloudBaseRevision(
+            result.userId,
+            result.revision
+        );
+
+        // 既存の開始処理を使用
+        await startCloudAutoSync();
+
+        return;
+    }
+
+    // ===================================
+    // 不一致の場合
+    // ===================================
+
+    if(result.status === "different")
+    {
+        const choice =
+            await showCloudSyncChoiceDialog();
+
+        console.log(
+            "[初回同期] 選択結果:",
+            choice
+        );
+
+        setCloudAutoSyncStatus(
+            choice === "cancel"
+                ? "同期開始をキャンセルしました。"
+                : "使用するデータを選択しました。\n" +
+                  "保存・復元処理はまだ実行していません。",
+            "idle"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // クラウド未保存
+    // ===================================
+
+    if(result.status === "cloud-empty")
+    {
+        setCloudAutoSyncStatus(
+            "クラウドに保存データがありません。\n" +
+            "詳細設定から初回保存を行ってください。",
+            "idle"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // 通信中のローカル変更
+    // ===================================
+
+    if(result.status === "local-changed")
+    {
+        setCloudAutoSyncStatus(
+            "確認中にこの端末のデータが変更されました。\n" +
+            "もう一度操作してください。",
+            "idle"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // エラー
+    // ===================================
+
+    setCloudAutoSyncStatus(
+        "同期開始前の確認に失敗しました。\n" +
+        (result.message ?? ""),
+        "error"
     );
 }
 // =======================================
