@@ -471,6 +471,8 @@ await initializeCloudAuth();
 // クラウド保存操作
 initializeCloudSaveButtons();
 
+// 双方向自動同期の自動再開
+await resumeCloudAutoSync();    
 };
 
 // =======================================
@@ -19025,9 +19027,60 @@ const cloudAutoSyncState = {
     baseSignature: null,
 
     // 定期確認用タイマー
-    timer: null
+    timer: null,
 
+    // OFF操作や再開始を識別する番号
+    generation: 0,
 };
+// =======================================
+// 双方向自動同期の再開設定
+// =======================================
+
+const CLOUD_AUTO_SYNC_RESUME_KEY =
+    "cloudAutoSyncResume_v1";
+
+
+// 自動再開設定を保存
+function saveCloudAutoSyncResume(userId)
+{
+    sessionStorage.setItem(
+        CLOUD_AUTO_SYNC_RESUME_KEY,
+        JSON.stringify({
+            userId
+        })
+    );
+}
+
+
+// 自動再開設定を取得
+function getCloudAutoSyncResume()
+{
+    try
+    {
+        const text =
+            sessionStorage.getItem(
+                CLOUD_AUTO_SYNC_RESUME_KEY
+            );
+
+        return text
+            ? JSON.parse(text)
+            : null;
+    }
+    catch(error)
+    {
+        console.error(error);
+        return null;
+    }
+}
+
+
+// 自動再開設定を削除
+function clearCloudAutoSyncResume()
+{
+    sessionStorage.removeItem(
+        CLOUD_AUTO_SYNC_RESUME_KEY
+    );
+}
 // =======================================
 // 双方向同期の基準を設定
 // =======================================
@@ -20091,8 +20144,10 @@ function stopCloudAutoSync(
     }
 
     sync.enabled = false;
+    sync.generation++;
     sync.conflict = conflict;
-
+// 手動停止・競合停止時は自動再開しない
+clearCloudAutoSyncResume();
     setCloudAutoSyncStatus(message);
 
     console.warn(
@@ -20160,7 +20215,10 @@ async function startCloudAutoSync()
 
     sync.enabled = true;
     sync.conflict = false;
-
+// 再読み込み後の自動再開を許可
+saveCloudAutoSyncResume(
+    sync.userId
+);
     sync.timer = setInterval(
         () =>
         {
@@ -20177,6 +20235,51 @@ async function startCloudAutoSync()
         `同期基準番号：${sync.baseRevision}`
     );
 }
+// =======================================
+// ページ再読み込み後の双方向同期再開
+// =======================================
+
+async function resumeCloudAutoSync()
+{
+    const resume =
+        getCloudAutoSyncResume();
+
+    if(!resume?.userId)
+    {
+        return;
+    }
+
+    // ログインユーザーを確認
+    const { data, error } =
+        await cloudSupabase.auth.getUser();
+
+    if(
+        error ||
+        data?.user?.id !== resume.userId
+    )
+    {
+        clearCloudAutoSyncResume();
+
+        setCloudAutoSyncStatus(
+            "ログイン状態が変わったため、自動同期を再開しませんでした。"
+        );
+
+        return;
+    }
+
+    // 既存の開始処理を利用
+    await startCloudAutoSync();
+
+    if(!cloudAutoSyncState.enabled)
+    {
+        clearCloudAutoSyncResume();
+
+        setCloudAutoSyncStatus(
+            "同期基準または保存内容が一致しないため、自動同期を再開しませんでした。"
+        );
+    }
+}
+
 // =======================================
 // 双方向自動同期の実行
 // =======================================
@@ -20236,7 +20339,11 @@ async function processCloudAutoSync()
     }
 
     sync.busy = true;
+// この同期処理の実行世代を記録
+const generation = sync.generation;
 
+// 手動テスト時はenabled=falseでも実行可能
+const wasEnabled = sync.enabled;
     setCloudAutoSyncStatus(
         "クラウドとの同期状態を確認しています..."
     );
@@ -20249,6 +20356,16 @@ async function processCloudAutoSync()
 
         const { userId, saved } =
             await getCloudCharacterSave();
+        // 通信中にOFFになった場合は中止
+if(
+    sync.generation !== generation ||
+    (wasEnabled && !sync.enabled)
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
 
         if(userId !== sync.userId)
         {
@@ -20342,6 +20459,15 @@ if(direction === "none")
 setCloudAutoSyncStatus(
     "ローカルの変更をクラウドへ保存しています..."
 );
+if(
+    sync.generation !== generation ||
+    (wasEnabled && !sync.enabled)
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
             const result =
                 await uploadCloudAutoSyncSnapshot();
 
@@ -20371,6 +20497,15 @@ if(result.status === "saved")
 setCloudAutoSyncStatus(
     "クラウドの変更をダウンロードしています..."
 );
+if(
+    sync.generation !== generation ||
+    (wasEnabled && !sync.enabled)
+)
+{
+    return {
+        status: "cancelled"
+    };
+}
             const result =
                 await downloadCloudAutoSyncSnapshot();
 
