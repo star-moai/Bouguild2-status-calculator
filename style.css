@@ -3506,3 +3506,80 @@ button:not(.character-manage-delete) {
     opacity: 0.6;
     cursor: wait;
 }
+/* =========================
+   クラウド詳細設定
+========================= */
+
+.cloud-advanced-settings {
+    margin-top: 14px;
+    margin-bottom: 14px;
+
+    border: 1px solid #cbd3e2;
+    border-radius: 8px;
+
+    background: #f7f9fc;
+
+    overflow: hidden;
+}
+
+/* 開閉ボタン */
+.cloud-advanced-settings > summary {
+    padding: 14px 16px;
+
+    font-weight: bold;
+    font-size: 14px;
+
+    color: #405783;
+
+    cursor: pointer;
+
+    list-style: none;
+
+    user-select: none;
+}
+
+/* 標準の三角を非表示 */
+.cloud-advanced-settings > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* 右側の開閉マーク */
+.cloud-advanced-settings > summary::after {
+    content: "▼";
+
+    float: right;
+
+    font-size: 12px;
+
+    transition: transform 0.2s;
+}
+
+/* 開いたとき */
+.cloud-advanced-settings[open] > summary::after {
+    transform: rotate(180deg);
+}
+
+/* 詳細設定の中身 */
+.cloud-advanced-content {
+    padding: 12px;
+
+    border-top: 1px solid #dbe2ee;
+
+    background: #fff;
+}
+
+/* 中のボタン間隔 */
+.cloud-advanced-content button {
+    margin-bottom: 10px;
+}
+
+/* スマホ向け */
+@media (max-width: 600px) {
+    .cloud-advanced-settings > summary {
+        padding: 13px 14px;
+    }
+
+    .cloud-advanced-content {
+        padding: 10px;
+    }
+}
