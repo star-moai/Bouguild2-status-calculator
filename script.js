@@ -294,6 +294,98 @@ const multipleTabState = {
 
 };
 // =======================================
+// 別タブによる保存変更の検出
+// =======================================
+
+const localSaveConflictState = {
+
+    // 別タブで保存が変更されたか
+    detected: false,
+
+    // 変更された保存領域
+    changedKeys: new Set(),
+
+    // 最後に検出した時刻
+    detectedAt: null
+
+};
+// =======================================
+// 別タブによる保存変更を監視
+// =======================================
+
+function initializeLocalSaveConflictDetection()
+{
+    window.addEventListener(
+        "storage",
+        event =>
+        {
+            const targetKeys = [
+                SAVE_STORAGE_KEYS.slots,
+                SAVE_STORAGE_KEYS.draft
+            ];
+
+            if(
+                !targetKeys.includes(event.key)
+            )
+            {
+                return;
+            }
+
+            // 値が実際に変わっていない場合
+            if(event.oldValue === event.newValue)
+            {
+                return;
+            }
+
+            localSaveConflictState.detected = true;
+
+            localSaveConflictState.changedKeys.add(
+                event.key
+            );
+
+            localSaveConflictState.detectedAt =
+                Date.now();
+
+            console.warn(
+                "[ローカル保存競合]",
+                "別タブで保存データが変更されました。",
+                event.key
+            );
+
+            updateLocalSaveConflictWarning();
+        }
+    );
+}
+// =======================================
+// ローカル保存競合警告の表示
+// =======================================
+
+function updateLocalSaveConflictWarning()
+{
+    const warning =
+        document.getElementById(
+            "localSaveConflictWarning"
+        );
+
+    if(!warning)
+    {
+        return;
+    }
+
+    const conflict =
+        localSaveConflictState.detected;
+
+    warning.hidden = !conflict;
+
+    if(conflict)
+    {
+        warning.textContent =
+            "⚠ 別タブで保存データが変更されました。\n" +
+            "このタブには古いデータが残っている可能性があります。\n" +
+            "保存操作を続ける前に内容を確認してください。";
+    }
+}
+// =======================================
 // 複数タブ警告の表示更新
 // =======================================
 
@@ -666,6 +758,8 @@ await resumeCloudAutoSync();
 // 複数タブ検出
 initializeMultipleTabDetection();
 
+// 別タブによる保存変更を監視
+initializeLocalSaveConflictDetection();
 };
 
 // =======================================
