@@ -18525,7 +18525,7 @@ autoSyncButton?.addEventListener(
 if(cloudAutoSyncState.enabled)
 {
     stopCloudAutoSync(
-        "双方向自動同期をOFFにしました。"
+        "クラウド自動同期をOFFにしました。"
     );
 
     return;
@@ -20193,8 +20193,8 @@ function setCloudAutoSyncStatus(
     {
         button.textContent =
             sync.enabled
-                ? "双方向自動同期：ON"
-                : "双方向自動同期：OFF";
+                ? "クラウド自動同期：ON"
+                : "クラウド自動同期：OFF";
 
         button.dataset.enabled =
             String(sync.enabled);
@@ -20238,7 +20238,7 @@ function canContinueCloudAutoSync(
 // =======================================
 
 function stopCloudAutoSync(
-    message = "双方向自動同期を停止しました。",
+    message = "クラウド自動同期を停止しました。",
     conflict = false
 )
 {
@@ -20301,7 +20301,7 @@ async function startCloudAutoSync()
     }
 
     setCloudAutoSyncStatus(
-        "双方向自動同期の開始準備中..."
+        "クラウド自動同期の開始準備中..."
     );
 
     // ===================================
