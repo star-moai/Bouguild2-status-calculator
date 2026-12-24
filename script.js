@@ -20676,6 +20676,151 @@ async function applyCloudAutoSyncInitialChoice(
     };
 }
 // =======================================
+// 双方向同期用の初回クラウド保存
+// =======================================
+
+async function uploadInitialCloudAutoSyncData(
+    initialResult
+)
+{
+    // ===================================
+    // 最終確認
+    // ===================================
+
+    if(
+        !confirm(
+            "クラウドに保存データがありません。\n\n" +
+            "この端末のデータをクラウドへ初めて保存しますか？"
+        )
+    )
+    {
+        return {
+            status: "cancelled"
+        };
+    }
+
+    // ===================================
+    // 確認時のローカル状態
+    // ===================================
+
+    const initialSignature =
+        getCloudSnapshotSignature(
+            initialResult.localSnapshot
+        );
+
+    const beforeSnapshot =
+        getCurrentCloudSnapshot();
+
+    const beforeSignature =
+        getCloudSnapshotSignature(
+            beforeSnapshot
+        );
+
+    if(beforeSignature !== initialSignature)
+    {
+        return {
+            status: "local-changed"
+        };
+    }
+
+    // ===================================
+    // クラウドの最新状態を確認
+    // ===================================
+
+    const { userId, saved } =
+        await getCloudCharacterSave();
+
+    if(userId !== initialResult.userId)
+    {
+        throw new Error(
+            "ログインアカウントが変更されました"
+        );
+    }
+
+    // すでに保存されている場合は中止
+    if(saved)
+    {
+        return {
+            status: "cloud-changed"
+        };
+    }
+
+    // ===================================
+    // 通信後のローカル状態を再確認
+    // ===================================
+
+    const latestSnapshot =
+        getCurrentCloudSnapshot();
+
+    const latestSignature =
+        getCloudSnapshotSignature(
+            latestSnapshot
+        );
+
+    if(latestSignature !== initialSignature)
+    {
+        return {
+            status: "local-changed"
+        };
+    }
+
+    // ===================================
+    // 初回保存データを生成
+    // ===================================
+
+    const saveData =
+        createCloudSavePayload(
+            latestSnapshot
+        );
+
+    validateCharacterImportData(
+        saveData
+    );
+
+    // ===================================
+    // 初回保存
+    // ===================================
+
+    const { data, error } =
+        await cloudSupabase
+            .from("character_saves")
+            .insert({
+                user_id: userId,
+                save_data: saveData,
+                revision: 1
+            })
+            .select("revision")
+            .single();
+
+    if(error)
+    {
+        throw error;
+    }
+
+    const revision =
+        Number(data.revision);
+
+    // ===================================
+    // 同期基準を登録
+    // ===================================
+
+    setCloudBaseRevision(
+        userId,
+        revision
+    );
+
+    setCloudAutoSyncBase(
+        userId,
+        revision,
+        latestSnapshot
+    );
+
+    return {
+        status: "uploaded",
+        revision
+    };
+}
+// =======================================
 // 双方向同期開始前の案内
 // =======================================
 
@@ -20817,20 +20962,70 @@ if(result.status === "different")
     return;
 }
 
-    // ===================================
-    // クラウド未保存
-    // ===================================
+// ===================================
+// クラウドに保存データがない場合
+// ===================================
 
-    if(result.status === "cloud-empty")
+if(result.status === "cloud-empty")
+{
+    try
     {
+        const uploaded =
+            await uploadInitialCloudAutoSyncData(
+                result
+            );
+
+        // ===================================
+        // 初回保存成功
+        // ===================================
+
+        if(uploaded.status === "uploaded")
+        {
+            await startCloudAutoSync();
+
+            return;
+        }
+
+        // ===================================
+        // キャンセル
+        // ===================================
+
+        if(uploaded.status === "cancelled")
+        {
+            setCloudAutoSyncStatus(
+                "初回クラウド保存をキャンセルしました。",
+                "idle"
+            );
+
+            return;
+        }
+
+        // ===================================
+        // データが変更された場合
+        // ===================================
+
         setCloudAutoSyncStatus(
-            "クラウドに保存データがありません。\n" +
-            "詳細設定から初回保存を行ってください。",
-            "idle"
+            "保存データの状態が変更されました。\n" +
+            "もう一度操作してください。",
+            "error"
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "初回クラウド保存失敗:",
+            error
         );
 
-        return;
+        setCloudAutoSyncStatus(
+            "初回クラウド保存に失敗しました。\n" +
+            error.message,
+            "error"
+        );
     }
+
+    return;
+}
 
     // ===================================
     // 通信中のローカル変更
