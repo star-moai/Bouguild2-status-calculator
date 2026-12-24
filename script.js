@@ -19785,6 +19785,215 @@ return {
 };
 }
 // =======================================
+// 双方向同期用クラウドダウンロード
+// =======================================
+
+async function downloadCloudAutoSyncSnapshot()
+{
+    const sync = cloudAutoSyncState;
+
+    // ===================================
+    // 同期基準の確認
+    // ===================================
+
+    if(
+        !sync.userId ||
+        sync.baseRevision === null ||
+        sync.baseSignature === null
+    )
+    {
+        throw new Error(
+            "双方向同期の基準情報がありません"
+        );
+    }
+
+    // ===================================
+    // 既存の自動同期との重複を防止
+    // ===================================
+
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.busy ||
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        throw new Error(
+            "既存の自動アップロード・ダウンロードが動作中です"
+        );
+    }
+
+    // ===================================
+    // 通信前のローカル状態を確認
+    // ===================================
+
+    const beforeSnapshot =
+        getCurrentCloudSnapshot();
+
+    const beforeSignature =
+        getCloudSnapshotSignature(
+            beforeSnapshot
+        );
+
+    if(beforeSignature !== sync.baseSignature)
+    {
+        return {
+            status: "local-changed"
+        };
+    }
+
+    // ===================================
+    // クラウドデータを取得
+    // ===================================
+
+    const { userId, saved } =
+        await getCloudCharacterSave();
+
+    if(userId !== sync.userId)
+    {
+        throw new Error(
+            "ログインアカウントが変更されました"
+        );
+    }
+
+    if(!saved)
+    {
+        throw new Error(
+            "クラウドに保存データがありません"
+        );
+    }
+
+    const cloudRevision =
+        Number(saved.revision);
+
+    if(
+        !Number.isSafeInteger(cloudRevision) ||
+        cloudRevision < 1
+    )
+    {
+        throw new Error(
+            "クラウドの更新番号が不正です"
+        );
+    }
+
+    // ===================================
+    // 更新番号を確認
+    // ===================================
+
+    if(cloudRevision < sync.baseRevision)
+    {
+        throw new Error(
+            "クラウドの更新番号が以前より小さくなっています"
+        );
+    }
+
+    if(cloudRevision === sync.baseRevision)
+    {
+        return {
+            status: "none"
+        };
+    }
+
+    // ===================================
+    // クラウドデータを検証
+    // ===================================
+
+    const cloudData =
+        saved.save_data;
+
+    validateCharacterImportData(
+        cloudData
+    );
+
+    const cloudSnapshot = {
+        slots: cloudData.slots,
+
+        draft: {
+            currentSaveSlot:
+                cloudData.draft.currentSaveSlot,
+
+            data:
+                cloudData.draft.data
+        }
+    };
+
+    // ===================================
+    // 通信後のローカル状態を再確認
+    // ===================================
+
+    const latestSnapshot =
+        getCurrentCloudSnapshot();
+
+    const latestSignature =
+        getCloudSnapshotSignature(
+            latestSnapshot
+        );
+
+    if(latestSignature !== sync.baseSignature)
+    {
+        return {
+            status: "local-changed"
+        };
+    }
+
+    // ===================================
+    // 内容が一致している場合
+    // ===================================
+
+    if(
+        isSameCloudSnapshot(
+            latestSnapshot,
+            cloudSnapshot
+        )
+    )
+    {
+        setCloudBaseRevision(
+            userId,
+            cloudRevision
+        );
+
+        setCloudAutoSyncBase(
+            userId,
+            cloudRevision,
+            latestSnapshot
+        );
+
+        return {
+            status: "same",
+            revision: cloudRevision
+        };
+    }
+
+    // ===================================
+    // ローカルへ反映
+    // ===================================
+
+    applyCloudDataToLocalStorage(
+        cloudData
+    );
+
+    // ===================================
+    // 同期基準番号を更新
+    // ===================================
+
+    setCloudBaseRevision(
+        userId,
+        cloudRevision
+    );
+
+    // 復元後の内容を新しい基準にする
+    setCloudAutoSyncBase(
+        userId,
+        cloudRevision,
+        cloudSnapshot
+    );
+
+    return {
+        status: "downloaded",
+        revision: cloudRevision
+    };
+}
+// =======================================
 // 更新番号付きクラウド保存の共通処理
 // =======================================
 
