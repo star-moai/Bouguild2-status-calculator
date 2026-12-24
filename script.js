@@ -19731,18 +19731,58 @@ async function uploadCloudAutoSyncSnapshot()
         };
     }
 
-    // ===================================
-    // 実際の保存処理
-    // ===================================
+// ===================================
+// 実際の保存処理
+// ===================================
 
-    // 次の段階で、既存の更新番号付き保存処理を接続する
+const expectedRevision = sync.baseRevision;
+
+const result =
+    await saveCloudSnapshotWithRevision(
+        userId,
+        expectedRevision,
+        latestSnapshot
+    );
+
+// ===================================
+// 競合した場合
+// ===================================
+
+if(result.status === "conflict")
+{
+    sync.conflict = true;
+    sync.enabled = false;
 
     return {
-        status: "ready",
-        userId,
-        baseRevision: sync.baseRevision,
-        snapshot: latestSnapshot
+        status: "conflict"
     };
+}
+
+// ===================================
+// 保存成功
+// ===================================
+
+const revision = result.revision;
+
+// 既存の同期基準番号を更新
+setCloudBaseRevision(
+    userId,
+    revision
+);
+
+// 双方向同期の基準を更新
+setCloudAutoSyncBase(
+    userId,
+    revision,
+    latestSnapshot
+);
+
+sync.conflict = false;
+
+return {
+    status: "saved",
+    revision
+};
 }
 // =======================================
 // 更新番号付きクラウド保存の共通処理
