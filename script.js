@@ -19152,6 +19152,300 @@ function resetCloudAutoSyncState()
 
     sync.timer = null;
 }
+// =======================================
+// 双方向自動同期の判定結果を表示
+// =======================================
+
+function showCloudAutoSyncDirection(direction)
+{
+    const messages = {
+        none: "変更なし",
+        upload: "ローカルに変更あり → アップロード対象",
+        download: "クラウドに変更あり → ダウンロード対象",
+        conflict: "競合：ローカルとクラウドの両方に変更あり",
+        uninitialized: "同期基準が未設定"
+    };
+
+    const message =
+        messages[direction] ?? "不明な状態";
+
+    console.log(
+        "[双方向同期]",
+        message
+    );
+
+    return message;
+}
+// =======================================
+// 双方向同期の開始準備
+// =======================================
+
+async function prepareCloudAutoSync()
+{
+    const sync = cloudAutoSyncState;
+
+    if(sync.starting || sync.busy)
+    {
+        return false;
+    }
+
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.starting ||
+        cloudAutoUploadState.busy ||
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.starting ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        console.warn(
+            "[双方向同期] 既存の自動アップロード・ダウンロードをOFFにしてください。"
+        );
+
+        return false;
+    }
+
+    sync.starting = true;
+
+    try
+    {
+        // 通信前のローカル状態を記録
+        const beforeSnapshot =
+            getCurrentCloudSnapshot();
+
+        const beforeSignature =
+            getCloudSnapshotSignature(
+                beforeSnapshot
+            );
+
+        // クラウドの最新データを取得
+        const { userId, saved } =
+            await getCloudCharacterSave();
+
+        if(!saved)
+        {
+            throw new Error(
+                "クラウドに保存データがありません"
+            );
+        }
+
+        const revision =
+            Number(saved.revision);
+
+        if(
+            !Number.isSafeInteger(revision) ||
+            revision < 1
+        )
+        {
+            throw new Error(
+                "クラウドの更新番号が不正です"
+            );
+        }
+
+        validateCharacterImportData(
+            saved.save_data
+        );
+
+        // 現在の同期基準番号を確認
+        const baseRevision =
+            getCloudBaseRevision(userId);
+
+        if(baseRevision !== revision)
+        {
+            throw new Error(
+                "同期基準番号が一致していません。\n" +
+                "先にクラウド比較と同期基準登録を行ってください。"
+            );
+        }
+
+        // クラウドの比較用データを作成
+        const cloudSnapshot = {
+            slots: saved.save_data.slots,
+
+            draft: {
+                currentSaveSlot:
+                    saved.save_data.draft.currentSaveSlot,
+
+                data:
+                    saved.save_data.draft.data
+            }
+        };
+
+        // 通信後のローカル状態を確認
+        const currentSnapshot =
+            getCurrentCloudSnapshot();
+
+        const currentSignature =
+            getCloudSnapshotSignature(
+                currentSnapshot
+            );
+
+        if(
+            currentSignature !== beforeSignature
+        )
+        {
+            throw new Error(
+                "通信中にローカルデータが変更されました"
+            );
+        }
+
+        if(
+            !isSameCloudSnapshot(
+                currentSnapshot,
+                cloudSnapshot
+            )
+        )
+        {
+            throw new Error(
+                "ローカルとクラウドの内容が一致していません"
+            );
+        }
+
+        // 同期基準を設定
+        setCloudAutoSyncBase(
+            userId,
+            revision,
+            currentSnapshot
+        );
+
+        sync.conflict = false;
+
+        console.log(
+            "[双方向同期] 開始準備完了",
+            {
+                userId,
+                revision
+            }
+        );
+
+        return true;
+    }
+    catch(error)
+    {
+        console.error(
+            "[双方向同期] 開始準備失敗:",
+            error
+        );
+
+        return false;
+    }
+    finally
+    {
+        sync.starting = false;
+    }
+}
+// =======================================
+// 実際のクラウドから同期方向を判定
+// =======================================
+
+async function checkCloudAutoSyncDirection()
+{
+    const sync = cloudAutoSyncState;
+
+    if(
+        sync.busy ||
+        sync.starting ||
+        sync.userId === null ||
+        sync.baseRevision === null ||
+        sync.baseSignature === null
+    )
+    {
+        return "uninitialized";
+    }
+
+    sync.busy = true;
+
+    try
+    {
+        // 通信前のローカル状態
+        const beforeSnapshot =
+            getCurrentCloudSnapshot();
+
+        const beforeSignature =
+            getCloudSnapshotSignature(
+                beforeSnapshot
+            );
+
+        // クラウドの最新情報を取得
+        const { userId, saved } =
+            await getCloudCharacterSave();
+
+        if(userId !== sync.userId)
+        {
+            throw new Error(
+                "ログインアカウントが変更されました"
+            );
+        }
+
+        if(!saved)
+        {
+            throw new Error(
+                "クラウドに保存データがありません"
+            );
+        }
+
+        const revision =
+            Number(saved.revision);
+
+        if(
+            !Number.isSafeInteger(revision) ||
+            revision < 1
+        )
+        {
+            throw new Error(
+                "クラウドの更新番号が不正です"
+            );
+        }
+
+        validateCharacterImportData(
+            saved.save_data
+        );
+
+        // 通信後のローカル状態
+        const afterSnapshot =
+            getCurrentCloudSnapshot();
+
+        const afterSignature =
+            getCloudSnapshotSignature(
+                afterSnapshot
+            );
+
+        if(beforeSignature !== afterSignature)
+        {
+            console.warn(
+                "[双方向同期] 通信中にローカルが変更されました。再判定します。"
+            );
+        }
+
+        // 現在のローカル状態と更新番号で判定
+        const direction =
+            getCloudAutoSyncDirection(
+                revision
+            );
+
+        sync.conflict =
+            direction === "conflict";
+
+        showCloudAutoSyncDirection(
+            direction
+        );
+
+        return direction;
+    }
+    catch(error)
+    {
+        console.error(
+            "[双方向同期] 更新確認失敗:",
+            error
+        );
+
+        return "error";
+    }
+    finally
+    {
+        sync.busy = false;
+    }
+}
 
 // =======================================
 // 自動ダウンロード状態の表示
