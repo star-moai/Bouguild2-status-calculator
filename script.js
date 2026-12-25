@@ -14577,9 +14577,10 @@ function getCharacterSaveSlots()
 
 // =======================================
 // 指定スロットにキャラクターを保存
+// Web Locks対応
 // =======================================
 
-function saveCharacterToSlot(
+async function saveCharacterToSlot(
     slotNumber,
     saveName = undefined
 )
@@ -14593,6 +14594,7 @@ function saveCharacterToSlot(
         return false;
     }
 
+    // 保存対象のキャラクターを取得
     let characterData;
 
     try
@@ -14611,42 +14613,98 @@ function saveCharacterToSlot(
         return false;
     }
 
-    const slots =
-        getCharacterSaveSlots();
+    // Web Locks非対応時は保存しない
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        alert(
+            "このブラウザーでは安全な保存処理を利用できません。"
+        );
 
-    const previous =
-        slots[slotNumber - 1];
+        return false;
+    }
 
-slots[slotNumber - 1] = {
-    version: SAVE_DATA_VERSION,
+    try
+    {
+        const success =
+            await navigator.locks.request(
+                LOCAL_SAVE_LOCK_NAME,
+                { mode: "exclusive" },
+                () =>
+                {
+                    // ロック取得後に競合確認
+                    if(!canWriteLocalSave())
+                    {
+                        return false;
+                    }
 
-    name:
-        saveName ??
-        previous?.name ??
-        getDefaultCharacterSaveName(),
+                    if(
+                        !checkLocalSaveRevisionBeforeWrite(
+                            SAVE_STORAGE_KEYS.slots
+                        )
+                    )
+                    {
+                        showLocalSaveConflictNotice();
+                        return false;
+                    }
 
-    createdAt:
-        previous?.createdAt ??
-        new Date().toISOString(),
+                    // ロック取得後に最新データを読む
+                    const slots =
+                        getCharacterSaveSlots();
 
-    savedAt:
-        new Date().toISOString(),
+                    const previous =
+                        slots[slotNumber - 1];
 
-    data: characterData
-};
+                    const now =
+                        new Date().toISOString();
 
-const success =
-    writeCharacterSaveSlots(slots);
+                    slots[slotNumber - 1] = {
+                        version: SAVE_DATA_VERSION,
 
-if(!success)
-{
-    return false;
-}
-    currentSaveSlot = slotNumber;
+                        name:
+                            saveName ??
+                            previous?.name ??
+                            getDefaultCharacterSaveName(),
 
-    updateCurrentSaveSlotDisplay();
+                        createdAt:
+                            previous?.createdAt ?? now,
 
-    return true;
+                        savedAt: now,
+
+                        data: characterData
+                    };
+
+                    // 既存の同期保存関数を使用
+                    return writeCharacterSaveSlots(
+                        slots
+                    );
+                }
+            );
+
+        if(!success)
+        {
+            return false;
+        }
+
+        // 保存成功後のみ紐づけ変更
+        currentSaveSlot = slotNumber;
+
+        updateCurrentSaveSlotDisplay();
+
+        return true;
+    }
+    catch(error)
+    {
+        console.error(
+            "Web Locksを使用した保存に失敗:",
+            error
+        );
+
+        alert(
+            "保存処理に失敗しました。"
+        );
+
+        return false;
+    }
 }
 // =======================================
 // 現在の保存スロットを表示
@@ -16003,8 +16061,8 @@ label.className =
     // 保存実行
     // ===================================
 
-    function executeSave()
-    {
+async function executeSave()
+{
         const name =
     input.value.trim().slice(0, 100);
 
@@ -16018,12 +16076,12 @@ label.className =
             return;
         }
 
-        const success =
-            saveCharacterToSlot(
-                slotNumber,
-                name
-            );
-
+const success =
+    await saveCharacterToSlot(
+        slotNumber,
+        name
+    );
+    
         if(!success)
         {
             return;
@@ -17107,31 +17165,32 @@ manageButton?.addEventListener(
     // 上書き保存
     // ===================================
 
-    overwriteButton?.addEventListener(
-        "click",
-        () =>
+overwriteButton?.addEventListener(
+    "click",
+    async () =>
+    {
+        if(currentSaveSlot === null)
         {
-            if(currentSaveSlot === null)
-            {
-                openCharacterSaveModal("save");
-
-                return;
-            }
-
-            const success =
-                saveCharacterToSlot(
-                    currentSaveSlot
-                );
-
-            if(success)
-            {
-                alert(
-                    `スロット${currentSaveSlot}に上書き保存しました。`
-                );
-            }
+            openCharacterSaveModal("save");
+            return;
         }
-    );
 
+        const slotNumber = currentSaveSlot;
+
+        const success =
+            await saveCharacterToSlot(
+                slotNumber
+            );
+
+        if(success)
+        {
+            alert(
+                `スロット${slotNumber}に上書き保存しました。`
+            );
+        }
+    }
+);
+    
     // ===================================
     // ロード
     // ===================================
