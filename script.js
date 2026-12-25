@@ -22261,44 +22261,44 @@ const expectedLocalSignature =
 
 try
 {
-    await applyCloudDataToLocalStorageWithLock(
-        cloudData,
-() =>
-{
-    // ===================================
-    // ローカル保存競合
-    // ===================================
-
-    if(localSaveConflictState.detected)
+await applyCloudDataToLocalStorageWithLock(
+    cloudData,
+    () =>
     {
-        return false;
+        // ===================================
+        // ローカル保存競合
+        // ===================================
+
+        if(localSaveConflictState.detected)
+        {
+            return "local-conflict";
+        }
+
+        // ===================================
+        // ローカル編集内容の変更
+        // ===================================
+
+        const currentSignature =
+            getCloudSnapshotSignature(
+                getCurrentCloudSnapshot()
+            );
+
+        if(
+            currentSignature !==
+            expectedLocalSignature
+        )
+        {
+            console.warn(
+                "[クラウド同期]",
+                "ローカル編集内容が変更されました。"
+            );
+
+            return "local-changed";
+        }
+
+        return true;
     }
-
-    // ===================================
-    // ローカル編集内容の変更
-    // ===================================
-
-    const currentSignature =
-        getCloudSnapshotSignature(
-            getCurrentCloudSnapshot()
-        );
-
-    if(
-        currentSignature !==
-        expectedLocalSignature
-    )
-    {
-        console.warn(
-            "[クラウド同期]",
-            "ローカル編集内容が変更されました。"
-        );
-
-        return false;
-    }
-
-    return true;
-}
-    );
+);
 }
 catch(error)
 {
