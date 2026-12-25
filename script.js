@@ -23101,13 +23101,34 @@ catch(error)
 }
 finally
 {
+    // ===================================
+    // 同期処理の実行状態を解除
+    // ===================================
+
     sync.busy = false;
 
-    // 同期処理終了後にボタン状態を更新
-    setCloudAutoSyncStatus(
+    // ===================================
+    // 現在の表示内容と状態を取得
+    // ===================================
+
+    const statusElement =
         document.getElementById(
             "cloudAutoSyncStatus"
-        )?.textContent ?? ""
+        );
+
+    const currentMessage =
+        statusElement?.textContent ?? "";
+
+    const currentType =
+        statusElement?.dataset.status ?? "idle";
+
+    // ===================================
+    // 表示状態を維持したままボタンを更新
+    // ===================================
+
+    setCloudAutoSyncStatus(
+        currentMessage,
+        currentType
     );
 }
 }
