@@ -18258,6 +18258,7 @@ async function importCharacterSaves(file)
         // ===================================
 
         let success = false;
+let failureReason = null;
 
         try
         {
@@ -18265,7 +18266,6 @@ async function importCharacterSaves(file)
 // インポート失敗理由を取得
 // ===================================
 
-let failureReason = null;
 
 success =
     await writeCharacterImportWithLock(
