@@ -15748,20 +15748,30 @@ setInterval(
     saveCharacterDraftWithLock,
     2000
 );
-    // ===================================
-    // ページが非表示になったとき
-    // ===================================
+// ===================================
+// ページが非表示になったとき
+// Web Locks対応
+// ===================================
 
-    document.addEventListener(
-        "visibilitychange",
-        () =>
+document.addEventListener(
+    "visibilitychange",
+    () =>
+    {
+        if(document.visibilityState !== "hidden")
         {
-            if(document.visibilityState === "hidden")
-            {
-                saveCharacterDraft();
-            }
+            return;
         }
-    );
+
+        // 競合中は保存しない
+        if(!canWriteLocalSave(false))
+        {
+            return;
+        }
+
+        // ロック付き自動保存を実行
+        void saveCharacterDraftWithLock();
+    }
+);
 
     // ===================================
     // ページを離れるとき
