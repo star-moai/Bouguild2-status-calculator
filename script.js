@@ -20893,7 +20893,12 @@ function showCloudSyncChoiceDialog()
 async function prepareCloudAutoSync()
 {
     const sync = cloudAutoSyncState;
+// ===================================
+// 開始準備の世代番号を記録
+// ===================================
 
+const prepareGeneration =
+    sync.generation;
     if(sync.starting || sync.busy)
     {
         return false;
@@ -21049,21 +21054,28 @@ setCloudAutoSyncStatus(
     }
 finally
 {
-    sync.starting = false;
-
     // ===================================
-    // ボタンの状態を更新
+    // 古い開始準備処理なら状態を変更しない
     // ===================================
 
-    const statusElement =
-        document.getElementById(
-            "cloudAutoSyncStatus"
+    if(sync.generation === prepareGeneration)
+    {
+        sync.starting = false;
+
+        // ===================================
+        // 現在の表示内容を維持して更新
+        // ===================================
+
+        const statusElement =
+            document.getElementById(
+                "cloudAutoSyncStatus"
+            );
+
+        setCloudAutoSyncStatus(
+            statusElement?.textContent ?? "",
+            statusElement?.dataset.status ?? "idle"
         );
-
-    setCloudAutoSyncStatus(
-        statusElement?.textContent ?? "",
-        statusElement?.dataset.status ?? "idle"
-    );
+    }
 }
 }
 // =======================================
