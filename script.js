@@ -479,6 +479,91 @@ async function withLocalSaveLock(callback)
     }
 }
 // =======================================
+// Web Locks対応ローカル保存
+// =======================================
+
+async function writeSaveStorageWithLock(
+    key,
+    data
+)
+{
+    // Web Locks非対応なら保存しない
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        console.warn(
+            "[ローカル保存]",
+            "Web Locksが利用できないため保存を中止しました。"
+        );
+
+        return false;
+    }
+
+    try
+    {
+        return await navigator.locks.request(
+            LOCAL_SAVE_LOCK_NAME,
+            {
+                mode: "exclusive"
+            },
+            () =>
+            {
+                // ===================================
+                // ロック取得後に競合を再確認
+                // ===================================
+
+                if(!canWriteLocalSave(
+                    key !== SAVE_STORAGE_KEYS.draft
+                ))
+                {
+                    return false;
+                }
+
+                if(!checkLocalSaveRevisionBeforeWrite(key))
+                {
+                    if(key !== SAVE_STORAGE_KEYS.draft)
+                    {
+                        showLocalSaveConflictNotice();
+                    }
+
+                    return false;
+                }
+
+                // ===================================
+                // 既存の保存関数を実行
+                // ===================================
+
+                return writeSaveStorage(
+                    key,
+                    data
+                );
+            }
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[ローカル保存]",
+            "ロック付き保存に失敗しました。",
+            error
+        );
+
+        return false;
+    }
+}
+// =======================================
+// Web Locks対応セーブスロット保存
+// =======================================
+
+async function writeCharacterSaveSlotsWithLock(
+    slots
+)
+{
+    return await writeSaveStorageWithLock(
+        SAVE_STORAGE_KEYS.slots,
+        slots
+    );
+}
+// =======================================
 // Web Locks動作確認用
 // =======================================
 
