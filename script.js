@@ -16099,6 +16099,63 @@ function validateLocalSaveStorageOnStartup()
     }
 
     return true;
+// ===================================
+// スロットと編集中データの紐づきを検証
+// ===================================
+
+try
+{
+    const slotsText =
+        localStorage.getItem(
+            SAVE_STORAGE_KEYS.slots
+        );
+
+    const draftText =
+        localStorage.getItem(
+            SAVE_STORAGE_KEYS.draft
+        );
+
+    // どちらかが存在しなければ対象外
+    if(
+        slotsText !== null &&
+        draftText !== null
+    )
+    {
+        const slots =
+            JSON.parse(slotsText);
+
+        const draft =
+            JSON.parse(draftText);
+
+        const slotNumber =
+            draft.currentSaveSlot;
+
+        // 紐づきがある場合だけ確認
+        if(slotNumber !== null)
+        {
+            if(
+                !Number.isInteger(slotNumber) ||
+                slotNumber < 1 ||
+                slotNumber > SAVE_SLOT_COUNT ||
+                slots[slotNumber - 1] === null
+            )
+            {
+                throw new Error(
+                    "編集中データの保存スロット情報が不正です"
+                );
+            }
+        }
+    }
+}
+catch(error)
+{
+    console.error(
+        "[保存データ整合性]",
+        error
+    );
+
+    return false;
+}
 }
 // =======================================
 // 自動保存システムの初期化
