@@ -21711,10 +21711,13 @@ if(
         status: "cancelled"
     };
 }
-    applyCloudDataToLocalStorage(
-        cloudData
-    );
+// ===================================
+// Web Locksでローカルへ復元
+// ===================================
 
+await applyCloudDataToLocalStorageWithLock(
+    cloudData
+);
     // ===================================
     // 同期基準番号を更新
     // ===================================
