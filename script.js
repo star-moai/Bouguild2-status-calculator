@@ -1697,6 +1697,15 @@ createSelectPreview(
 
 createBaseStatBonusDisplays();
 
+// ローカル保存データの初期状態を記録
+initializeLocalSaveRevision();
+
+// 別タブによる保存変更を監視
+initializeLocalSaveConflictDetection();
+
+// 複数タブ検出
+initializeMultipleTabDetection();
+
 // セーブ・ロードボタン
 initializeCharacterSaveButtons();
 
@@ -1710,16 +1719,7 @@ await initializeCloudAuth();
 initializeCloudSaveButtons();
 
 // 双方向自動同期の自動再開
-await resumeCloudAutoSync();    
-
-// 複数タブ検出
-initializeMultipleTabDetection();
-
-// ローカル保存データの初期状態を記録
-initializeLocalSaveRevision();
-    
-// 別タブによる保存変更を監視
-initializeLocalSaveConflictDetection();
+await resumeCloudAutoSync();
 };
 
 // =======================================
