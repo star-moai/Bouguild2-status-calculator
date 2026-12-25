@@ -3502,9 +3502,21 @@ button:not(.character-manage-delete) {
     overflow-wrap: anywhere;
 }
 
+/* =========================
+   クラウド自動同期：操作不可
+========================= */
+
 #cloudAutoSyncButton:disabled {
-    opacity: 0.6;
+    opacity: 0.65;
     cursor: wait;
+}
+
+/* 開始準備中 */
+#cloudAutoSyncButton[data-preparing="true"] {
+    background: #fff3d6;
+    border-color: #e0b45c;
+    color: #805600;
+    font-weight: bold;
 }
 /* =========================
    クラウド詳細設定
