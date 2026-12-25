@@ -18498,6 +18498,11 @@ if(draftDifferent)
 
 async function restoreCloudCharacterSave()
 {
+    // 別タブで保存変更があれば手動復元を中止
+if(!canWriteLocalSave())
+{
+    return;
+}
     const info =
         document.getElementById(
             "cloudSaveInfo"
@@ -18673,6 +18678,17 @@ const draftDifferent =
 
             return;
         }
+// ===================================
+// 復元実行前のローカル保存競合確認
+// ===================================
+
+if(!canWriteLocalSave())
+{
+    info.textContent =
+        "別タブで保存データが変更されているため、復元を中止しました。";
+
+    return;
+}
 
         // ===================================
         // JSONインポート機能を再利用
@@ -22610,6 +22626,18 @@ if(
 
 function applyCloudDataToLocalStorage(cloudData)
 {
+    function applyCloudDataToLocalStorage(cloudData)
+{
+    // 別タブで保存内容が変更されていたら復元禁止
+    if(!canWriteLocalSave(false))
+    {
+        throw new Error(
+            "別タブで保存データが変更されています。" +
+            "ページを再読み込みしてから復元してください。"
+        );
+    }
+
+    // ここから既存の処理
     // ===================================
     // 保存形式を検証
     // ===================================
@@ -22629,6 +22657,13 @@ function applyCloudDataToLocalStorage(cloudData)
     const previousAutoSaveReady =
         characterAutoSaveReady;
 
+    if(!canWriteLocalSave(false))
+{
+    throw new Error(
+        "復元直前に別タブの保存変更を検出しました。"
+    );
+}
+    
     // 自動保存の書き込みを停止
     characterAutoSaveReady = false;
 
