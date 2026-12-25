@@ -20459,6 +20459,9 @@ const cloudAutoSyncState = {
 
 // 初回データ確認中
     checking: false,
+
+// 現在実行中の開始準備処理ID
+    activePrepareId: null,
 };
 // =======================================
 // 双方向自動同期の再開設定
@@ -20899,6 +20902,17 @@ async function prepareCloudAutoSync()
 
 const prepareGeneration =
     sync.generation;
+
+// ===================================
+// 開始準備処理を識別するID
+// ===================================
+
+const prepareId = Symbol(
+    "cloud-auto-sync-prepare"
+);
+
+sync.activePrepareId = prepareId;
+    
     if(sync.starting || sync.busy)
     {
         return false;
@@ -21055,15 +21069,16 @@ setCloudAutoSyncStatus(
 finally
 {
     // ===================================
-    // 古い開始準備処理なら状態を変更しない
+    // 現在の開始準備処理だけが状態を解除
     // ===================================
 
-    if(sync.generation === prepareGeneration)
+    if(sync.activePrepareId === prepareId)
     {
+        sync.activePrepareId = null;
         sync.starting = false;
 
         // ===================================
-        // 現在の表示内容を維持して更新
+        // 現在の表示状態を維持して更新
         // ===================================
 
         const statusElement =
