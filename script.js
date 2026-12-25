@@ -21800,26 +21800,47 @@ if(localSaveConflictState.detected)
         status.dataset.status = type;
     }
 
-    if(button)
-    {
-        button.textContent =
-            sync.enabled
+if(button)
+{
+    // ===================================
+    // 開始準備中かどうか
+    // ===================================
+
+    const isPreparing =
+        !sync.enabled && sync.starting;
+
+    // ===================================
+    // ボタン表示
+    // ===================================
+
+    button.textContent =
+        isPreparing
+            ? "クラウド自動同期：準備中…"
+            : sync.enabled
                 ? "クラウド自動同期：ON"
                 : "クラウド自動同期：OFF";
 
-        button.dataset.enabled =
-            String(sync.enabled);
+    button.dataset.enabled =
+        String(sync.enabled);
 
-        button.setAttribute(
-            "aria-pressed",
-            String(sync.enabled)
-        );
+    button.dataset.preparing =
+        String(isPreparing);
 
-        // ON中は通信中でもOFFにできる
-        button.disabled =
-            !sync.enabled &&
-            (sync.starting || sync.busy);
-    }
+    button.setAttribute(
+        "aria-pressed",
+        String(sync.enabled)
+    );
+
+    // ===================================
+    // 操作可否
+    // ===================================
+
+    // 開始準備中は操作不可
+    // 同期ON中は通信中でもOFFにできる
+    button.disabled =
+        !sync.enabled &&
+        (sync.starting || sync.busy);
+}
 }
 // =======================================
 // 双方向同期の実行継続を確認
