@@ -438,7 +438,84 @@ function isLocalSaveWebLocksAvailable()
         typeof navigator.locks.request === "function"
     );
 }
+// =======================================
+// Web Locks異常系テスト
+// 保存データへの書き込みなし
+// =======================================
 
+async function testLocalSaveLockErrors()
+{
+    const results = [];
+
+    // ===================================
+    // ① unsupported のテスト
+    // ===================================
+
+    const originalCheck =
+        isLocalSaveWebLocksAvailable;
+
+    try
+    {
+        isLocalSaveWebLocksAvailable =
+            () => false;
+
+        const result =
+            await withLocalSaveLock(
+                () => "should-not-run"
+            );
+
+        results.push({
+            test: "unsupported",
+            success:
+                result?.status === "unsupported"
+        });
+    }
+    finally
+    {
+        isLocalSaveWebLocksAvailable =
+            originalCheck;
+    }
+
+    // ===================================
+    // ② lock-failed のテスト
+    // ===================================
+
+    const originalRequest =
+        navigator.locks.request;
+
+    try
+    {
+        navigator.locks.request =
+            async () =>
+            {
+                throw new Error(
+                    "TEST_LOCK_FAILURE"
+                );
+            };
+
+        const result =
+            await withLocalSaveLock(
+                () => "should-not-run"
+            );
+
+        results.push({
+            test: "lock-failed",
+            success:
+                result?.status === "error" &&
+                result?.error?.message ===
+                    "TEST_LOCK_FAILURE"
+        });
+    }
+    finally
+    {
+        navigator.locks.request =
+            originalRequest;
+    }
+
+    console.table(results);
+
+    return results;
+}
 // =======================================
 // ローカル保存用ロック取得
 // =======================================
