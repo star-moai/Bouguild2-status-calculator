@@ -20456,6 +20456,9 @@ const cloudAutoSyncState = {
 
 // 現在実行中の同期処理ID
     activeProcessId: null,
+
+// 初回データ確認中
+    checking: false,
 };
 // =======================================
 // 双方向自動同期の再開設定
@@ -21828,9 +21831,9 @@ if(button)
     // 開始準備中かどうか
     // ===================================
 
-    const isPreparing =
-        !sync.enabled && sync.starting;
-
+const isPreparing =
+    !sync.enabled &&
+    (sync.checking || sync.starting);
     // ===================================
     // ボタン表示
     // ===================================
@@ -21859,9 +21862,13 @@ if(button)
 
     // 開始準備中は操作不可
     // 同期ON中は通信中でもOFFにできる
-    button.disabled =
-        !sync.enabled &&
-        (sync.starting || sync.busy);
+button.disabled =
+    !sync.enabled &&
+    (
+        sync.checking ||
+        sync.starting ||
+        sync.busy
+    );
 }
 }
 // =======================================
@@ -22346,41 +22353,46 @@ if(localSaveConflictState.detected)
         return;
     }
 
-    // ===================================
-    // 現在の状態を確認
-    // ===================================
+// ===================================
+// 初回データ確認を開始
+// ===================================
 
-// ===================================
-// データ確認中のボタン表示
-// ===================================
+sync.checking = true;
 
 setCloudAutoSyncStatus(
     "クラウドとこの端末のデータを確認しています...",
     "checking"
 );
 
-// データ確認中はボタンを準備中表示にする
-const syncButton =
-    document.getElementById(
-        "cloudAutoSyncButton"
-    );
+// ===================================
+// クラウドとローカルを比較
+// ===================================
 
-if(syncButton)
+let result;
+
+try
 {
-    syncButton.textContent =
-        "クラウド自動同期：準備中…";
-
-    syncButton.dataset.preparing = "true";
-    syncButton.disabled = true;
+    result =
+        await checkCloudAutoSyncInitialState();
 }
+finally
+{
+    // ===================================
+    // データ確認状態を解除
+    // ===================================
 
-// ===================================
-// クラウドとローカルのデータを確認
-// ===================================
+    sync.checking = false;
 
-const result =
-    await checkCloudAutoSyncInitialState();
-    
+    const statusElement =
+        document.getElementById(
+            "cloudAutoSyncStatus"
+        );
+
+    setCloudAutoSyncStatus(
+        statusElement?.textContent ?? "",
+        statusElement?.dataset.status ?? "idle"
+    );
+}    
     // ===================================
     // 一致している場合
     // ===================================
