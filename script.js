@@ -22640,6 +22640,11 @@ async function startCloudAutoSync()
         return;
     }
 // ===================================
+// 開始処理の世代番号を記録
+// ===================================
+
+const startGeneration = sync.generation;
+// ===================================
 // 同期担当タブのロックを取得
 // ===================================
 
@@ -22710,7 +22715,35 @@ if(!lockAcquired)
 releaseCloudAutoSyncTabLock();
         return;
     }
+// ===================================
+// 開始準備中に停止された場合
+// ===================================
 
+if(sync.generation !== startGeneration)
+{
+    console.log(
+        "[クラウド同期]",
+        "開始準備中に停止されたため、開始を中止しました。"
+    );
+
+    releaseCloudAutoSyncTabLock();
+
+    return;
+}
+
+// ===================================
+// 開始直前の状態確認
+// ===================================
+
+if(
+    sync.generation !== startGeneration ||
+    localSaveConflictState.detected
+)
+{
+    releaseCloudAutoSyncTabLock();
+
+    return;
+}
     // ===================================
     // 自動同期を有効化
     // ===================================
