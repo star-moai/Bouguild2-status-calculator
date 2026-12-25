@@ -22350,14 +22350,37 @@ if(localSaveConflictState.detected)
     // 現在の状態を確認
     // ===================================
 
-    setCloudAutoSyncStatus(
-        "クラウドとこの端末のデータを確認しています...",
-        "checking"
+// ===================================
+// データ確認中のボタン表示
+// ===================================
+
+setCloudAutoSyncStatus(
+    "クラウドとこの端末のデータを確認しています...",
+    "checking"
+);
+
+// データ確認中はボタンを準備中表示にする
+const syncButton =
+    document.getElementById(
+        "cloudAutoSyncButton"
     );
 
-    const result =
-        await checkCloudAutoSyncInitialState();
+if(syncButton)
+{
+    syncButton.textContent =
+        "クラウド自動同期：準備中…";
 
+    syncButton.dataset.preparing = "true";
+    syncButton.disabled = true;
+}
+
+// ===================================
+// クラウドとローカルのデータを確認
+// ===================================
+
+const result =
+    await checkCloudAutoSyncInitialState();
+    
     // ===================================
     // 一致している場合
     // ===================================
@@ -22564,6 +22587,28 @@ if(result.status === "cloud-empty")
         (result.message ?? ""),
         "error"
     );
+// ===================================
+// データ確認終了後のボタン表示を復元
+// ===================================
+
+const syncButton =
+    document.getElementById(
+        "cloudAutoSyncButton"
+    );
+
+if(syncButton)
+{
+    syncButton.dataset.preparing = "false";
+
+    setCloudAutoSyncStatus(
+        document.getElementById(
+            "cloudAutoSyncStatus"
+        )?.textContent ?? "",
+        document.getElementById(
+            "cloudAutoSyncStatus"
+        )?.dataset.status ?? "idle"
+    );
+}
 }
 // =======================================
 // 双方向同期のタブ間ロック取得
