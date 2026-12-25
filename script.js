@@ -884,6 +884,88 @@ catch(error)
 }
 }
 // =======================================
+// Web Locksエラー分類テスト
+// 実際の保存データは変更しない
+// =======================================
+
+async function testCharacterImportFailureReasons()
+{
+    const results = [];
+
+    // ===================================
+    // ① 中止理由テスト
+    // ===================================
+
+    let reason1 = null;
+
+    const result1 =
+        await writeCharacterImportWithLock(
+            null,
+            () => "local-changed",
+            reason =>
+            {
+                reason1 = reason;
+            }
+        );
+
+    results.push({
+        test: "local-changed",
+        success:
+            result1 === false &&
+            reason1 === "local-changed"
+    });
+
+    // ===================================
+    // ② ローカル競合テスト
+    // ===================================
+
+    let reason2 = null;
+
+    const result2 =
+        await writeCharacterImportWithLock(
+            null,
+            () => "local-conflict",
+            reason =>
+            {
+                reason2 = reason;
+            }
+        );
+
+    results.push({
+        test: "local-conflict",
+        success:
+            result2 === false &&
+            reason2 === "local-conflict"
+    });
+
+    // ===================================
+    // ③ キャンセルテスト
+    // ===================================
+
+    let reason3 = null;
+
+    const result3 =
+        await writeCharacterImportWithLock(
+            null,
+            () => "cancelled",
+            reason =>
+            {
+                reason3 = reason;
+            }
+        );
+
+    results.push({
+        test: "cancelled",
+        success:
+            result3 === false &&
+            reason3 === "cancelled"
+    });
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // Web Locks動作確認用
 // =======================================
 
