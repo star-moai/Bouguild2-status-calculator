@@ -22505,19 +22505,24 @@ if(result.status === "different")
         // クラウドから復元した場合
         // ===================================
 
-        if(applied.status === "downloaded")
-        {
-            setCloudAutoSyncStatus(
-                "クラウドのデータを復元しました。\n" +
-                "ページを再読み込みします。",
-                "success"
-            );
+if(applied.status === "downloaded")
+{
+    // ===================================
+    // 再読み込みまで準備中表示を維持
+    // ===================================
 
-            window.location.reload();
+    sync.checking = true;
 
-            return;
-        }
+    setCloudAutoSyncStatus(
+        "クラウドのデータを復元しました。\n" +
+        "ページを再読み込みします。",
+        "checking"
+    );
 
+    window.location.reload();
+
+    return;
+}
         // ===================================
         // クラウドへ保存した場合
         // ===================================
