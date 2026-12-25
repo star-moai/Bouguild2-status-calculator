@@ -24007,27 +24007,26 @@ async function applyCloudDataToLocalStorageWithLock(
     // 復元中は自動保存を停止
     characterAutoSaveReady = false;
 
-    try
-    {
-        const 
-// ===================================
-// 書き込み失敗理由を受け取る
-// ===================================
-
-let failureReason = null;
-
-success =
-    await writeCharacterImportWithLock(
-        cloudData,
-        canProceed,
-        reason =>
-        {
-            failureReason = reason;
-        }
-    );
-        
-if(!success)
+try
 {
+    // ===================================
+    // 書き込み失敗理由を受け取る
+    // ===================================
+
+    let failureReason = null;
+
+    const success =
+        await writeCharacterImportWithLock(
+            cloudData,
+            canProceed,
+            reason =>
+            {
+                failureReason = reason;
+            }
+        );
+
+    if(!success)
+    {
     // ===================================
     // ローカル保存競合
     // ===================================
