@@ -21769,6 +21769,14 @@ function setCloudAutoSyncStatus(
     type = "idle"
 )
 {
+// ===================================
+// ローカル保存競合中は競合表示を優先
+// ===================================
+
+if(localSaveConflictState.detected)
+{
+    type = "conflict";
+}
     const sync = cloudAutoSyncState;
 
     const status =
