@@ -18112,23 +18112,26 @@ function validateCharacterImportData(data)
 }
 // =======================================
 // 保存データのインポート
+// Web Locks対応
 // =======================================
 
 async function importCharacterSaves(file)
 {
     if(!file)
     {
-        return;
+        return false;
     }
-    // 別タブとの競合中はインポート禁止
+
+    // 競合状態ではインポートしない
     if(!canWriteLocalSave())
     {
-        return;
+        return false;
     }
+
     try
     {
         // ===================================
-        // JSONを読み込んで検証
+        // JSONの読み込み・検証
         // ===================================
 
         const text =
@@ -18145,7 +18148,7 @@ async function importCharacterSaves(file)
             ).length;
 
         // ===================================
-        // 上書き確認
+        // インポート確認
         // ===================================
 
         const ok = confirm(
@@ -18157,104 +18160,68 @@ async function importCharacterSaves(file)
 
         if(!ok)
         {
-            return;
+            return false;
         }
-// 確認画面を表示している間の競合も確認
-if(!canWriteLocalSave())
-{
-    return;
-}
+
+        // 確認画面の操作中に競合していないか
+        if(!canWriteLocalSave())
+        {
+            return false;
+        }
+
         // ===================================
-        // 現在の保存状態を退避
+        // 自動保存を一時停止
         // ===================================
 
-        const oldSlots =
-            localStorage.getItem(
-                SAVE_STORAGE_KEYS.slots
-            );
+        const previousAutoSaveReady =
+            characterAutoSaveReady;
 
-        const oldDraft =
-            localStorage.getItem(
-                SAVE_STORAGE_KEYS.draft
-            );
-
-        // 自動保存の一時停止
         characterAutoSaveReady = false;
+
+        // ===================================
+        // Web Locksでインポート
+        // ===================================
+
+        let success = false;
 
         try
         {
-            // ===================================
-            // インポートデータを書き込む
-            // ===================================
-
-            localStorage.setItem(
-                SAVE_STORAGE_KEYS.slots,
-                JSON.stringify(data.slots)
-            );
-
-            localStorage.setItem(
-                SAVE_STORAGE_KEYS.draft,
-                JSON.stringify(data.draft)
-            );
+            success =
+                await writeCharacterImportWithLock(
+                    data
+                );
         }
-        catch(writeError)
+        finally
         {
-            // 書き込み失敗時は元の状態へ戻す
-            try
+            // インポート失敗時は元の状態へ
+            if(!success)
             {
-                if(oldSlots === null)
-                {
-                    localStorage.removeItem(
-                        SAVE_STORAGE_KEYS.slots
-                    );
-                }
-                else
-                {
-                    localStorage.setItem(
-                        SAVE_STORAGE_KEYS.slots,
-                        oldSlots
-                    );
-                }
-
-                if(oldDraft === null)
-                {
-                    localStorage.removeItem(
-                        SAVE_STORAGE_KEYS.draft
-                    );
-                }
-                else
-                {
-                    localStorage.setItem(
-                        SAVE_STORAGE_KEYS.draft,
-                        oldDraft
-                    );
-                }
+                // 競合中は自動保存を再開しない
+                characterAutoSaveReady =
+                    previousAutoSaveReady &&
+                    !localSaveConflictState.detected;
             }
-            catch(rollbackError)
-            {
-                console.error(
-                    "保存データの復旧にも失敗:",
-                    rollbackError
-                );
+        }
 
-                alert(
-                    "保存領域の復旧に失敗しました。バックアップからの復元が必要です。"
-                );
+        if(!success)
+        {
+            alert(
+                "インポートを完了できませんでした。\n" +
+                "保存データの状態を確認してください。"
+            );
 
-                return;
-            }
-
-            characterAutoSaveReady = true;
-
-            throw writeError;
+            return false;
         }
 
         // ===================================
-        // ページ再読み込み
+        // インポート成功
         // ===================================
 
-        // 自動復元処理がインポートデータを読み込む
+        // 自動保存は停止したまま
+        // 再読み込み後に復元する
         window.location.reload();
+
+        return true;
     }
     catch(error)
     {
@@ -18266,6 +18233,8 @@ if(!canWriteLocalSave())
         alert(
             `インポートに失敗しました。\n${error.message}`
         );
+
+        return false;
     }
 }
 // =======================================
