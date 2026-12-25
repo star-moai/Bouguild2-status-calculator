@@ -16557,6 +16557,12 @@ function initializeCharacterSaveDrag(
         "pointerdown",
         event =>
         {
+// 保存処理中はドラッグ禁止
+if(characterSlotSaveState.busy)
+{
+    event.preventDefault();
+    return;
+}            
 // ===================================
 // 別タブで保存変更があれば並べ替え禁止
 // ===================================
@@ -16953,7 +16959,7 @@ list.scrollTop = Math.max(
             // 終了処理
             // ===================================
 
-            function finish(cancelled = false)
+            async function finish(cancelled = false)
             {
                 if(!active)
                 {
@@ -17000,13 +17006,31 @@ list.scrollTop = Math.max(
                     return;
                 }
 
-                // ===================================
-                // 保存データを移動
-                // ===================================
+// ===================================
+// 保存データを移動
+// Web Locks対応
+// ===================================
 
-                const slots =
-                    getCharacterSaveSlots();
+// 保存処理中なら中止
+if(characterSlotSaveState.busy)
+{
+    renderCharacterSaveManager(
+        list.scrollTop
+    );
 
+    return;
+}
+
+characterSlotSaveState.busy = true;
+
+let success = false;
+
+try
+{
+    success =
+        await updateCharacterSaveSlotsWithLock(
+            slots =>
+            {
                 // 元のスロットを取り出す
                 const [moved] =
                     slots.splice(from, 1);
@@ -17018,16 +17042,18 @@ list.scrollTop = Math.max(
                     moved
                 );
 
-                // ===================================
-                // 保存
-                // ===================================
-
-const success =
-    writeCharacterSaveSlots(slots);
+                return true;
+            }
+        );
+}
+finally
+{
+    characterSlotSaveState.busy = false;
+}
 
 if(!success)
 {
-    // 保存失敗時は実際の保存内容から再描画
+    // 保存失敗時は保存済みの状態に戻す
     renderCharacterSaveManager(
         list.scrollTop
     );
