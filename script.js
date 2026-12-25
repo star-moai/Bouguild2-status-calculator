@@ -653,16 +653,20 @@ async function writeCharacterImportWithLock(
     onFailure = null
 )
 {
-    if(!isLocalSaveWebLocksAvailable())
-    {
-        console.warn(
-            "[JSONインポート]",
-            "Web Locksが利用できません。"
-        );
+if(!isLocalSaveWebLocksAvailable())
+{
+    console.warn(
+        "[JSONインポート]",
+        "Web Locksが利用できません。"
+    );
 
-        return false;
+    if(typeof onFailure === "function")
+    {
+        onFailure("unsupported");
     }
 
+    return false;
+}
     try
     {
         return await navigator.locks.request(
@@ -812,16 +816,36 @@ if(typeof onFailure === "function")
                             );
                         }
                     }
-                    catch(rollbackError)
-                    {
-                        console.error(
-                            "[JSONインポート]",
-                            "復旧処理にも失敗しました:",
-                            rollbackError
-                        );
-                    }
+catch(rollbackError)
+{
+    console.error(
+        "[JSONインポート]",
+        "復旧処理にも失敗しました:",
+        rollbackError
+    );
 
-                    return false;
+    // ===================================
+    // ロールバック失敗
+    // ===================================
+
+    if(typeof onFailure === "function")
+    {
+        onFailure("rollback-failed");
+    }
+
+    return false;
+}
+
+// ===================================
+// 書き込み失敗・ロールバック成功
+// ===================================
+
+if(typeof onFailure === "function")
+{
+    onFailure("write-failed");
+}
+
+return false;
                 }
 
                 // ===================================
@@ -843,16 +867,21 @@ if(typeof onFailure === "function")
             }
         );
     }
-    catch(error)
-    {
-        console.error(
-            "[JSONインポート]",
-            "ロック処理に失敗:",
-            error
-        );
+catch(error)
+{
+    console.error(
+        "[JSONインポート]",
+        "ロック処理に失敗:",
+        error
+    );
 
-        return false;
+    if(typeof onFailure === "function")
+    {
+        onFailure("lock-failed");
     }
+
+    return false;
+}
 }
 // =======================================
 // Web Locks動作確認用
@@ -24137,7 +24166,7 @@ if(!success)
     }
 
     // ===================================
-    // ユーザー操作などによる中止
+    // キャンセル
     // ===================================
 
     if(failureReason === "cancelled")
@@ -24149,7 +24178,43 @@ if(!success)
     }
 
     // ===================================
-    // その他の保存失敗
+    // Web Locks非対応
+    // ===================================
+
+    if(failureReason === "unsupported")
+    {
+        throw createCloudRestoreError(
+            "unsupported",
+            "Web Locksが利用できないため復元できません。"
+        );
+    }
+
+    // ===================================
+    // ロールバック失敗
+    // ===================================
+
+    if(failureReason === "rollback-failed")
+    {
+        throw createCloudRestoreError(
+            "rollback-failed",
+            "保存データの復旧処理に失敗しました。"
+        );
+    }
+
+    // ===================================
+    // Web Locks処理失敗
+    // ===================================
+
+    if(failureReason === "lock-failed")
+    {
+        throw createCloudRestoreError(
+            "lock-failed",
+            "Web Locksによる保存処理に失敗しました。"
+        );
+    }
+
+    // ===================================
+    // その他の書き込み失敗
     // ===================================
 
     throw createCloudRestoreError(
@@ -24160,16 +24225,31 @@ if(!success)
     // 成功後は再読み込みまで自動保存を停止
         return true;
     }
-    catch(error)
+catch(error)
+{
+    // ===================================
+    // ロールバック失敗時は自動保存禁止
+    // ===================================
+
+    if(error.code === "rollback-failed")
     {
-        // 失敗時のみ元の状態へ
-        // 競合状態では再開しない
+        characterAutoSaveReady = false;
+
+        console.error(
+            "[クラウド復元]",
+            "保存データの復旧に失敗したため、自動保存を停止しました。"
+        );
+    }
+    else
+    {
+        // 従来の復旧処理
         characterAutoSaveReady =
             previousAutoSaveReady &&
             !localSaveConflictState.detected;
-
-        throw error;
     }
+
+    throw error;
+}
 }
 // =======================================
 // クラウドデータをローカルへ反映
