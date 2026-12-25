@@ -671,19 +671,36 @@ async function writeCharacterImportWithLock(
             () =>
             {
 // ===================================
-// ロック待機中に処理が中止されたか確認
+// ロック取得後の中止判定
 // ===================================
 
-if(!canProceed())
+const proceedResult = canProceed();
+
+// true 以外は中止
+if(proceedResult !== true)
 {
+    // ===================================
+    // 中止理由を取得
+    // ===================================
+
+    const reason =
+        typeof proceedResult === "string"
+            ? proceedResult
+            : "cancelled";
+
     console.warn(
         "[ローカル保存]",
-        "ロック待機中に処理が中止されました。"
+        "ロック待機中に処理が中止されました。",
+        reason
     );
+
+    // ===================================
+    // 呼び出し元へ中止理由を通知
+    // ===================================
 
     if(typeof onFailure === "function")
     {
-        onFailure("cancelled");
+        onFailure(reason);
     }
 
     return false;
