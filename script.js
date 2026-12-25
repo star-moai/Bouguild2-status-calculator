@@ -20453,6 +20453,9 @@ const cloudAutoSyncState = {
 
 // ロック取得処理中か
     acquiringTabLock: false,
+
+// 現在実行中の同期処理ID
+    activeProcessId: null,
 };
 // =======================================
 // 双方向自動同期の再開設定
@@ -22837,7 +22840,17 @@ if(localSaveConflictState.detected)
         };
     }
 
-    sync.busy = true;
+// ===================================
+// 今回の同期処理を識別
+// ===================================
+
+const processId = Symbol(
+    "cloud-auto-sync-process"
+);
+
+sync.activeProcessId = processId;
+sync.busy = true;
+
 // この同期処理の実行世代を記録
 const generation = sync.generation;
 
@@ -23110,35 +23123,40 @@ catch(error)
 finally
 {
     // ===================================
-    // 同期処理の実行状態を解除
+    // 古い同期処理なら状態を変更しない
     // ===================================
 
-    sync.busy = false;
+    if(sync.activeProcessId === processId)
+    {
+        sync.activeProcessId = null;
+        sync.busy = false;
 
-    // ===================================
-    // 現在の表示内容と状態を取得
-    // ===================================
+        // ===================================
+        // 現在の表示内容と状態を取得
+        // ===================================
 
-    const statusElement =
-        document.getElementById(
-            "cloudAutoSyncStatus"
+        const statusElement =
+            document.getElementById(
+                "cloudAutoSyncStatus"
+            );
+
+        const currentMessage =
+            statusElement?.textContent ?? "";
+
+        const currentType =
+            statusElement?.dataset.status ?? "idle";
+
+        // ===================================
+        // 表示状態を維持してボタン更新
+        // ===================================
+
+        setCloudAutoSyncStatus(
+            currentMessage,
+            currentType
         );
-
-    const currentMessage =
-        statusElement?.textContent ?? "";
-
-    const currentType =
-        statusElement?.dataset.status ?? "idle";
-
-    // ===================================
-    // 表示状態を維持したままボタンを更新
-    // ===================================
-
-    setCloudAutoSyncStatus(
-        currentMessage,
-        currentType
-    );
+    }
 }
+
 }
 // =======================================
 // 更新番号付きクラウド保存の共通処理
