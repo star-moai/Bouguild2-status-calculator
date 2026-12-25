@@ -23479,6 +23479,21 @@ if(
     }
 }
 // =======================================
+// クラウド復元エラーの分類
+// =======================================
+
+function createCloudRestoreError(
+    code,
+    message
+)
+{
+    const error = new Error(message);
+
+    error.code = code;
+
+    return error;
+}
+// =======================================
 // Web Locks対応クラウド復元
 // =======================================
 
@@ -23513,13 +23528,41 @@ async function applyCloudDataToLocalStorageWithLock(
         canProceed
     );
 
-        if(!success)
-        {
-            throw new Error(
-                "ローカル保存競合、または書き込み失敗により復元を中止しました。"
-            );
-        }
+if(!success)
+{
+    // ===================================
+    // 自動同期がOFFになった場合
+    // ===================================
 
+    if(!canProceed())
+    {
+        throw createCloudRestoreError(
+            "cancelled",
+            "自動同期が停止されたため、復元をキャンセルしました。"
+        );
+    }
+
+    // ===================================
+    // ローカル保存競合
+    // ===================================
+
+    if(localSaveConflictState.detected)
+    {
+        throw createCloudRestoreError(
+            "local-conflict",
+            "別タブで保存データが変更されたため、復元を中止しました。"
+        );
+    }
+
+    // ===================================
+    // その他の保存失敗
+    // ===================================
+
+    throw createCloudRestoreError(
+        "write-failed",
+        "クラウドデータの書き込みに失敗しました。"
+    );
+}
         // 成功後は再読み込みまで自動保存を停止
         return true;
     }
