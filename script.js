@@ -840,6 +840,44 @@ if(!canWriteLocalSave(
     }
 }
 // =======================================
+// セーブスロットの安全な書き込み
+// =======================================
+
+function writeCharacterSaveSlots(slots)
+{
+    // ===================================
+    // ローカル保存競合を確認
+    // ===================================
+
+    if(!canWriteLocalSave())
+    {
+        return false;
+    }
+
+    // ===================================
+    // 保存データを書き込む
+    // ===================================
+
+    const success =
+        writeSaveStorage(
+            SAVE_STORAGE_KEYS.slots,
+            slots
+        );
+
+    if(!success)
+    {
+        console.warn(
+            "[セーブスロット]",
+            "保存処理が中止されました。"
+        );
+
+        return false;
+    }
+
+    return true;
+}
+
+// =======================================
 // 初期化
 // =======================================
 
@@ -14284,17 +14322,13 @@ slots[slotNumber - 1] = {
     data: characterData
 };
 
-    const success =
-        writeSaveStorage(
-            SAVE_STORAGE_KEYS.slots,
-            slots
-        );
+const success =
+    writeCharacterSaveSlots(slots);
 
-    if(!success)
-    {
-        return false;
-    }
-
+if(!success)
+{
+    return false;
+}
     currentSaveSlot = slotNumber;
 
     updateCurrentSaveSlotDisplay();
@@ -15871,15 +15905,10 @@ function editCharacterSaveName(slotNumber)
         latest[slotNumber - 1].name =
             name;
 
-        if(
-            writeSaveStorage(
-                SAVE_STORAGE_KEYS.slots,
-                latest
-            )
-        )
-        {
-            finish();
-        }
+if(writeCharacterSaveSlots(latest))
+{
+    finish();
+}
     }
 
     saveButton.addEventListener(
@@ -15951,12 +15980,9 @@ function deleteCharacterSaveSlot(slotNumber)
 
     slots[slotNumber - 1] = null;
 
-    const success =
-        writeSaveStorage(
-            SAVE_STORAGE_KEYS.slots,
-            slots
-        );
-
+const success =
+    writeCharacterSaveSlots(slots);
+    
     if(!success)
     {
         return;
