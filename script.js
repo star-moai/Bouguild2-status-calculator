@@ -23832,19 +23832,21 @@ async function processCloudAutoDownload()
             );
         }
 
-        // 書き込み成功時は自動保存が停止する
-        applyCloudDataToLocalStorage(
-            cloudData
-        );
+// ===================================
+// Web Locksを使用してクラウドデータを復元
+// ===================================
 
-        // ===================================
-        // 自動ダウンロードを停止
-        // ===================================
+await applyCloudDataToLocalStorageWithLock(
+    cloudData
+);
 
-        stopCloudAutoDownload(
-            "☁ クラウドデータを復元しました。"
-        );
+// ===================================
+// 自動ダウンロードを停止
+// ===================================
 
+stopCloudAutoDownload(
+    "☁ クラウドデータを復元しました。"
+);
         // 更新後の基準番号を登録
         setCloudBaseRevision(
             userId,
