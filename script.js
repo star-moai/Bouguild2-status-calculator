@@ -22221,7 +22221,7 @@ if(currentSignature !== initialSignature)
 }
     
 // ===================================
-// ロック取得後にもローカル編集内容を確認
+// ロック取得後のローカル変更を確認
 // ===================================
 
 const expectedLocalSignature =
@@ -22229,28 +22229,70 @@ const expectedLocalSignature =
         initialResult.localSnapshot
     );
 
-await applyCloudDataToLocalStorageWithLock(
-    cloudData,
-    () =>
-    {
-        // ローカル保存競合
-        if(localSaveConflictState.detected)
+try
+{
+    await applyCloudDataToLocalStorageWithLock(
+        cloudData,
+        () =>
         {
-            return false;
-        }
+            if(localSaveConflictState.detected)
+            {
+                return false;
+            }
 
-        // 現在の編集内容
-        const currentSignature =
-            getCloudSnapshotSignature(
-                getCurrentCloudSnapshot()
+            const currentSignature =
+                getCloudSnapshotSignature(
+                    getCurrentCloudSnapshot()
+                );
+
+            return (
+                currentSignature ===
+                expectedLocalSignature
             );
+        }
+    );
+}
+catch(error)
+{
+    // ===================================
+    // ローカル競合
+    // ===================================
 
-        return (
-            currentSignature ===
-            expectedLocalSignature
-        );
+    if(
+        error.code === "local-conflict" ||
+        localSaveConflictState.detected
+    )
+    {
+        return {
+            status: "local-changed"
+        };
     }
-);
+
+    // ===================================
+    // ローカル編集内容の変更
+    // ===================================
+
+    const currentSignature =
+        getCloudSnapshotSignature(
+            getCurrentCloudSnapshot()
+        );
+
+    if(
+        currentSignature !==
+        expectedLocalSignature
+    )
+    {
+        return {
+            status: "local-changed"
+        };
+    }
+
+    // ===================================
+    // その他のエラー
+    // ===================================
+
+    throw error;
+}
     
     // ===================================
     // 復元成功後に同期基準番号を更新
