@@ -22043,7 +22043,29 @@ if(!canWriteLocalSave(false))
         status: "local-changed"
     };
 }
+// ===================================
+// 最終確認中にクラウドが更新されたか確認
+// ===================================
 
+const latestCloud =
+    await getCloudCharacterSave();
+
+if(latestCloud.userId !== userId)
+{
+    throw new Error(
+        "ログインアカウントが変更されました。"
+    );
+}
+
+if(
+    !latestCloud.saved ||
+    Number(latestCloud.saved.revision) !== revision
+)
+{
+    return {
+        status: "cloud-changed"
+    };
+}
     // ===================================
     // 選択時点のローカル内容
     // ===================================
