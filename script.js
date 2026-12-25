@@ -270,7 +270,13 @@ const SAVE_STORAGE_KEYS = {
 
 // 現在紐づいているスロット
 let currentSaveSlot = null;
+// =======================================
+// セーブスロット保存の実行状態
+// =======================================
 
+const characterSlotSaveState = {
+    busy: false
+};
 // =======================================
 // 複数タブ検出
 // =======================================
@@ -14585,6 +14591,21 @@ async function saveCharacterToSlot(
     saveName = undefined
 )
 {
+// 保存処理中なら新しい要求を受け付けない
+if(characterSlotSaveState.busy)
+{
+    console.warn(
+        "[セーブスロット]",
+        "保存処理中のため、重複要求を無視しました。"
+    );
+
+    return false;
+}
+
+characterSlotSaveState.busy = true;
+    try
+    {
+
     if(
         !Number.isInteger(slotNumber) ||
         slotNumber < 1 ||
@@ -14704,6 +14725,11 @@ async function saveCharacterToSlot(
         );
 
         return false;
+    }
+    }
+    finally
+    {
+        characterSlotSaveState.busy = false;
     }
 }
 // =======================================
@@ -16076,23 +16102,42 @@ async function executeSave()
             return;
         }
 
-const success =
-    await saveCharacterToSlot(
-        slotNumber,
-        name
-    );
-    
-        if(!success)
-        {
-            return;
-        }
+// 保存中はボタンを無効化
+saveButton.disabled = true;
+
+const originalText = saveButton.textContent;
+
+saveButton.textContent = "保存中...";
+
+let success = false;
+
+try
+{
+    success =
+        await saveCharacterToSlot(
+            slotNumber,
+            name
+        );
+}
+finally
+{
+    saveButton.disabled = false;
+
+    saveButton.textContent = originalText;
+}
+
+if(!success)
+{
+    return;
+}
+
 
         closeCharacterSaveModal();
 
         alert(
             `スロット${slotNumber}に「${name}」を保存しました。`
         );
-    }
+}
 
     saveButton.addEventListener(
         "click",
@@ -17169,6 +17214,11 @@ overwriteButton?.addEventListener(
     "click",
     async () =>
     {
+        if(characterSlotSaveState.busy)
+        {
+            return;
+        }
+
         if(currentSaveSlot === null)
         {
             openCharacterSaveModal("save");
@@ -17177,20 +17227,28 @@ overwriteButton?.addEventListener(
 
         const slotNumber = currentSaveSlot;
 
-        const success =
-            await saveCharacterToSlot(
-                slotNumber
-            );
+        overwriteButton.disabled = true;
 
-        if(success)
+        try
         {
-            alert(
-                `スロット${slotNumber}に上書き保存しました。`
-            );
+            const success =
+                await saveCharacterToSlot(
+                    slotNumber
+                );
+
+            if(success)
+            {
+                alert(
+                    `スロット${slotNumber}に上書き保存しました。`
+                );
+            }
+        }
+        finally
+        {
+            overwriteButton.disabled = false;
         }
     }
-);
-    
+);    
     // ===================================
     // ロード
     // ===================================
