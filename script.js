@@ -367,6 +367,53 @@ function hasLocalSaveRevisionChanged(key)
     );
 }
 // =======================================
+// ローカル保存競合を登録
+// =======================================
+
+function registerLocalSaveConflict(key)
+{
+    localSaveConflictState.detected = true;
+
+    localSaveConflictState.changedKeys.add(key);
+
+    localSaveConflictState.detectedAt = Date.now();
+
+    console.warn(
+        "[ローカル保存競合]",
+        "保存直前にデータの変更を検出しました。",
+        key
+    );
+
+    // 競合警告を更新
+    updateLocalSaveConflictWarning();
+
+    // クラウド自動同期を停止
+    stopCloudSyncForLocalConflict();
+}
+// =======================================
+// 保存直前のローカルデータ確認
+// =======================================
+
+function checkLocalSaveRevisionBeforeWrite(key)
+{
+    // 初期化前は比較しない
+    if(!localSaveRevisionState.initialized)
+    {
+        return true;
+    }
+
+    // 保存内容に変更がなければ許可
+    if(!hasLocalSaveRevisionChanged(key))
+    {
+        return true;
+    }
+
+    // 変更があれば競合状態にする
+    registerLocalSaveConflict(key);
+
+    return false;
+}
+// =======================================
 // ローカル保存データの実質的な比較
 // =======================================
 
@@ -871,6 +918,20 @@ if(!canWriteLocalSave(
     key !== SAVE_STORAGE_KEYS.draft
 ))
 {
+    return false;
+}
+// ===================================
+// 保存直前に実際の保存内容を確認
+// ===================================
+
+if(!checkLocalSaveRevisionBeforeWrite(key))
+{
+    // 手動保存の場合だけ通知
+    if(key !== SAVE_STORAGE_KEYS.draft)
+    {
+        showLocalSaveConflictNotice();
+    }
+
     return false;
 }
     try
