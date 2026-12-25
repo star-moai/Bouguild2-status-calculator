@@ -22027,13 +22027,22 @@ async function applyCloudAutoSyncInitialChoice(
             : "この端末のデータを使用します。\n\n" +
               "クラウドの保存データは、この端末の内容で置き換えられます。\n" +
               "続行しますか？";
-
     if(!confirm(message))
     {
         return {
             status: "cancelled"
         };
     }
+// ===================================
+// 最終確認中にローカル競合が発生した場合
+// ===================================
+
+if(!canWriteLocalSave(false))
+{
+    return {
+        status: "local-changed"
+    };
+}
 
     // ===================================
     // 選択時点のローカル内容
