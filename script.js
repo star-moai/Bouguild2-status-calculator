@@ -21994,34 +21994,54 @@ async function applyCloudAutoSyncInitialChoice(
         };
     }
 
+// ===================================
+// クラウドのデータを使用
+// Web Locks対応
+// ===================================
+
+if(choice === "cloud")
+{
     // ===================================
-    // クラウドのデータを使用
+    // 復元前に競合状態を確認
     // ===================================
 
-    if(choice === "cloud")
+    if(!canWriteLocalSave(false))
     {
-        // ローカルへ復元
-        applyCloudDataToLocalStorage(
-            cloudData
-        );
-
-        // 同期基準番号を更新
-        setCloudBaseRevision(
-            userId,
-            revision
-        );
-
-        // 再読み込み後の自動再開を許可
-        saveCloudAutoSyncResume(
-            userId
-        );
-
         return {
-            status: "downloaded",
-            revision
+            status: "local-changed"
         };
     }
 
+    // ===================================
+    // Web Locksでローカルへ復元
+    // ===================================
+
+    await applyCloudDataToLocalStorageWithLock(
+        cloudData
+    );
+
+    // ===================================
+    // 復元成功後に同期基準番号を更新
+    // ===================================
+
+    setCloudBaseRevision(
+        userId,
+        revision
+    );
+
+    // ===================================
+    // 再読み込み後の自動再開を許可
+    // ===================================
+
+    saveCloudAutoSyncResume(
+        userId
+    );
+
+    return {
+        status: "downloaded",
+        revision
+    };
+}
     // ===================================
     // この端末のデータを使用
     // ===================================
