@@ -21948,6 +21948,19 @@ if(wasRunning)
 {
     sync.generation++;
 }
+
+// ===================================
+// 停止時に表示用の開始状態を解除
+// ===================================
+
+sync.checking = false;
+
+// 開始準備処理が動いていない場合だけ解除
+if(sync.activePrepareId === null)
+{
+    sync.starting = false;
+}
+    
     if(sync.timer !== null)
     {
         clearInterval(sync.timer);
