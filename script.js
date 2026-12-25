@@ -23026,28 +23026,79 @@ if(result.status === "cancelled")
             status: "unknown"
         };
     }
-    catch(error)
+catch(error)
+{
+    // ===================================
+    // 同期処理が停止・再開始された場合
+    // ===================================
+
+    if(
+        error.code === "cancelled" ||
+        sync.generation !== generation ||
+        (wasEnabled && !sync.enabled &&
+         !localSaveConflictState.detected)
+    )
     {
-        console.error(
-            "[クラウド同期] 実行失敗:",
+        return {
+            status: "cancelled"
+        };
+    }
+
+    // ===================================
+    // ローカル保存競合
+    // ===================================
+
+    if(
+        error.code === "local-conflict" ||
+        localSaveConflictState.detected
+    )
+    {
+        console.warn(
+            "[クラウド同期] ローカル保存競合:",
             error
         );
 
-stopCloudAutoSync(
-    "⚠️ 同期できませんでした。\n" +
-    "通信状態を確認してください。"
-);
+        stopCloudAutoSync(
+            "⚠ 別タブで保存データが変更されました。\n" +
+            "自動同期を停止しました。\n" +
+            "内容を確認してから再読み込みしてください。",
+            true
+        );
 
-setCloudAutoSyncStatus(
-    "⚠️ 同期できませんでした。\n" +
-    "通信状態を確認してください。",
-    "error"
-);
         return {
-            status: "error",
-            message: error.message
+            status: "local-conflict"
         };
     }
+
+    // ===================================
+    // その他の保存・通信エラー
+    // ===================================
+
+    console.error(
+        "[クラウド同期] 実行失敗:",
+        error
+    );
+
+    const message =
+        error.code === "write-failed"
+            ? "⚠ クラウドデータの復元に失敗しました。\n" +
+              "ローカル保存データを確認してください。"
+            : "⚠ クラウド同期に失敗しました。\n" +
+              error.message;
+
+    stopCloudAutoSync(message);
+
+    setCloudAutoSyncStatus(
+        message,
+        "error"
+    );
+
+    return {
+        status: "error",
+        code: error.code ?? "unknown",
+        message: error.message
+    };
+}
 finally
 {
     sync.busy = false;
