@@ -644,6 +644,171 @@ async function updateCharacterSaveSlotsWithLock(
     }
 }
 // =======================================
+// JSONインポート用の安全な書き込み
+// =======================================
+
+async function writeCharacterImportWithLock(data)
+{
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        console.warn(
+            "[JSONインポート]",
+            "Web Locksが利用できません。"
+        );
+
+        return false;
+    }
+
+    try
+    {
+        return await navigator.locks.request(
+            LOCAL_SAVE_LOCK_NAME,
+            { mode: "exclusive" },
+            () =>
+            {
+                // ===================================
+                // ロック取得後の競合確認
+                // ===================================
+
+                if(!canWriteLocalSave())
+                {
+                    return false;
+                }
+
+                const keys = [
+                    SAVE_STORAGE_KEYS.slots,
+                    SAVE_STORAGE_KEYS.draft
+                ];
+
+                for(const key of keys)
+                {
+                    if(
+                        !checkLocalSaveRevisionBeforeWrite(
+                            key
+                        )
+                    )
+                    {
+                        showLocalSaveConflictNotice();
+
+                        return false;
+                    }
+                }
+
+                // ===================================
+                // 現在の保存状態を退避
+                // ===================================
+
+                const oldSlots =
+                    localStorage.getItem(
+                        SAVE_STORAGE_KEYS.slots
+                    );
+
+                const oldDraft =
+                    localStorage.getItem(
+                        SAVE_STORAGE_KEYS.draft
+                    );
+
+                // ===================================
+                // 書き込み
+                // ===================================
+
+                try
+                {
+                    localStorage.setItem(
+                        SAVE_STORAGE_KEYS.slots,
+                        JSON.stringify(data.slots)
+                    );
+
+                    localStorage.setItem(
+                        SAVE_STORAGE_KEYS.draft,
+                        JSON.stringify(data.draft)
+                    );
+                }
+                catch(writeError)
+                {
+                    console.error(
+                        "[JSONインポート]",
+                        "書き込み失敗:",
+                        writeError
+                    );
+
+                    // ===================================
+                    // 元の保存内容に戻す
+                    // ===================================
+
+                    try
+                    {
+                        if(oldSlots === null)
+                        {
+                            localStorage.removeItem(
+                                SAVE_STORAGE_KEYS.slots
+                            );
+                        }
+                        else
+                        {
+                            localStorage.setItem(
+                                SAVE_STORAGE_KEYS.slots,
+                                oldSlots
+                            );
+                        }
+
+                        if(oldDraft === null)
+                        {
+                            localStorage.removeItem(
+                                SAVE_STORAGE_KEYS.draft
+                            );
+                        }
+                        else
+                        {
+                            localStorage.setItem(
+                                SAVE_STORAGE_KEYS.draft,
+                                oldDraft
+                            );
+                        }
+                    }
+                    catch(rollbackError)
+                    {
+                        console.error(
+                            "[JSONインポート]",
+                            "復旧処理にも失敗しました:",
+                            rollbackError
+                        );
+                    }
+
+                    return false;
+                }
+
+                // ===================================
+                // 保存成功後の既知状態を更新
+                // ===================================
+
+                if(localSaveRevisionState.initialized)
+                {
+                    for(const key of keys)
+                    {
+                        localSaveRevisionState.knownValues.set(
+                            key,
+                            localStorage.getItem(key)
+                        );
+                    }
+                }
+
+                return true;
+            }
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[JSONインポート]",
+            "ロック処理に失敗:",
+            error
+        );
+
+        return false;
+    }
+}
+// =======================================
 // Web Locks動作確認用
 // =======================================
 
