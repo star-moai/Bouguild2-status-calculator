@@ -24009,35 +24009,49 @@ async function applyCloudDataToLocalStorageWithLock(
 
     try
     {
-        const success =
+        const 
+// ===================================
+// 書き込み失敗理由を受け取る
+// ===================================
+
+let failureReason = null;
+
+success =
     await writeCharacterImportWithLock(
         cloudData,
-        canProceed
+        canProceed,
+        reason =>
+        {
+            failureReason = reason;
+        }
     );
-
+        
 if(!success)
 {
-    // ===================================
-    // 自動同期がOFFになった場合
-    // ===================================
-
-    if(!canProceed())
-    {
-        throw createCloudRestoreError(
-            "cancelled",
-            "自動同期が停止されたため、復元をキャンセルしました。"
-        );
-    }
-
     // ===================================
     // ローカル保存競合
     // ===================================
 
-    if(localSaveConflictState.detected)
+    if(
+        failureReason === "local-conflict" ||
+        localSaveConflictState.detected
+    )
     {
         throw createCloudRestoreError(
             "local-conflict",
             "別タブで保存データが変更されたため、復元を中止しました。"
+        );
+    }
+
+    // ===================================
+    // 中止判定によるキャンセル
+    // ===================================
+
+    if(failureReason === "cancelled")
+    {
+        throw createCloudRestoreError(
+            "cancelled",
+            "復元処理が中止されました。"
         );
     }
 
