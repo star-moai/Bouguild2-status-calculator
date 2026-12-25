@@ -22191,6 +22191,35 @@ if(choice === "cloud")
         };
     }
 
+// ===================================
+// 復元直前のローカル編集内容を確認
+// ===================================
+
+const currentSnapshot =
+    getCurrentCloudSnapshot();
+
+const currentSignature =
+    getCloudSnapshotSignature(
+        currentSnapshot
+    );
+
+const initialSignature =
+    getCloudSnapshotSignature(
+        initialResult.localSnapshot
+    );
+
+if(currentSignature !== initialSignature)
+{
+    console.warn(
+        "[クラウド同期]",
+        "復元直前にローカルの編集内容が変更されました。"
+    );
+
+    return {
+        status: "local-changed"
+    };
+}
+    
     // ===================================
     // Web Locksでローカルへ復元
     // ===================================
