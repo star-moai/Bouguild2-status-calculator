@@ -22626,8 +22626,6 @@ if(
 
 function applyCloudDataToLocalStorage(cloudData)
 {
-    function applyCloudDataToLocalStorage(cloudData)
-{
     // 別タブで保存内容が変更されていたら復元禁止
     if(!canWriteLocalSave(false))
     {
