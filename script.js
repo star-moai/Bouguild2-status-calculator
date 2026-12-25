@@ -15531,6 +15531,92 @@ return true;
     }
 }
 // =======================================
+// Web Locks対応の定期自動保存
+// =======================================
+
+let characterDraftLockSaveBusy = false;
+
+async function saveCharacterDraftWithLock()
+{
+    // 自動保存が許可されていない場合
+    if(!characterAutoSaveReady)
+    {
+        return false;
+    }
+
+    // 保存処理の重複を防止
+    if(characterDraftLockSaveBusy)
+    {
+        return false;
+    }
+
+    // 競合状態なら保存しない
+    if(!canWriteLocalSave(false))
+    {
+        return false;
+    }
+
+    // Web Locks非対応なら保存しない
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        console.warn(
+            "[自動保存]",
+            "Web Locksが利用できません。"
+        );
+
+        return false;
+    }
+
+    characterDraftLockSaveBusy = true;
+
+    try
+    {
+        return await navigator.locks.request(
+            LOCAL_SAVE_LOCK_NAME,
+            { mode: "exclusive" },
+            () =>
+            {
+                // ロック取得後に状態を再確認
+                if(!characterAutoSaveReady)
+                {
+                    return false;
+                }
+
+                if(!canWriteLocalSave(false))
+                {
+                    return false;
+                }
+
+                if(
+                    !checkLocalSaveRevisionBeforeWrite(
+                        SAVE_STORAGE_KEYS.draft
+                    )
+                )
+                {
+                    return false;
+                }
+
+                // 既存の同期保存処理を実行
+                return saveCharacterDraft();
+            }
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[自動保存]",
+            "Web Locksを使用した保存に失敗:",
+            error
+        );
+
+        return false;
+    }
+    finally
+    {
+        characterDraftLockSaveBusy = false;
+    }
+}
+// =======================================
 // 編集中データを復元
 // =======================================
 
@@ -15654,15 +15740,14 @@ function initializeCharacterDraftPersistence()
     // 復元が完了したので自動保存を許可
     characterAutoSaveReady = true;
 
-    // ===================================
-    // 定期的に変更を確認
-    // ===================================
+// ===================================
+// 定期自動保存はWeb Locksを使用
+// ===================================
 
-    setInterval(
-        saveCharacterDraft,
-        2000
-    );
-
+setInterval(
+    saveCharacterDraftWithLock,
+    2000
+);
     // ===================================
     // ページが非表示になったとき
     // ===================================
