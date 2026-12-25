@@ -21854,7 +21854,23 @@ function stopCloudAutoSync(
 )
 {
     const sync = cloudAutoSyncState;
+// ===================================
+// 停止前の同期状態を記録
+// ===================================
 
+const wasRunning =
+    sync.enabled ||
+    sync.starting ||
+    sync.busy;
+
+// ===================================
+// 実行中の古い同期処理を無効化
+// ===================================
+
+if(wasRunning)
+{
+    sync.generation++;
+}
     if(sync.timer !== null)
     {
         clearInterval(sync.timer);
