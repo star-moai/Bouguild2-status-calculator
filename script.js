@@ -22507,7 +22507,33 @@ if(result.status === "different")
 {
     const choice =
         await showCloudSyncChoiceDialog();
+// ===================================
+// 選択中に同期状態が変更された場合
+// ===================================
 
+if(sync.generation !== checkGeneration)
+{
+    console.warn(
+        "[クラウド同期]",
+        "データ選択中に同期状態が変更されました。"
+    );
+
+    return;
+}
+// ===================================
+// 選択中にローカル保存競合が発生した場合
+// ===================================
+
+if(localSaveConflictState.detected)
+{
+    setCloudAutoSyncStatus(
+        "⚠ データ選択中に別タブで保存内容が変更されました。\n" +
+        "ページを再読み込みしてから操作してください。",
+        "conflict"
+    );
+
+    return;
+}    
     if(choice === "cancel")
     {
         setCloudAutoSyncStatus(
