@@ -16014,6 +16014,15 @@ function initializeCharacterSaveDrag(
         "pointerdown",
         event =>
         {
+// ===================================
+// 別タブで保存変更があれば並べ替え禁止
+// ===================================
+
+if(!canWriteLocalSave())
+{
+    event.preventDefault();
+    return;
+}
             // 左クリック・単一ポインターのみ
             if(
                 !event.isPrimary ||
@@ -16470,21 +16479,18 @@ list.scrollTop = Math.max(
                 // 保存
                 // ===================================
 
-                const success =
-                    writeSaveStorage(
-                        SAVE_STORAGE_KEYS.slots,
-                        slots
-                    );
+const success =
+    writeCharacterSaveSlots(slots);
 
-                if(!success)
-                {
-                    renderCharacterSaveManager(
-                        list.scrollTop
-                    );
+if(!success)
+{
+    // 保存失敗時は実際の保存内容から再描画
+    renderCharacterSaveManager(
+        list.scrollTop
+    );
 
-                    return;
-                }
-
+    return;
+}
                 // ===================================
                 // 紐づきスロットを更新
                 // ===================================
