@@ -20916,6 +20916,14 @@ async function prepareCloudAutoSync()
 
     try
     {
+// ===================================
+// 開始準備中のボタン表示を更新
+// ===================================
+
+setCloudAutoSyncStatus(
+    "クラウド自動同期の開始準備中...",
+    "checking"
+);
         // 通信前のローカル状態を記録
         const beforeSnapshot =
             getCurrentCloudSnapshot();
@@ -21036,10 +21044,24 @@ async function prepareCloudAutoSync()
 
         return false;
     }
-    finally
-    {
-        sync.starting = false;
-    }
+finally
+{
+    sync.starting = false;
+
+    // ===================================
+    // ボタンの状態を更新
+    // ===================================
+
+    const statusElement =
+        document.getElementById(
+            "cloudAutoSyncStatus"
+        );
+
+    setCloudAutoSyncStatus(
+        statusElement?.textContent ?? "",
+        statusElement?.dataset.status ?? "idle"
+    );
+}
 }
 // =======================================
 // 実際のクラウドから同期方向を判定
