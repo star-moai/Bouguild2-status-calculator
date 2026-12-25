@@ -649,7 +649,8 @@ async function updateCharacterSaveSlotsWithLock(
 
 async function writeCharacterImportWithLock(
     data,
-    canProceed = () => true
+    canProceed = () => true,
+    onFailure = null
 )
 {
     if(!isLocalSaveWebLocksAvailable())
@@ -680,17 +681,26 @@ if(!canProceed())
         "ロック待機中に処理が中止されました。"
     );
 
+    if(typeof onFailure === "function")
+    {
+        onFailure("cancelled");
+    }
+
     return false;
 }
                 // ===================================
                 // ロック取得後の競合確認
                 // ===================================
 
-                if(!canWriteLocalSave())
-                {
-                    return false;
-                }
+if(!canWriteLocalSave())
+{
+    if(typeof onFailure === "function")
+    {
+        onFailure("local-conflict");
+    }
 
+    return false;
+}
                 const keys = [
                     SAVE_STORAGE_KEYS.slots,
                     SAVE_STORAGE_KEYS.draft
@@ -705,7 +715,10 @@ if(!canProceed())
                     )
                     {
                         showLocalSaveConflictNotice();
-
+if(typeof onFailure === "function")
+{
+    onFailure("local-conflict");
+}
                         return false;
                     }
                 }
