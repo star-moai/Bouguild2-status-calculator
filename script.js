@@ -22220,14 +22220,38 @@ if(currentSignature !== initialSignature)
     };
 }
     
-    // ===================================
-    // Web Locksでローカルへ復元
-    // ===================================
+// ===================================
+// ロック取得後にもローカル編集内容を確認
+// ===================================
 
-    await applyCloudDataToLocalStorageWithLock(
-        cloudData
+const expectedLocalSignature =
+    getCloudSnapshotSignature(
+        initialResult.localSnapshot
     );
 
+await applyCloudDataToLocalStorageWithLock(
+    cloudData,
+    () =>
+    {
+        // ローカル保存競合
+        if(localSaveConflictState.detected)
+        {
+            return false;
+        }
+
+        // 現在の編集内容
+        const currentSignature =
+            getCloudSnapshotSignature(
+                getCurrentCloudSnapshot()
+            );
+
+        return (
+            currentSignature ===
+            expectedLocalSignature
+        );
+    }
+);
+    
     // ===================================
     // 復元成功後に同期基準番号を更新
     // ===================================
