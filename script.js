@@ -16030,6 +16030,77 @@ function restoreCharacterDraft()
     }
 }
 // =======================================
+// 起動時のローカル保存データ検証
+// =======================================
+
+function validateLocalSaveStorageOnStartup()
+{
+    const keys = [
+        SAVE_STORAGE_KEYS.slots,
+        SAVE_STORAGE_KEYS.draft
+    ];
+
+    for(const key of keys)
+    {
+        let text;
+
+        try
+        {
+            text = localStorage.getItem(key);
+
+            // 保存データが存在しない場合は正常
+            if(text === null)
+            {
+                continue;
+            }
+
+            const data = JSON.parse(text);
+
+            if(key === SAVE_STORAGE_KEYS.slots)
+            {
+                if(
+                    !Array.isArray(data) ||
+                    data.length !== SAVE_SLOT_COUNT
+                )
+                {
+                    throw new Error(
+                        "スロット保存形式が不正です"
+                    );
+                }
+            }
+
+            if(key === SAVE_STORAGE_KEYS.draft)
+            {
+                if(
+                    !data ||
+                    typeof data !== "object" ||
+                    data.version !== SAVE_DATA_VERSION ||
+                    !data.data ||
+                    !Array.isArray(data.data.equipment) ||
+                    data.data.equipment.length !== 60
+                )
+                {
+                    throw new Error(
+                        "編集中データの形式が不正です"
+                    );
+                }
+            }
+        }
+        catch(error)
+        {
+            console.error(
+                "[保存データ検証]",
+                key,
+                error
+            );
+
+            return false;
+        }
+    }
+
+    return true;
+}
+// =======================================
 // 自動保存システムの初期化
 // =======================================
 
@@ -16043,6 +16114,28 @@ function initializeCharacterDraftPersistence()
 
     characterAutoSaveInitialized = true;
 
+// ===================================
+// 保存データ破損時は自動保存を開始しない
+// ===================================
+
+if(!validateLocalSaveStorageOnStartup())
+{
+    characterAutoSaveReady = false;
+
+    console.error(
+        "[自動保存]",
+        "保存データの異常を検出したため、自動保存を停止しました。"
+    );
+
+    alert(
+        "⚠ 保存データに異常が見つかりました。\n" +
+        "データ保護のため、自動保存を開始しません。\n" +
+        "JSONバックアップまたはクラウド保存を確認してください。"
+    );
+
+    return;
+}
+    
     // ===================================
     // 起動時に前回のデータを復元
     // ===================================
