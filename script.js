@@ -570,6 +570,80 @@ async function writeCharacterSaveSlotsWithLock(
     );
 }
 // =======================================
+// Web Locks対応スロット更新処理
+// =======================================
+
+async function updateCharacterSaveSlotsWithLock(
+    updateCallback
+)
+{
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        alert(
+            "このブラウザーでは安全な保存処理を利用できません。"
+        );
+
+        return false;
+    }
+
+    try
+    {
+        return await navigator.locks.request(
+            LOCAL_SAVE_LOCK_NAME,
+            { mode: "exclusive" },
+            () =>
+            {
+                // ロック取得後の競合確認
+                if(!canWriteLocalSave())
+                {
+                    return false;
+                }
+
+                if(
+                    !checkLocalSaveRevisionBeforeWrite(
+                        SAVE_STORAGE_KEYS.slots
+                    )
+                )
+                {
+                    showLocalSaveConflictNotice();
+                    return false;
+                }
+
+                // 最新のスロット一覧を取得
+                const slots =
+                    getCharacterSaveSlots();
+
+                // 更新内容を反映
+                const updated =
+                    updateCallback(slots);
+
+                if(!updated)
+                {
+                    return false;
+                }
+
+                // ロック取得中に保存
+                return writeCharacterSaveSlots(
+                    slots
+                );
+            }
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[スロット更新]",
+            error
+        );
+
+        alert(
+            "保存データの更新に失敗しました。"
+        );
+
+        return false;
+    }
+}
+// =======================================
 // Web Locks動作確認用
 // =======================================
 
@@ -16281,51 +16355,73 @@ function editCharacterSaveName(slotNumber)
         );
     }
 
-    function saveName()
-    {
-        const name =
-            input.value.trim();
-
-        if(!name)
-        {
-            alert(
-                "保存名を入力してください。"
-            );
-
-            input.focus();
-            return;
-        }
-
-        if(name.length > 100)
-        {
-            alert(
-                "保存名は100文字以内にしてください。"
-            );
-
-            return;
-        }
-
-        const latest =
-            getCharacterSaveSlots();
-
-        if(!latest[slotNumber - 1])
-        {
-            alert(
-                "保存データが見つかりません。"
-            );
-
-            finish();
-            return;
-        }
-
-        latest[slotNumber - 1].name =
-            name;
-
-if(writeCharacterSaveSlots(latest))
+async function saveName()
 {
-    finish();
-}
+    if(characterSlotSaveState.busy)
+    {
+        return;
     }
+
+    const name =
+        input.value.trim();
+
+    if(!name)
+    {
+        alert(
+            "保存名を入力してください。"
+        );
+
+        input.focus();
+        return;
+    }
+
+    if(name.length > 100)
+    {
+        alert(
+            "保存名は100文字以内にしてください。"
+        );
+
+        return;
+    }
+
+    characterSlotSaveState.busy = true;
+
+    saveButton.disabled = true;
+
+    try
+    {
+        const success =
+            await updateCharacterSaveSlotsWithLock(
+                slots =>
+                {
+                    if(!slots[slotNumber - 1])
+                    {
+                        alert(
+                            "保存データが見つかりません。"
+                        );
+
+                        return false;
+                    }
+
+                    slots[slotNumber - 1].name =
+                        name;
+
+                    return true;
+                }
+            );
+
+        if(success)
+        {
+            finish();
+        }
+    }
+    finally
+    {
+        characterSlotSaveState.busy = false;
+
+        saveButton.disabled = false;
+    }
+}
 
     saveButton.addEventListener(
         "click",
@@ -16358,10 +16454,18 @@ if(writeCharacterSaveSlots(latest))
 }
 // =======================================
 // 保存データの削除
+// Web Locks対応
 // =======================================
 
-function deleteCharacterSaveSlot(slotNumber)
+async function deleteCharacterSaveSlot(
+    slotNumber
+)
 {
+    if(characterSlotSaveState.busy)
+    {
+        return;
+    }
+
     const slots =
         getCharacterSaveSlots();
 
@@ -16386,6 +16490,8 @@ function deleteCharacterSaveSlot(slotNumber)
         return;
     }
 
+    characterSlotSaveState.busy = true;
+
     const list =
         document.getElementById(
             "characterSaveSlotList"
@@ -16394,27 +16500,48 @@ function deleteCharacterSaveSlot(slotNumber)
     const scrollTop =
         list?.scrollTop ?? 0;
 
-    slots[slotNumber - 1] = null;
-
-const success =
-    writeCharacterSaveSlots(slots);
-    
-    if(!success)
+    try
     {
-        return;
-    }
+        const success =
+            await updateCharacterSaveSlotsWithLock(
+                latest =>
+                {
+                    if(!latest[slotNumber - 1])
+                    {
+                        alert(
+                            "削除対象の保存データが見つかりません。"
+                        );
 
-    // 紐づいているスロットを削除した場合
-    if(currentSaveSlot === slotNumber)
+                        return false;
+                    }
+
+                    latest[slotNumber - 1] = null;
+
+                    return true;
+                }
+            );
+
+        if(!success)
+        {
+            return;
+        }
+
+        // 紐づいているスロットを削除した場合
+        if(currentSaveSlot === slotNumber)
+        {
+            currentSaveSlot = null;
+
+            updateCurrentSaveSlotDisplay();
+        }
+
+        renderCharacterSaveManager(
+            scrollTop
+        );
+    }
+    finally
     {
-        currentSaveSlot = null;
-
-        updateCurrentSaveSlotDisplay();
+        characterSlotSaveState.busy = false;
     }
-
-    renderCharacterSaveManager(
-        scrollTop
-    );
 }
 // =======================================
 // 保存スロットのドラッグ移動
