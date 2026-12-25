@@ -20462,6 +20462,9 @@ const cloudAutoSyncState = {
 
 // 現在実行中の開始準備処理ID
     activePrepareId: null,
+
+// 現在実行中の初回データ確認ID
+    activeCheckId: null,    
 };
 // =======================================
 // 双方向自動同期の再開設定
@@ -22397,13 +22400,18 @@ if(localSaveConflictState.detected)
 // 初回データ確認を開始
 // ===================================
 
+const checkId = Symbol(
+    "cloud-auto-sync-check"
+);
+
+sync.activeCheckId = checkId;
 sync.checking = true;
 
 setCloudAutoSyncStatus(
     "クラウドとこの端末のデータを確認しています...",
     "checking"
 );
-
+    
 // ===================================
 // クラウドとローカルを比較
 // ===================================
@@ -22418,21 +22426,29 @@ try
 finally
 {
     // ===================================
-    // データ確認状態を解除
+    // 現在の確認処理だけが状態を解除
     // ===================================
 
-    sync.checking = false;
+    if(sync.activeCheckId === checkId)
+    {
+        sync.activeCheckId = null;
+        sync.checking = false;
 
-    const statusElement =
-        document.getElementById(
-            "cloudAutoSyncStatus"
+        // ===================================
+        // 現在の表示状態を維持して更新
+        // ===================================
+
+        const statusElement =
+            document.getElementById(
+                "cloudAutoSyncStatus"
+            );
+
+        setCloudAutoSyncStatus(
+            statusElement?.textContent ?? "",
+            statusElement?.dataset.status ?? "idle"
         );
-
-    setCloudAutoSyncStatus(
-        statusElement?.textContent ?? "",
-        statusElement?.dataset.status ?? "idle"
-    );
-}    
+    }
+}
     // ===================================
     // 一致している場合
     // ===================================
