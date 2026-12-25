@@ -815,6 +815,11 @@ if(typeof onFailure === "function")
                                 oldDraft
                             );
                         }
+// ===================================
+// ロールバック成功後に復旧情報を削除
+// ===================================
+
+clearSaveRecovery();
                     }
 catch(rollbackError)
 {
