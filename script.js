@@ -15773,14 +15773,6 @@ document.addEventListener(
     }
 );
 
-    // ===================================
-    // ページを離れるとき
-    // ===================================
-
-    window.addEventListener(
-        "pagehide",
-        saveCharacterDraft
-    );
 
     console.log(
         "キャラクター自動保存を開始しました"
