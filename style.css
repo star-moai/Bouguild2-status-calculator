@@ -3590,17 +3590,13 @@ button:not(.character-manage-delete) {
 #cloudAutoSyncStatus {
     padding: 12px;
     border-radius: 8px;
-
     font-size: 13px;
     line-height: 1.7;
-
     white-space: pre-line;
     overflow-wrap: anywhere;
 
-    transition:
-        background-color 0.2s,
-        border-color 0.2s,
-        color 0.2s;
+    /* 状態変更時は即座に色を切り替える */
+    transition: none;
 }
 
 /* 停止中 */
