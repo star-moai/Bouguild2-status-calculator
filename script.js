@@ -22790,20 +22790,67 @@ if(applied.status === "downloaded")
             "idle"
         );
     }
-    catch(error)
+catch(error)
+{
+    // ===================================
+    // ローカル編集内容の変更
+    // ===================================
+
+    if(error.code === "local-changed")
     {
-        console.error(
-            "初回同期のデータ採用失敗:",
-            error
+        setCloudAutoSyncStatus(
+            "確認中にこの端末のデータが変更されました。\n" +
+            "内容を確認してから、もう一度操作してください。",
+            "idle"
         );
 
-        setCloudAutoSyncStatus(
-            "同期開始に失敗しました。\n" +
-            error.message,
-            "error"
-        );
+        return;
     }
 
+    // ===================================
+    // ローカル保存競合
+    // ===================================
+
+    if(error.code === "local-conflict")
+    {
+        setCloudAutoSyncStatus(
+            "⚠ 別タブで保存データが変更されました。\n" +
+            "ページを再読み込みしてから操作してください。",
+            "conflict"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // キャンセル
+    // ===================================
+
+    if(error.code === "cancelled")
+    {
+        setCloudAutoSyncStatus(
+            "同期開始をキャンセルしました。",
+            "idle"
+        );
+
+        return;
+    }
+
+    // ===================================
+    // その他のエラー
+    // ===================================
+
+    console.error(
+        "初回同期のデータ採用失敗:",
+        error
+    );
+
+    setCloudAutoSyncStatus(
+        "同期開始に失敗しました。\n" +
+        error.message,
+        "error"
+    );
+}
     return;
 }
 
