@@ -414,6 +414,104 @@ function checkLocalSaveRevisionBeforeWrite(key)
     return false;
 }
 // =======================================
+// ローカル保存用Web Locks
+// =======================================
+
+const LOCAL_SAVE_LOCK_NAME =
+    "character-local-save-write";
+
+// =======================================
+// Web Locks対応確認
+// =======================================
+
+function isLocalSaveWebLocksAvailable()
+{
+    return (
+        typeof navigator !== "undefined" &&
+        navigator.locks != null &&
+        typeof navigator.locks.request === "function"
+    );
+}
+
+// =======================================
+// ローカル保存用ロック取得
+// =======================================
+
+async function withLocalSaveLock(callback)
+{
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        console.warn(
+            "[Web Locks]",
+            "この環境ではWeb Locksを利用できません。"
+        );
+
+        return {
+            status: "unsupported"
+        };
+    }
+
+    try
+    {
+        return await navigator.locks.request(
+            LOCAL_SAVE_LOCK_NAME,
+            {
+                mode: "exclusive"
+            },
+            async () =>
+            {
+                return await callback();
+            }
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[Web Locks]",
+            "ロック処理に失敗しました。",
+            error
+        );
+
+        return {
+            status: "error",
+            error
+        };
+    }
+}
+// =======================================
+// Web Locks動作確認用
+// =======================================
+
+async function testLocalSaveLock()
+{
+    return await withLocalSaveLock(
+        async () =>
+        {
+            const start = Date.now();
+
+            console.log(
+                "[Web Locks]",
+                "ロック取得",
+                start
+            );
+
+            await new Promise(
+                resolve => setTimeout(resolve, 3000)
+            );
+
+            console.log(
+                "[Web Locks]",
+                "ロック解放",
+                Date.now()
+            );
+
+            return {
+                status: "success"
+            };
+        }
+    );
+}
+// =======================================
 // ローカル保存データの実質的な比較
 // =======================================
 
