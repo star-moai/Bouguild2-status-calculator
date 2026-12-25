@@ -18261,21 +18261,57 @@ async function importCharacterSaves(file)
 
         try
         {
-            success =
-                await writeCharacterImportWithLock(
-                    data
-                );
+// ===================================
+// インポート失敗理由を取得
+// ===================================
+
+let failureReason = null;
+
+success =
+    await writeCharacterImportWithLock(
+        data,
+        () => true,
+        reason =>
+        {
+            failureReason = reason;
+        }
+    );
+
+// ===================================
+// ロールバック失敗時は自動保存を停止
+// ===================================
+
+if(
+    !success &&
+    failureReason === "rollback-failed"
+)
+{
+    characterAutoSaveReady = false;
+
+    console.error(
+        "[JSONインポート]",
+        "復旧に失敗したため、自動保存を停止しました。"
+    );
+
+    alert(
+        "⚠ 保存データの復旧に失敗しました。\n" +
+        "自動保存を停止しています。\n" +
+        "JSONバックアップを確認してください。"
+    );
+
+    return false;
+}
         }
         finally
         {
             // インポート失敗時は元の状態へ
-            if(!success)
-            {
-                // 競合中は自動保存を再開しない
-                characterAutoSaveReady =
-                    previousAutoSaveReady &&
-                    !localSaveConflictState.detected;
-            }
+if(!success)
+{
+    characterAutoSaveReady =
+        failureReason !== "rollback-failed" &&
+        previousAutoSaveReady &&
+        !localSaveConflictState.detected;
+}
         }
 
         if(!success)
@@ -22864,7 +22900,41 @@ catch(error)
 
         return;
     }
+// ===================================
+// ロールバック失敗
+// ===================================
 
+if(error.code === "rollback-failed")
+{
+    characterAutoSaveReady = false;
+
+    setCloudAutoSyncStatus(
+        "⚠ 保存データの復旧に失敗しました。\n" +
+        "自動保存を停止しています。\n" +
+        "JSONバックアップを確認してください。",
+        "error"
+    );
+
+    return;
+}
+
+// ===================================
+// Web Locks関連のエラー
+// ===================================
+
+if(
+    error.code === "unsupported" ||
+    error.code === "lock-failed"
+)
+{
+    setCloudAutoSyncStatus(
+        "⚠ 安全な復元処理を利用できません。\n" +
+        "ブラウザーの状態を確認してください。",
+        "error"
+    );
+
+    return;
+}
     // ===================================
     // その他のエラー
     // ===================================
@@ -23590,7 +23660,91 @@ catch(error)
             status: "local-conflict"
         };
     }
+// ===================================
+// ローカル編集内容の変更
+// ===================================
 
+if(error.code === "local-changed")
+{
+    stopCloudAutoSync(
+        "ローカルの編集内容が変更されたため同期を停止しました。"
+    );
+
+    setCloudAutoSyncStatus(
+        "ローカルの編集内容が変更されました。\n" +
+        "内容を確認してから再度同期してください。",
+        "idle"
+    );
+
+    return {
+        status: "local-changed"
+    };
+}
+
+// ===================================
+// Web Locks非対応
+// ===================================
+
+if(error.code === "unsupported")
+{
+    stopCloudAutoSync(
+        "Web Locksが利用できないため同期を停止しました。"
+    );
+
+    setCloudAutoSyncStatus(
+        "⚠ このブラウザーでは安全な復元処理を利用できません。",
+        "error"
+    );
+
+    return {
+        status: "unsupported"
+    };
+}
+
+// ===================================
+// ロールバック失敗
+// ===================================
+
+if(error.code === "rollback-failed")
+{
+    characterAutoSaveReady = false;
+
+    stopCloudAutoSync(
+        "⚠ 保存データの復旧に失敗しました。"
+    );
+
+    setCloudAutoSyncStatus(
+        "⚠ 保存データの復旧に失敗しました。\n" +
+        "自動保存を停止しています。\n" +
+        "JSONバックアップを確認してください。",
+        "error"
+    );
+
+    return {
+        status: "rollback-failed"
+    };
+}
+
+// ===================================
+// Web Locks処理失敗
+// ===================================
+
+if(error.code === "lock-failed")
+{
+    stopCloudAutoSync(
+        "Web Locksの処理に失敗しました。"
+    );
+
+    setCloudAutoSyncStatus(
+        "⚠ 安全な保存処理に失敗しました。\n" +
+        "保存内容を確認してください。",
+        "error"
+    );
+
+    return {
+        status: "lock-failed"
+    };
+}
     // ===================================
     // その他の保存・通信エラー
     // ===================================
