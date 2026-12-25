@@ -310,6 +310,63 @@ const localSaveConflictState = {
 
 };
 // =======================================
+// ローカル保存データの更新状態
+// =======================================
+
+const localSaveRevisionState = {
+
+    // このタブが最後に確認した保存内容
+    knownValues: new Map(),
+
+    // 初期化済みか
+    initialized: false
+
+};
+// =======================================
+// ローカル保存データの初期状態を記録
+// =======================================
+
+function initializeLocalSaveRevision()
+{
+    const keys = [
+        SAVE_STORAGE_KEYS.slots,
+        SAVE_STORAGE_KEYS.draft
+    ];
+
+    for(const key of keys)
+    {
+        localSaveRevisionState.knownValues.set(
+            key,
+            localStorage.getItem(key)
+        );
+    }
+
+    localSaveRevisionState.initialized = true;
+}
+// =======================================
+// 保存データが別の処理で変更されたか確認
+// =======================================
+
+function hasLocalSaveRevisionChanged(key)
+{
+    if(!localSaveRevisionState.initialized)
+    {
+        return false;
+    }
+
+    const knownValue =
+        localSaveRevisionState.knownValues.get(key);
+
+    const currentValue =
+        localStorage.getItem(key);
+
+    return !isSameLocalSaveContent(
+        key,
+        knownValue,
+        currentValue
+    );
+}
+// =======================================
 // ローカル保存データの実質的な比較
 // =======================================
 
@@ -818,12 +875,21 @@ if(!canWriteLocalSave(
 }
     try
     {
-        localStorage.setItem(
-            key,
-            JSON.stringify(data)
-        );
+localStorage.setItem(
+    key,
+    JSON.stringify(data)
+);
 
-        return true;
+// 保存成功後に、このタブの既知状態を更新
+if(localSaveRevisionState.initialized)
+{
+    localSaveRevisionState.knownValues.set(
+        key,
+        localStorage.getItem(key)
+    );
+}
+
+return true;
     }
     catch(error)
     {
@@ -1003,6 +1069,9 @@ await resumeCloudAutoSync();
 // 複数タブ検出
 initializeMultipleTabDetection();
 
+// ローカル保存データの初期状態を記録
+initializeLocalSaveRevision();
+    
 // 別タブによる保存変更を監視
 initializeLocalSaveConflictDetection();
 };
