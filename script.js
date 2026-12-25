@@ -17275,7 +17275,11 @@ async function importCharacterSaves(file)
     {
         return;
     }
-
+    // 別タブとの競合中はインポート禁止
+    if(!canWriteLocalSave())
+    {
+        return;
+    }
     try
     {
         // ===================================
@@ -17310,7 +17314,11 @@ async function importCharacterSaves(file)
         {
             return;
         }
-
+// 確認画面を表示している間の競合も確認
+if(!canWriteLocalSave())
+{
+    return;
+}
         // ===================================
         // 現在の保存状態を退避
         // ===================================
