@@ -647,7 +647,10 @@ async function updateCharacterSaveSlotsWithLock(
 // JSONインポート用の安全な書き込み
 // =======================================
 
-async function writeCharacterImportWithLock(data)
+async function writeCharacterImportWithLock(
+    data,
+    canProceed = () => true
+)
 {
     if(!isLocalSaveWebLocksAvailable())
     {
@@ -666,6 +669,19 @@ async function writeCharacterImportWithLock(data)
             { mode: "exclusive" },
             () =>
             {
+// ===================================
+// ロック待機中に処理が中止されたか確認
+// ===================================
+
+if(!canProceed())
+{
+    console.warn(
+        "[ローカル保存]",
+        "ロック待機中に処理が中止されました。"
+    );
+
+    return false;
+}
                 // ===================================
                 // ロック取得後の競合確認
                 // ===================================
@@ -21712,11 +21728,16 @@ if(
     };
 }
 // ===================================
-// Web Locksでローカルへ復元
+// ロック取得後も同期継続状態を確認
 // ===================================
 
 await applyCloudDataToLocalStorageWithLock(
-    cloudData
+    cloudData,
+    () =>
+        canContinueCloudAutoSync(
+            generation,
+            wasEnabled
+        )
 );
     // ===================================
     // 同期基準番号を更新
@@ -23462,7 +23483,8 @@ if(
 // =======================================
 
 async function applyCloudDataToLocalStorageWithLock(
-    cloudData
+    cloudData,
+    canProceed = () => true
 )
 {
     // Web Locks非対応なら復元しない
@@ -23486,9 +23508,10 @@ async function applyCloudDataToLocalStorageWithLock(
     try
     {
         const success =
-            await writeCharacterImportWithLock(
-                cloudData
-            );
+    await writeCharacterImportWithLock(
+        cloudData,
+        canProceed
+    );
 
         if(!success)
         {
