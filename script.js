@@ -23435,6 +23435,60 @@ if(
     }
 }
 // =======================================
+// Web Locks対応クラウド復元
+// =======================================
+
+async function applyCloudDataToLocalStorageWithLock(
+    cloudData
+)
+{
+    // Web Locks非対応なら復元しない
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        throw new Error(
+            "Web Locksが利用できないため復元できません。"
+        );
+    }
+
+    // 復元データを検証
+    validateCharacterImportData(cloudData);
+
+    // 自動保存の状態を退避
+    const previousAutoSaveReady =
+        characterAutoSaveReady;
+
+    // 復元中は自動保存を停止
+    characterAutoSaveReady = false;
+
+    try
+    {
+        const success =
+            await writeCharacterImportWithLock(
+                cloudData
+            );
+
+        if(!success)
+        {
+            throw new Error(
+                "ローカル保存競合、または書き込み失敗により復元を中止しました。"
+            );
+        }
+
+        // 成功後は再読み込みまで自動保存を停止
+        return true;
+    }
+    catch(error)
+    {
+        // 失敗時のみ元の状態へ
+        // 競合状態では再開しない
+        characterAutoSaveReady =
+            previousAutoSaveReady &&
+            !localSaveConflictState.detected;
+
+        throw error;
+    }
+}
+// =======================================
 // クラウドデータをローカルへ反映
 // =======================================
 
