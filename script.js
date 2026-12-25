@@ -15499,16 +15499,26 @@ if(!canWriteLocalSave(false))
             data: characterData
         };
 
-        // 保存
-        localStorage.setItem(
-            SAVE_STORAGE_KEYS.draft,
-            JSON.stringify(draft)
-        );
+// ===================================
+// 共通保存関数を使って書き込む
+// ===================================
 
-        lastCharacterDraftSnapshot =
-            snapshot;
+const success =
+    writeSaveStorage(
+        SAVE_STORAGE_KEYS.draft,
+        draft
+    );
 
-        return true;
+if(!success)
+{
+    return false;
+}
+
+// 保存成功後だけスナップショットを更新
+lastCharacterDraftSnapshot =
+    snapshot;
+
+return true;
     }
     catch(error)
     {
