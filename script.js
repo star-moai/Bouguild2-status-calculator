@@ -22587,28 +22587,6 @@ if(result.status === "cloud-empty")
         (result.message ?? ""),
         "error"
     );
-// ===================================
-// データ確認終了後のボタン表示を復元
-// ===================================
-
-const syncButton =
-    document.getElementById(
-        "cloudAutoSyncButton"
-    );
-
-if(syncButton)
-{
-    syncButton.dataset.preparing = "false";
-
-    setCloudAutoSyncStatus(
-        document.getElementById(
-            "cloudAutoSyncStatus"
-        )?.textContent ?? "",
-        document.getElementById(
-            "cloudAutoSyncStatus"
-        )?.dataset.status ?? "idle"
-    );
-}
 }
 // =======================================
 // 双方向同期のタブ間ロック取得
