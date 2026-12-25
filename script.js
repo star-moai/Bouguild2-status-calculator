@@ -22435,7 +22435,7 @@ finally
         sync.checking = false;
 
         // ===================================
-        // 現在の表示状態を維持して更新
+        // 確認終了後の表示更新
         // ===================================
 
         const statusElement =
@@ -22443,10 +22443,17 @@ finally
                 "cloudAutoSyncStatus"
             );
 
-        setCloudAutoSyncStatus(
-            statusElement?.textContent ?? "",
-            statusElement?.dataset.status ?? "idle"
-        );
+        // 確認中の表示は次の処理へ引き継ぐ
+        if(
+            statusElement?.dataset.status !==
+            "checking"
+        )
+        {
+            setCloudAutoSyncStatus(
+                statusElement?.textContent ?? "",
+                statusElement?.dataset.status ?? "idle"
+            );
+        }
     }
 }
     // ===================================
