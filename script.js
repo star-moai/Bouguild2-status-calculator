@@ -22050,7 +22050,10 @@ if(!canWriteLocalSave(false))
 const latestCloud =
     await getCloudCharacterSave();
 
-if(latestCloud.userId !== userId)
+if(
+    latestCloud.userId !==
+    initialResult.userId
+)
 {
     throw new Error(
         "ログインアカウントが変更されました。"
@@ -22059,7 +22062,8 @@ if(latestCloud.userId !== userId)
 
 if(
     !latestCloud.saved ||
-    Number(latestCloud.saved.revision) !== revision
+    Number(latestCloud.saved.revision) !==
+        initialResult.revision
 )
 {
     return {
