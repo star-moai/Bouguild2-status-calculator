@@ -1182,6 +1182,108 @@ function resetSaveRecoveryBackupState()
     }
 }
 // =======================================
+// 復元失敗時の保存・同期停止
+// =======================================
+function stopSavingAfterRecoveryFailure(status)
+{
+    const stopStatuses = [
+        "failed",
+        "rollback-failed",
+        "cleanup-failed"
+    ];
+
+    if(!stopStatuses.includes(status))
+    {
+        return;
+    }
+
+    // 自動保存を停止
+    characterAutoSaveReady = false;
+
+    const message =
+        "⚠ 保存復旧処理が正常に完了しませんでした。\n" +
+        "安全のため保存・同期を停止しました。\n" +
+        "バックアップと復旧情報を確認してください。";
+
+    // クラウド双方向自動同期を停止
+    if(
+        cloudAutoSyncState.enabled ||
+        cloudAutoSyncState.starting ||
+        cloudAutoSyncState.busy
+    )
+    {
+        stopCloudAutoSync(
+            message,
+            true
+        );
+    }
+
+    // 旧方式の自動アップロードを停止
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.starting ||
+        cloudAutoUploadState.busy
+    )
+    {
+        stopCloudAutoUpload(message);
+    }
+
+    // 旧方式の自動ダウンロードを停止
+    if(
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.starting ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        stopCloudAutoDownload(message);
+    }
+
+    console.error(
+        "[保存復旧] 保存・同期を停止:",
+        status
+    );
+}
+// =======================================
+// 復元失敗時の停止条件テスト
+// 本番の保存・同期状態は変更しない
+// =======================================
+function testRecoveryFailureStopConditions()
+{
+    const stopStatuses = [
+        "failed",
+        "rollback-failed",
+        "cleanup-failed"
+    ];
+
+    const cases = [
+        ["success", false],
+        ["cancelled", false],
+        ["conflict", false],
+        ["unavailable", false],
+        ["failed", true],
+        ["rollback-failed", true],
+        ["cleanup-failed", true]
+    ];
+
+    const results = cases.map(
+        ([status, expected]) =>
+        {
+            const actual =
+                stopStatuses.includes(status);
+
+            return {
+                status,
+                success: actual === expected
+            };
+        }
+    );
+
+    console.table(results);
+
+    return results;
+}
+
+// =======================================
 // 復旧画面用の保存状態取得
 // =======================================
 
@@ -1775,8 +1877,12 @@ if(result.status === "cancelled")
 // キャンセル以外の未完了
 // ===================================
 
-resetSaveRecoveryBackupState();
+// 復元失敗時は保存・同期を停止
+stopSavingAfterRecoveryFailure(
+    result.status
+);
 
+resetSaveRecoveryBackupState();
 const backupStatus =
     document.getElementById(
         "saveRecoveryBackupStatus"
