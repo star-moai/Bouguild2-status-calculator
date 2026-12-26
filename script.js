@@ -401,7 +401,227 @@ function inspectPendingSaveRecovery()
         return { status: "invalid" };
     }
 }
+// =======================================
+// 保存復旧情報からの手動復元
+// =======================================
 
+async function restorePendingSaveRecovery()
+{
+    // ===================================
+    // 復旧情報を確認
+    // ===================================
+
+    const inspection =
+        inspectPendingSaveRecovery();
+
+    if(inspection.status === "none")
+    {
+        alert(
+            "復旧が必要な保存データはありません。"
+        );
+        return false;
+    }
+
+    if(inspection.status === "invalid")
+    {
+        alert(
+            "復旧情報が破損しています。\n" +
+            "JSONバックアップを確認してください。"
+        );
+        return false;
+    }
+
+    // ===================================
+    // Web Locks対応確認
+    // ===================================
+
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        alert(
+            "このブラウザーでは安全な復元処理を利用できません。"
+        );
+        return false;
+    }
+
+    // ===================================
+    // 現在の保存内容をバックアップ
+    // ===================================
+
+    const currentBackup = {
+        slots: localStorage.getItem(
+            SAVE_STORAGE_KEYS.slots
+        ),
+        draft: localStorage.getItem(
+            SAVE_STORAGE_KEYS.draft
+        )
+    };
+
+    // ===================================
+    // 復元確認
+    // ===================================
+
+    const ok = confirm(
+        "保存途中で中断された可能性があります。\n\n" +
+        "保存前の状態に復元しますか？\n" +
+        "現在の保存内容は置き換えられます。"
+    );
+
+    if(!ok)
+    {
+        return false;
+    }
+
+    // ===================================
+    // Web Locksを取得して復元
+    // ===================================
+
+    try
+    {
+        return await navigator.locks.request(
+            LOCAL_SAVE_LOCK_NAME,
+            { mode: "exclusive" },
+            () =>
+            {
+                // 別タブ競合があれば中止
+                if(localSaveConflictState.detected)
+                {
+                    alert(
+                        "別タブで保存内容が変更されています。\n" +
+                        "復元を中止しました。"
+                    );
+                    return false;
+                }
+
+                // 復旧情報を再確認
+                const latest =
+                    inspectPendingSaveRecovery();
+
+                if(
+                    latest.status === "none" ||
+                    latest.status === "invalid"
+                )
+                {
+                    alert(
+                        "復旧情報の状態が変わりました。"
+                    );
+                    return false;
+                }
+
+                // 復旧対象のデータ
+                const recovery = latest.recovery;
+
+                try
+                {
+                    // 自動保存を停止
+                    characterAutoSaveReady = false;
+
+                    // 保存前の状態へ戻す
+                    if(recovery.oldSlots === null)
+                    {
+                        localStorage.removeItem(
+                            SAVE_STORAGE_KEYS.slots
+                        );
+                    }
+                    else
+                    {
+                        localStorage.setItem(
+                            SAVE_STORAGE_KEYS.slots,
+                            recovery.oldSlots
+                        );
+                    }
+
+                    if(recovery.oldDraft === null)
+                    {
+                        localStorage.removeItem(
+                            SAVE_STORAGE_KEYS.draft
+                        );
+                    }
+                    else
+                    {
+                        localStorage.setItem(
+                            SAVE_STORAGE_KEYS.draft,
+                            recovery.oldDraft
+                        );
+                    }
+
+                    // 復旧情報を削除
+                    clearSaveRecovery();
+
+                    // 復元後はページ再読み込み
+                    window.location.reload();
+
+                    return true;
+                }
+                catch(error)
+                {
+                    console.error(
+                        "[保存復旧]",
+                        error
+                    );
+
+                    // 復元失敗時は現在の内容に戻す
+                    try
+                    {
+                        if(currentBackup.slots === null)
+                        {
+                            localStorage.removeItem(
+                                SAVE_STORAGE_KEYS.slots
+                            );
+                        }
+                        else
+                        {
+                            localStorage.setItem(
+                                SAVE_STORAGE_KEYS.slots,
+                                currentBackup.slots
+                            );
+                        }
+
+                        if(currentBackup.draft === null)
+                        {
+                            localStorage.removeItem(
+                                SAVE_STORAGE_KEYS.draft
+                            );
+                        }
+                        else
+                        {
+                            localStorage.setItem(
+                                SAVE_STORAGE_KEYS.draft,
+                                currentBackup.draft
+                            );
+                        }
+                    }
+                    catch(rollbackError)
+                    {
+                        console.error(
+                            "[保存復旧] 巻き戻し失敗:",
+                            rollbackError
+                        );
+                    }
+
+                    alert(
+                        "復元に失敗しました。\n" +
+                        "復旧情報は保持されています。"
+                    );
+
+                    return false;
+                }
+            }
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[保存復旧] ロック失敗:",
+            error
+        );
+
+        alert(
+            "復元処理を実行できませんでした。"
+        );
+
+        return false;
+    }
+}
 // 現在紐づいているスロット
 let currentSaveSlot = null;
 // =======================================
