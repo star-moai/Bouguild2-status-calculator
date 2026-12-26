@@ -509,17 +509,31 @@ async function restorePendingSaveRecovery()
         );
         return false;
     }
+// ===================================
+// 復元確認前の保存内容を記録
+// ===================================
 
+const expectedSlots =
+    localStorage.getItem(
+        SAVE_STORAGE_KEYS.slots
+    );
+
+const expectedDraft =
+    localStorage.getItem(
+        SAVE_STORAGE_KEYS.draft
+    );
+    
     // ===================================
     // 復元確認
     // ===================================
 
-    const ok = confirm(
-        "保存途中で中断された可能性があります。\n\n" +
-        "保存前の状態に復元しますか？\n" +
-        "現在の保存内容は置き換えられます。"
-    );
-
+const ok = confirm(
+    "⚠ 保存データの復元を実行します。\n\n" +
+    "現在の保存内容は置き換えられます。\n" +
+    "復元前にバックアップを保存しましたか？\n\n" +
+    "バックアップ済みの場合のみ「OK」を押してください。"
+);
+    
     if(!ok)
     {
         return false;
@@ -576,6 +590,30 @@ const currentBackup = {
     )
 };
 // ===================================
+// ロック待機中に保存内容が変わっていないか確認
+// ===================================
+
+if(
+    !isSameLocalSaveContent(
+        SAVE_STORAGE_KEYS.slots,
+        expectedSlots,
+        currentBackup.slots
+    ) ||
+    !isSameLocalSaveContent(
+        SAVE_STORAGE_KEYS.draft,
+        expectedDraft,
+        currentBackup.draft
+    )
+)
+{
+    alert(
+        "復元確認中に保存内容が変更されました。\n" +
+        "安全のため復元を中止しました。"
+    );
+
+    return false;
+}
+// ===================================
 // ロック待機中の保存内容変更を検出
 // ===================================
 
@@ -631,7 +669,29 @@ if(
                             recovery.oldDraft
                         );
                     }
+// ===================================
+// 復元結果を検証
+// ===================================
 
+const restoredSlots =
+    localStorage.getItem(
+        SAVE_STORAGE_KEYS.slots
+    );
+
+const restoredDraft =
+    localStorage.getItem(
+        SAVE_STORAGE_KEYS.draft
+    );
+
+if(
+    restoredSlots !== recovery.oldSlots ||
+    restoredDraft !== recovery.oldDraft
+)
+{
+    throw new Error(
+        "復元後の保存内容が一致しません"
+    );
+}
                     // 復旧情報を削除
                     clearSaveRecovery();
 
