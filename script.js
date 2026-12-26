@@ -24669,6 +24669,45 @@ if(error.code === "pending-recovery")
     };
 }
 // ===================================
+// 復旧情報の作成・削除失敗
+// ===================================
+
+if(
+    error.code === "recovery-prepare-failed" ||
+    error.code === "recovery-cleanup-failed"
+)
+{
+    const cleanupFailed =
+        error.code === "recovery-cleanup-failed";
+
+    // 削除失敗時は保存内容が未確定の可能性がある
+    if(cleanupFailed)
+    {
+        characterAutoSaveReady = false;
+    }
+
+    const message = cleanupFailed
+        ? "⚠ 保存復旧情報の削除に失敗しました。\n" +
+          "自動保存と自動同期を停止しました。\n" +
+          "復旧情報を確認してください。"
+        : "⚠ 保存復旧情報を作成できませんでした。\n" +
+          "クラウド復元を中止しました。";
+
+    stopCloudAutoSync(
+        message,
+        cleanupFailed
+    );
+
+    setCloudAutoSyncStatus(
+        message,
+        "error"
+    );
+
+    return {
+        status: error.code
+    };
+}
+// ===================================
 // ローカル編集内容の変更
 // ===================================
 
