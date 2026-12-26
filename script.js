@@ -792,27 +792,35 @@ function inspectPendingSaveRecovery()
 // 復元前のローカル保存データをバックアップ
 // =======================================
 
-function exportLocalSaveRecoveryBackup()
+function exportLocalSaveRecoveryBackup(
+    snapshot = null
+)
 {
     try
     {
+        // ===================================
+        // 保存状態を取得
+        // ===================================
+
+        const source =
+            snapshot ??
+            getSaveRecoveryStorageSnapshot();
+
+        if(!source.success)
+        {
+            throw new Error(
+                "保存状態を取得できませんでした"
+            );
+        }
+
         const backup = {
             format: "character-local-recovery-backup",
             version: 1,
             exportedAt: new Date().toISOString(),
 
-            // 現在の保存データ
-            currentSlots: localStorage.getItem(
-                SAVE_STORAGE_KEYS.slots
-            ),
-            currentDraft: localStorage.getItem(
-                SAVE_STORAGE_KEYS.draft
-            ),
-
-            // 復旧情報
-            recovery: localStorage.getItem(
-                SAVE_RECOVERY_KEY
-            )
+            currentSlots: source.slots,
+            currentDraft: source.draft,
+            recovery: source.recovery
         };
 
         const blob = new Blob(
@@ -820,10 +828,14 @@ function exportLocalSaveRecoveryBackup()
             { type: "application/json" }
         );
 
-        const url = URL.createObjectURL(blob);
+        const url =
+            URL.createObjectURL(blob);
 
-        const link = document.createElement("a");
+        const link =
+            document.createElement("a");
+
         link.href = url;
+
         link.download =
             "character_recovery_backup_" +
             new Date().toISOString()
@@ -1291,65 +1303,83 @@ function showSaveRecoveryDialog()
             dialog
         );
 
-        // ===================================
-        // バックアップ操作
-        // ===================================
+// ===================================
+// バックアップ操作
+// ===================================
+
+document.getElementById(
+    "saveRecoveryBackupButton"
+).addEventListener(
+    "click",
+    () =>
+    {
+        // 保存状態を一度だけ取得
+        const snapshot =
+            getSaveRecoveryStorageSnapshot();
+
+        if(!snapshot.success)
+        {
+            dialog.dataset.backupRequested =
+                "false";
+
+            saveRecoveryBackupSnapshot = null;
+
+            document.getElementById(
+                "saveRecoveryRestoreButton"
+            ).disabled = true;
+
+            document.getElementById(
+                "saveRecoveryBackupStatus"
+            ).textContent =
+                "⚠ 保存状態を取得できませんでした。";
+
+            return;
+        }
+
+        // 同じデータでバックアップを作成
+        const success =
+            exportLocalSaveRecoveryBackup(
+                snapshot
+            );
+
+        if(!success)
+        {
+            dialog.dataset.backupRequested =
+                "false";
+
+            saveRecoveryBackupSnapshot = null;
+
+            document.getElementById(
+                "saveRecoveryRestoreButton"
+            ).disabled = true;
+
+            return;
+        }
+
+        // バックアップに使用した内容を記録
+        saveRecoveryBackupSnapshot = {
+            slots: snapshot.slots,
+            draft: snapshot.draft,
+            recovery: snapshot.recovery
+        };
+
+        dialog.dataset.backupRequested =
+            "true";
 
         document.getElementById(
-            "saveRecoveryBackupButton"
-        ).addEventListener(
-            "click",
-            () =>
-            {
-                const success =
-                    exportLocalSaveRecoveryBackup();
+            "saveRecoveryBackupStatus"
+        ).textContent =
+            "バックアップのダウンロードを開始しました。\n" +
+            "ファイルが保存されたことを確認してください。";
 
-                if(success)
-                {
-                    dialog.dataset.backupRequested =
-                        "true";
-// ===================================
-// バックアップ時点の保存状態を記録
-// ===================================
-
-const snapshot =
-    getSaveRecoveryStorageSnapshot();
-
-if(!snapshot.success)
-{
-    dialog.dataset.backupRequested =
-        "false";
-
-    saveRecoveryBackupSnapshot = null;
-
-    document.getElementById(
-        "saveRecoveryRestoreButton"
-    ).disabled = true;
-
-    document.getElementById(
-        "saveRecoveryBackupStatus"
-    ).textContent =
-        "⚠ 保存状態を確認できませんでした。\n" +
-        "復元操作を中止してください。";
-
-    return;
+        // 復元ボタンを有効化
+        document.getElementById(
+            "saveRecoveryRestoreButton"
+        ).disabled = false;
+        // 復旧情報の状態を再確認してボタンを更新
+        updateRestoreButton();
 }
-
-saveRecoveryBackupSnapshot = {
-    slots: snapshot.slots,
-    draft: snapshot.draft,
-    recovery: snapshot.recovery
-};
-                    document.getElementById(
-                        "saveRecoveryBackupStatus"
-                    ).textContent =
-                        "バックアップのダウンロードを開始しました。\n" +
-                        "ファイルが保存されたことを確認してください。";
-                }
-
-                updateRestoreButton();
-            }
-        );
+);
 
         // ===================================
         // 復元操作
