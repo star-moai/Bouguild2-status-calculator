@@ -1182,6 +1182,24 @@ let saveRecoveryBackupSnapshot = null;
 let saveRecoveryDialogTimer = null;
 
 // =======================================
+// 復旧画面の監視停止
+// =======================================
+
+function stopSaveRecoveryDialogMonitoring()
+{
+    if(saveRecoveryDialogTimer !== null)
+    {
+        clearInterval(
+            saveRecoveryDialogTimer
+        );
+
+        saveRecoveryDialogTimer = null;
+    }
+
+    saveRecoveryBackupSnapshot = null;
+}
+
+// =======================================
 // 復旧画面用の保存状態取得
 // =======================================
 
@@ -1554,7 +1572,20 @@ function showSaveRecoveryDialog()
         document.body.appendChild(
             dialog
         );
+// ===================================
+// 閉じ方に関係なく監視を停止
+// ===================================
 
+dialog.addEventListener(
+    "close",
+    () =>
+    {
+        stopSaveRecoveryDialogMonitoring();
+
+        dialog.dataset.backupRequested =
+            "false";
+    }
+);
 // ===================================
 // バックアップ操作
 // ===================================
@@ -1713,19 +1744,7 @@ document.getElementById(
     "saveRecoveryCloseButton"
 ).addEventListener(
     "click",
-    () =>
-    {
-        dialog.close();
-
-        if(saveRecoveryDialogTimer !== null)
-        {
-            clearInterval(
-                saveRecoveryDialogTimer
-            );
-
-            saveRecoveryDialogTimer = null;
-        }
-    }
+    () => dialog.close()
 );
         // ===================================
         // 復元ボタンの状態更新
@@ -1795,15 +1814,10 @@ saveRecoveryBackupSnapshot = null;
     dialog.showModal();
 
 // ===================================
-// 復旧画面を開いている間だけ監視
+// 既存の監視を停止してから開始
 // ===================================
 
-if(saveRecoveryDialogTimer !== null)
-{
-    clearInterval(
-        saveRecoveryDialogTimer
-    );
-}
+stopSaveRecoveryDialogMonitoring();
 
 saveRecoveryDialogTimer =
     setInterval(
