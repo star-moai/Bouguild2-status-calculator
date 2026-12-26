@@ -815,11 +815,6 @@ if(typeof onFailure === "function")
                                 oldDraft
                             );
                         }
-// ===================================
-// ロールバック成功後に復旧情報を削除
-// ===================================
-
-clearSaveRecovery();
                     }
 catch(rollbackError)
 {
@@ -16103,7 +16098,6 @@ function validateLocalSaveStorageOnStartup()
         }
     }
 
-    return true;
 // ===================================
 // スロットと編集中データの紐づきを検証
 // ===================================
@@ -16161,6 +16155,7 @@ catch(error)
 
     return false;
 }
+    return true;
 }
 // =======================================
 // 自動保存システムの初期化
