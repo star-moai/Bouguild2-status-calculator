@@ -268,6 +268,140 @@ const SAVE_STORAGE_KEYS = {
     slots: "characterSaveSlots_v1"
 };
 
+// =======================================
+// 保存途中の強制終了に備える復旧情報
+// =======================================
+
+const SAVE_RECOVERY_KEY =
+    "characterSaveRecovery_v1";
+
+// =======================================
+// 保存復旧情報の管理
+// =======================================
+
+// 保存前の状態を記録
+function beginSaveRecovery()
+{
+    // 既存の復旧情報を上書きしない
+    if(
+        localStorage.getItem(
+            SAVE_RECOVERY_KEY
+        ) !== null
+    )
+    {
+        throw new Error(
+            "未処理の保存復旧情報が残っています"
+        );
+    }
+
+    const recovery = {
+        version: 1,
+        createdAt: new Date().toISOString(),
+        oldSlots: localStorage.getItem(
+            SAVE_STORAGE_KEYS.slots
+        ),
+        oldDraft: localStorage.getItem(
+            SAVE_STORAGE_KEYS.draft
+        )
+    };
+
+    localStorage.setItem(
+        SAVE_RECOVERY_KEY,
+        JSON.stringify(recovery)
+    );
+}
+
+// 復旧情報を削除
+function clearSaveRecovery()
+{
+    localStorage.removeItem(
+        SAVE_RECOVERY_KEY
+    );
+}
+
+// 復旧情報の有無を確認
+function hasPendingSaveRecovery()
+{
+    return localStorage.getItem(
+        SAVE_RECOVERY_KEY
+    ) !== null;
+}
+
+// =======================================
+// 保存復旧情報の状態を確認
+// データの書き換えは行わない
+// =======================================
+
+function inspectPendingSaveRecovery()
+{
+    try
+    {
+        const text = localStorage.getItem(
+            SAVE_RECOVERY_KEY
+        );
+
+        if(text === null)
+        {
+            return { status: "none" };
+        }
+
+        const recovery = JSON.parse(text);
+
+        if(
+            !recovery ||
+            recovery.version !== 1 ||
+            !Object.hasOwn(recovery, "oldSlots") ||
+            !Object.hasOwn(recovery, "oldDraft") ||
+            !(
+                recovery.oldSlots === null ||
+                typeof recovery.oldSlots === "string"
+            ) ||
+            !(
+                recovery.oldDraft === null ||
+                typeof recovery.oldDraft === "string"
+            )
+        )
+        {
+            return { status: "invalid" };
+        }
+
+        const currentSlots =
+            localStorage.getItem(
+                SAVE_STORAGE_KEYS.slots
+            );
+
+        const currentDraft =
+            localStorage.getItem(
+                SAVE_STORAGE_KEYS.draft
+            );
+
+        const slotsChanged =
+            currentSlots !== recovery.oldSlots;
+
+        const draftChanged =
+            currentDraft !== recovery.oldDraft;
+
+        return {
+            status:
+                slotsChanged || draftChanged
+                    ? "changed"
+                    : "unchanged",
+            slotsChanged,
+            draftChanged,
+            recovery
+        };
+    }
+    catch(error)
+    {
+        console.error(
+            "[保存復旧情報]",
+            error
+        );
+
+        return { status: "invalid" };
+    }
+}
+
 // 現在紐づいているスロット
 let currentSaveSlot = null;
 // =======================================
@@ -762,20 +896,26 @@ if(typeof onFailure === "function")
                 // 書き込み
                 // ===================================
 
-                try
-                {
-                    localStorage.setItem(
-                        SAVE_STORAGE_KEYS.slots,
-                        JSON.stringify(data.slots)
-                    );
+try
+{
+    // 保存前の状態を記録
+    beginSaveRecovery();
 
-                    localStorage.setItem(
-                        SAVE_STORAGE_KEYS.draft,
-                        JSON.stringify(data.draft)
-                    );
-                }
-                catch(writeError)
-                {
+    localStorage.setItem(
+        SAVE_STORAGE_KEYS.slots,
+        JSON.stringify(data.slots)
+    );
+
+    localStorage.setItem(
+        SAVE_STORAGE_KEYS.draft,
+        JSON.stringify(data.draft)
+    );
+
+    // 正常終了後に復旧情報を削除
+    clearSaveRecovery();
+}
+catch(writeError)
+{
                     console.error(
                         "[JSONインポート]",
                         "書き込み失敗:",
@@ -815,6 +955,11 @@ if(typeof onFailure === "function")
                                 oldDraft
                             );
                         }
+                        // ===================================
+                        // ロールバック成功後に復旧情報を削除
+                        // ===================================
+
+                        clearSaveRecovery();
                     }
 catch(rollbackError)
 {
@@ -16035,6 +16180,33 @@ function restoreCharacterDraft()
 
 function validateLocalSaveStorageOnStartup()
 {
+// ===================================
+// 未完了の保存処理を検出
+// ===================================
+
+try
+{
+    if(hasPendingSaveRecovery())
+    {
+        console.error(
+            "[保存データ]",
+            "未完了の保存処理を検出しました。"
+        );
+
+        return false;
+    }
+}
+catch(error)
+{
+    console.error(
+        "[保存データ]",
+        "復旧情報の確認に失敗しました。",
+        error
+    );
+
+    return false;
+}
+    
     const keys = [
         SAVE_STORAGE_KEYS.slots,
         SAVE_STORAGE_KEYS.draft
