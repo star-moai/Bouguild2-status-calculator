@@ -24620,31 +24620,38 @@ catch(error)
         };
     }
 
-    // ===================================
-    // ローカル保存競合
-    // ===================================
+// ===================================
+// ローカル保存競合
+// ===================================
 
-    if(
-        error.code === "local-conflict" ||
-        localSaveConflictState.detected
-    )
-    {
-        console.warn(
-            "[クラウド同期] ローカル保存競合:",
-            error
-        );
+if(
+    error.code === "local-conflict" ||
+    localSaveConflictState.detected
+)
+{
+    console.warn(
+        "[クラウド同期] ローカル保存競合:",
+        error
+    );
 
-        stopCloudAutoSync(
-            "⚠ 別タブで保存データが変更されました。\n" +
-            "自動同期を停止しました。\n" +
-            "内容を確認してから再読み込みしてください。",
-            true
-        );
+    handleSaveRecoveryError(
+        "local-conflict"
+    );
 
-        return {
-            status: "local-conflict"
-        };
-    }
+    const message =
+        "⚠ 別タブで保存データが変更されました。\n" +
+        "自動保存と自動同期を停止しました。\n" +
+        "内容を確認してから再読み込みしてください。";
+
+    setCloudAutoSyncStatus(
+        message,
+        "error"
+    );
+
+    return {
+        status: "local-conflict"
+    };
+}
 if(error.code === "pending-recovery")
 {
     // ===================================
@@ -24750,16 +24757,17 @@ if(error.code === "unsupported")
 
 if(error.code === "rollback-failed")
 {
-    characterAutoSaveReady = false;
-
-    stopCloudAutoSync(
-        "⚠ 保存データの復旧に失敗しました。"
+    handleSaveRecoveryError(
+        "rollback-failed"
     );
 
-    setCloudAutoSyncStatus(
+    const message =
         "⚠ 保存データの復旧に失敗しました。\n" +
-        "自動保存を停止しています。\n" +
-        "JSONバックアップを確認してください。",
+        "自動保存と自動同期を停止しました。\n" +
+        "JSONバックアップを確認してください。";
+
+    setCloudAutoSyncStatus(
+        message,
         "error"
     );
 
