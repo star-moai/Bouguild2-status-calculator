@@ -1162,6 +1162,46 @@ if(
 // =======================================
 
 let saveRecoveryBackupSnapshot = null;
+
+// =======================================
+// 復旧画面用の保存状態取得
+// =======================================
+
+function getSaveRecoveryStorageSnapshot()
+{
+    try
+    {
+        return {
+            success: true,
+
+            slots: localStorage.getItem(
+                SAVE_STORAGE_KEYS.slots
+            ),
+
+            draft: localStorage.getItem(
+                SAVE_STORAGE_KEYS.draft
+            ),
+
+            recovery: localStorage.getItem(
+                SAVE_RECOVERY_KEY
+            )
+        };
+    }
+    catch(error)
+    {
+        console.error(
+            "[保存復旧] 保存状態の取得失敗:",
+            error
+        );
+
+        return {
+            success: false,
+            slots: null,
+            draft: null,
+            recovery: null
+        };
+    }
+}
 // =======================================
 // 保存復旧操作画面
 // =======================================
@@ -1272,18 +1312,33 @@ function showSaveRecoveryDialog()
 // バックアップ時点の保存状態を記録
 // ===================================
 
+const snapshot =
+    getSaveRecoveryStorageSnapshot();
+
+if(!snapshot.success)
+{
+    dialog.dataset.backupRequested =
+        "false";
+
+    saveRecoveryBackupSnapshot = null;
+
+    document.getElementById(
+        "saveRecoveryRestoreButton"
+    ).disabled = true;
+
+    document.getElementById(
+        "saveRecoveryBackupStatus"
+    ).textContent =
+        "⚠ 保存状態を確認できませんでした。\n" +
+        "復元操作を中止してください。";
+
+    return;
+}
+
 saveRecoveryBackupSnapshot = {
-    slots: localStorage.getItem(
-        SAVE_STORAGE_KEYS.slots
-    ),
-
-    draft: localStorage.getItem(
-        SAVE_STORAGE_KEYS.draft
-    ),
-
-    recovery: localStorage.getItem(
-        SAVE_RECOVERY_KEY
-    )
+    slots: snapshot.slots,
+    draft: snapshot.draft,
+    recovery: snapshot.recovery
 };
                     document.getElementById(
                         "saveRecoveryBackupStatus"
@@ -1310,28 +1365,35 @@ document.getElementById(
         // 現在の保存状態を再確認
         // ===================================
 
-const currentSlots =
-    localStorage.getItem(
-        SAVE_STORAGE_KEYS.slots
+const current =
+    getSaveRecoveryStorageSnapshot();
+
+if(!current.success)
+{
+    dialog.dataset.backupRequested =
+        "false";
+
+    saveRecoveryBackupSnapshot = null;
+
+    document.getElementById(
+        "saveRecoveryRestoreButton"
+    ).disabled = true;
+
+    alert(
+        "保存状態を確認できませんでした。\n" +
+        "安全のため復元を中止しました。"
     );
 
-const currentDraft =
-    localStorage.getItem(
-        SAVE_STORAGE_KEYS.draft
-    );
-
-const currentRecovery =
-    localStorage.getItem(
-        SAVE_RECOVERY_KEY
-    );
+    return;
+}
         
 const unchanged =
     saveRecoveryBackupSnapshot !== null &&
-    currentSlots ===
+    current.slots ===
         saveRecoveryBackupSnapshot.slots &&
-    currentDraft ===
+    current.draft ===
         saveRecoveryBackupSnapshot.draft &&
-    currentRecovery ===
+    current.recovery ===
         saveRecoveryBackupSnapshot.recovery;
         
         if(!unchanged)
