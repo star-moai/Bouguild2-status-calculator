@@ -1176,6 +1176,12 @@ if(
 let saveRecoveryBackupSnapshot = null;
 
 // =======================================
+// 復旧画面の状態監視
+// =======================================
+
+let saveRecoveryDialogTimer = null;
+
+// =======================================
 // 復旧画面用の保存状態取得
 // =======================================
 
@@ -1252,6 +1258,131 @@ function canRestoreFromRecoveryDialog(
         backupSnapshot.draft === currentSnapshot.draft &&
         backupSnapshot.recovery === currentSnapshot.recovery
     );
+}
+// =======================================
+// 復旧画面の状態更新
+// =======================================
+
+function refreshSaveRecoveryDialog()
+{
+    const dialog =
+        document.getElementById(
+            "saveRecoveryDialog"
+        );
+
+    if(!dialog || !dialog.open)
+    {
+        return;
+    }
+
+    const inspection =
+        inspectPendingSaveRecovery();
+
+    const current =
+        getSaveRecoveryStorageSnapshot();
+
+    const status =
+        document.getElementById(
+            "saveRecoveryStatus"
+        );
+
+    const backupStatus =
+        document.getElementById(
+            "saveRecoveryBackupStatus"
+        );
+
+    const restoreButton =
+        document.getElementById(
+            "saveRecoveryRestoreButton"
+        );
+
+    const backupRequested =
+        dialog.dataset.backupRequested ===
+        "true";
+
+    // ===================================
+    // 保存状態を確認できない場合
+    // ===================================
+
+    if(!current.success)
+    {
+        dialog.dataset.backupRequested =
+            "false";
+
+        saveRecoveryBackupSnapshot = null;
+
+        restoreButton.disabled = true;
+
+        status.textContent =
+            "⚠ 保存状態を確認できません。";
+
+        backupStatus.textContent =
+            "保存領域へのアクセスを確認してください。";
+
+        return;
+    }
+
+    // ===================================
+    // バックアップ後の状態変化を確認
+    // ===================================
+
+    if(
+        backupRequested &&
+        !canRestoreFromRecoveryDialog(
+            inspection,
+            true,
+            saveRecoveryBackupSnapshot,
+            current
+        )
+    )
+    {
+        dialog.dataset.backupRequested =
+            "false";
+
+        saveRecoveryBackupSnapshot = null;
+
+        backupStatus.textContent =
+            "保存内容が変更されました。\n" +
+            "バックアップを取り直してください。";
+    }
+
+    // ===================================
+    // 復旧情報の状態表示
+    // ===================================
+
+    if(inspection.status === "none")
+    {
+        status.textContent =
+            "復旧情報はありません。";
+    }
+    else if(inspection.status === "invalid")
+    {
+        status.textContent =
+            "⚠ 復旧情報が破損しています。";
+    }
+    else if(inspection.status === "unchanged")
+    {
+        status.textContent =
+            "保存前の状態と一致しています。";
+    }
+    else
+    {
+        status.textContent =
+            "保存前から保存内容が変更されています。";
+    }
+
+    // ===================================
+    // 復元ボタンを更新
+    // ===================================
+
+    restoreButton.disabled =
+        !canRestoreFromRecoveryDialog(
+            inspection,
+            dialog.dataset.backupRequested ===
+                "true",
+            saveRecoveryBackupSnapshot,
+            current
+        );
 }
 // =======================================
 // 復旧画面の復元可否テスト
@@ -1578,13 +1709,24 @@ const unchanged =
         // 閉じる
         // ===================================
 
-        document.getElementById(
-            "saveRecoveryCloseButton"
-        ).addEventListener(
-            "click",
-            () => dialog.close()
-        );
+document.getElementById(
+    "saveRecoveryCloseButton"
+).addEventListener(
+    "click",
+    () =>
+    {
+        dialog.close();
 
+        if(saveRecoveryDialogTimer !== null)
+        {
+            clearInterval(
+                saveRecoveryDialogTimer
+            );
+
+            saveRecoveryDialogTimer = null;
+        }
+    }
+);
         // ===================================
         // 復元ボタンの状態更新
         // ===================================
@@ -1651,6 +1793,23 @@ saveRecoveryBackupSnapshot = null;
     ).disabled = true;
 
     dialog.showModal();
+
+// ===================================
+// 復旧画面を開いている間だけ監視
+// ===================================
+
+if(saveRecoveryDialogTimer !== null)
+{
+    clearInterval(
+        saveRecoveryDialogTimer
+    );
+}
+
+saveRecoveryDialogTimer =
+    setInterval(
+        refreshSaveRecoveryDialog,
+        1000
+    );
 }
 
 // 現在紐づいているスロット
