@@ -326,7 +326,36 @@ function hasPendingSaveRecovery()
         SAVE_RECOVERY_KEY
     ) !== null;
 }
+// =======================================
+// 保存復旧情報による書き込み制限
+// =======================================
 
+function canWriteWithoutPendingRecovery()
+{
+    try
+    {
+        if(hasPendingSaveRecovery())
+        {
+            console.error(
+                "[保存データ]",
+                "未処理の復旧情報があるため保存を禁止しました。"
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+    catch(error)
+    {
+        console.error(
+            "[保存データ] 復旧情報の確認失敗:",
+            error
+        );
+
+        return false;
+    }
+}
 // =======================================
 // 保存復旧情報の状態を確認
 // データの書き換えは行わない
