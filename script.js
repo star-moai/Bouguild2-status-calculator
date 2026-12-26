@@ -1166,7 +1166,6 @@ function showSaveRecoveryDialog()
     const inspection =
         inspectPendingSaveRecovery();
 
-    // 復旧情報なし
     if(inspection.status === "none")
     {
         alert(
@@ -1176,7 +1175,10 @@ function showSaveRecoveryDialog()
         return;
     }
 
-    // 既存のダイアログがあれば再利用
+    // ===================================
+    // ダイアログの生成
+    // ===================================
+
     let dialog =
         document.getElementById(
             "saveRecoveryDialog"
@@ -1205,7 +1207,10 @@ function showSaveRecoveryDialog()
         dialog.innerHTML = `
             <h3>保存データの復旧</h3>
 
-            <p id="saveRecoveryStatus"></p>
+            <p id="saveRecoveryStatus"
+               style="white-space:pre-line;"></p>
+
+            <p id="saveRecoveryBackupStatus"></p>
 
             <div style="
                 display:flex;
@@ -1223,6 +1228,7 @@ function showSaveRecoveryDialog()
                 <button
                     type="button"
                     id="saveRecoveryRestoreButton"
+                    disabled
                 >
                     保存前の状態に復元
                 </button>
@@ -1240,12 +1246,38 @@ function showSaveRecoveryDialog()
             dialog
         );
 
+        // ===================================
+        // バックアップ操作
+        // ===================================
+
         document.getElementById(
             "saveRecoveryBackupButton"
         ).addEventListener(
             "click",
-            exportLocalSaveRecoveryBackup
+            () =>
+            {
+                const success =
+                    exportLocalSaveRecoveryBackup();
+
+                if(success)
+                {
+                    dialog.dataset.backupRequested =
+                        "true";
+
+                    document.getElementById(
+                        "saveRecoveryBackupStatus"
+                    ).textContent =
+                        "バックアップのダウンロードを開始しました。\n" +
+                        "ファイルが保存されたことを確認してください。";
+                }
+
+                updateRestoreButton();
+            }
         );
+
+        // ===================================
+        // 復元操作
+        // ===================================
 
         document.getElementById(
             "saveRecoveryRestoreButton"
@@ -1254,13 +1286,50 @@ function showSaveRecoveryDialog()
             restorePendingSaveRecovery
         );
 
+        // ===================================
+        // 閉じる
+        // ===================================
+
         document.getElementById(
             "saveRecoveryCloseButton"
         ).addEventListener(
             "click",
             () => dialog.close()
         );
+
+        // ===================================
+        // 復元ボタンの状態更新
+        // ===================================
+
+        function updateRestoreButton()
+        {
+            const latest =
+                inspectPendingSaveRecovery();
+
+            const backupRequested =
+                dialog.dataset.backupRequested ===
+                "true";
+
+            document.getElementById(
+                "saveRecoveryRestoreButton"
+            ).disabled =
+                latest.status === "invalid" ||
+                latest.status === "none" ||
+                !backupRequested;
+        }
     }
+
+    // ===================================
+    // 状態を毎回更新
+    // ===================================
+
+    dialog.dataset.backupRequested =
+        "false";
+
+    document.getElementById(
+        "saveRecoveryBackupStatus"
+    ).textContent =
+        "復元する前にバックアップを保存してください。";
 
     const status =
         document.getElementById(
@@ -1272,10 +1341,6 @@ function showSaveRecoveryDialog()
         status.textContent =
             "⚠ 復旧情報が破損しています。\n" +
             "自動復元はできません。";
-
-        document.getElementById(
-            "saveRecoveryRestoreButton"
-        ).disabled = true;
     }
     else
     {
@@ -1283,11 +1348,11 @@ function showSaveRecoveryDialog()
             inspection.status === "unchanged"
                 ? "保存前の状態と一致しています。"
                 : "保存前から保存内容が変更されています。";
-
-        document.getElementById(
-            "saveRecoveryRestoreButton"
-        ).disabled = false;
     }
+
+    document.getElementById(
+        "saveRecoveryRestoreButton"
+    ).disabled = true;
 
     dialog.showModal();
 }
