@@ -1288,7 +1288,19 @@ if(typeof onFailure === "function")
                     localStorage.getItem(
                         SAVE_STORAGE_KEYS.draft
                     );
+// ===================================
+// 未処理の復旧情報がある場合は書き込み禁止
+// ===================================
 
+if(!canWriteWithoutPendingRecovery())
+{
+    if(typeof onFailure === "function")
+    {
+        onFailure("pending-recovery");
+    }
+
+    return false;
+}
 // ===================================
 // ① 復旧情報の作成
 // ===================================
