@@ -1215,6 +1215,127 @@ function getSaveRecoveryStorageSnapshot()
     }
 }
 // =======================================
+// 復旧画面の復元可否判定
+// =======================================
+
+function canRestoreFromRecoveryDialog(
+    inspection,
+    backupRequested,
+    backupSnapshot,
+    currentSnapshot
+)
+{
+    if(
+        inspection.status === "none" ||
+        inspection.status === "invalid"
+    )
+    {
+        return false;
+    }
+
+    if(!backupRequested)
+    {
+        return false;
+    }
+
+    if(
+        !backupSnapshot ||
+        !currentSnapshot ||
+        !currentSnapshot.success
+    )
+    {
+        return false;
+    }
+
+    return (
+        backupSnapshot.slots === currentSnapshot.slots &&
+        backupSnapshot.draft === currentSnapshot.draft &&
+        backupSnapshot.recovery === currentSnapshot.recovery
+    );
+}
+// =======================================
+// 復旧画面の復元可否テスト
+// 本番の保存データは変更しない
+// =======================================
+
+function testRecoveryDialogConditions()
+{
+    const original = {
+        success: true,
+        slots: "SLOTS_A",
+        draft: "DRAFT_A",
+        recovery: "RECOVERY_A"
+    };
+
+    const changed = {
+        success: true,
+        slots: "SLOTS_B",
+        draft: "DRAFT_A",
+        recovery: "RECOVERY_A"
+    };
+
+    const cases = [
+        {
+            name: "no-recovery",
+            inspection: { status: "none" },
+            backupRequested: true,
+            current: original,
+            expected: false
+        },
+        {
+            name: "invalid-recovery",
+            inspection: { status: "invalid" },
+            backupRequested: true,
+            current: original,
+            expected: false
+        },
+        {
+            name: "unchanged",
+            inspection: { status: "unchanged" },
+            backupRequested: true,
+            current: original,
+            expected: true
+        },
+        {
+            name: "changed",
+            inspection: { status: "changed" },
+            backupRequested: true,
+            current: original,
+            expected: true
+        },
+        {
+            name: "modified-after-backup",
+            inspection: { status: "changed" },
+            backupRequested: true,
+            current: changed,
+            expected: false
+        }
+    ];
+
+    const results = cases.map(
+        test =>
+        {
+            const actual =
+                canRestoreFromRecoveryDialog(
+                    test.inspection,
+                    test.backupRequested,
+                    original,
+                    test.current
+                );
+
+            return {
+                test: test.name,
+                success:
+                    actual === test.expected
+            };
+        }
+    );
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // 保存復旧操作画面
 // =======================================
 
@@ -1468,22 +1589,29 @@ const unchanged =
         // 復元ボタンの状態更新
         // ===================================
 
-        function updateRestoreButton()
-        {
-            const latest =
-                inspectPendingSaveRecovery();
+function updateRestoreButton()
+{
+    const latest =
+        inspectPendingSaveRecovery();
 
-            const backupRequested =
-                dialog.dataset.backupRequested ===
-                "true";
+    const backupRequested =
+        dialog.dataset.backupRequested ===
+        "true";
 
-            document.getElementById(
-                "saveRecoveryRestoreButton"
-            ).disabled =
-                latest.status === "invalid" ||
-                latest.status === "none" ||
-                !backupRequested;
-        }
+    const current =
+        getSaveRecoveryStorageSnapshot();
+
+    document.getElementById(
+        "saveRecoveryRestoreButton"
+    ).disabled =
+        !canRestoreFromRecoveryDialog(
+            latest,
+            backupRequested,
+            saveRecoveryBackupSnapshot,
+            current
+        );
+}
+
     }
 
     // ===================================
