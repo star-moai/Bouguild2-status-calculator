@@ -2131,14 +2131,11 @@ const result =
 
 if(!result.success)
 {
-    if(
-        result.reason === "rollback-failed" ||
-        result.reason === "recovery-cleanup-failed" ||
-        (
-            result.reason === "recovery-prepare-failed" &&
-            result.recoveryMayRemain
-        )
-    )
+if(
+    result.reason === "rollback-failed" ||
+    result.reason === "recovery-cleanup-failed" ||
+    result.reason === "recovery-prepare-failed"
+)
     {
         characterAutoSaveReady = false;
     }
@@ -19882,12 +19879,13 @@ if(
             // インポート失敗時は元の状態へ
 if(!success)
 {
-    characterAutoSaveReady =
-        failureReason !== "rollback-failed" &&
-        failureReason !== "recovery-cleanup-failed" &&
-        failureReason !== "pending-recovery" &&
-        previousAutoSaveReady &&
-        !localSaveConflictState.detected;
+characterAutoSaveReady =
+    failureReason !== "rollback-failed" &&
+    failureReason !== "recovery-cleanup-failed" &&
+    failureReason !== "recovery-prepare-failed" &&
+    failureReason !== "pending-recovery" &&
+    previousAutoSaveReady &&
+    !localSaveConflictState.detected;
 }
         }
 
