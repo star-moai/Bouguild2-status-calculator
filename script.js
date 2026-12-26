@@ -1533,6 +1533,300 @@ async function updateCharacterSaveSlotsWithLock(
     }
 }
 // =======================================
+// 保存トランザクション共通処理
+// =======================================
+
+function executeSaveRecoveryTransaction(
+    storage,
+    keys,
+    newSlots,
+    newDraft
+)
+{
+    const oldSlots =
+        storage.getItem(keys.slots);
+
+    const oldDraft =
+        storage.getItem(keys.draft);
+
+    const recovery = {
+        version: 1,
+        createdAt: new Date().toISOString(),
+        oldSlots,
+        oldDraft
+    };
+
+    // ===================================
+    // ① 復旧情報を作成
+    // ===================================
+
+    if(
+        storage.getItem(keys.recovery) !== null
+    )
+    {
+        return {
+            success: false,
+            reason: "pending-recovery"
+        };
+    }
+
+    try
+    {
+        storage.setItem(
+            keys.recovery,
+            JSON.stringify(recovery)
+        );
+    }
+    catch(error)
+    {
+        return {
+            success: false,
+            reason: "recovery-prepare-failed"
+        };
+    }
+
+    // ===================================
+    // ② 本体を書き込み
+    // ===================================
+
+    try
+    {
+        storage.setItem(
+            keys.slots,
+            JSON.stringify(newSlots)
+        );
+
+        storage.setItem(
+            keys.draft,
+            JSON.stringify(newDraft)
+        );
+    }
+    catch(error)
+    {
+        // ===================================
+        // ロールバック
+        // ===================================
+
+        try
+        {
+            if(oldSlots === null)
+            {
+                storage.removeItem(keys.slots);
+            }
+            else
+            {
+                storage.setItem(
+                    keys.slots,
+                    oldSlots
+                );
+            }
+
+            if(oldDraft === null)
+            {
+                storage.removeItem(keys.draft);
+            }
+            else
+            {
+                storage.setItem(
+                    keys.draft,
+                    oldDraft
+                );
+            }
+
+            // 復旧結果の確認
+            if(
+                storage.getItem(keys.slots) !== oldSlots ||
+                storage.getItem(keys.draft) !== oldDraft
+            )
+            {
+                throw new Error(
+                    "ロールバック結果が一致しません"
+                );
+            }
+        }
+        catch(rollbackError)
+        {
+            return {
+                success: false,
+                reason: "rollback-failed"
+            };
+        }
+
+        // ロールバック成功後の後処理
+        try
+        {
+            storage.removeItem(keys.recovery);
+        }
+        catch(cleanupError)
+        {
+            return {
+                success: false,
+                reason: "recovery-cleanup-failed"
+            };
+        }
+
+        return {
+            success: false,
+            reason: "write-failed"
+        };
+    }
+
+    // ===================================
+    // ③ 正常書き込み後の確定処理
+    // ===================================
+
+    try
+    {
+        storage.removeItem(keys.recovery);
+    }
+    catch(error)
+    {
+        return {
+            success: false,
+            reason: "recovery-cleanup-failed"
+        };
+    }
+
+    return {
+        success: true,
+        reason: null
+    };
+}
+// =======================================
+// 共通トランザクションの異常系テスト
+// =======================================
+
+function testSaveRecoveryTransactionCore()
+{
+    const scenarios = [
+        {
+            name: "normal",
+            failures: [],
+            expected: "success"
+        },
+        {
+            name: "prepare-failed",
+            failures: ["recovery:set"],
+            expected: "recovery-prepare-failed"
+        },
+        {
+            name: "slots-failed",
+            failures: ["slots:set"],
+            expected: "write-failed"
+        },
+        {
+            name: "draft-failed",
+            failures: ["draft:set"],
+            expected: "write-failed"
+        },
+        {
+            name: "rollback-failed",
+            failures: ["draft:set", "slots:rollback"],
+            expected: "rollback-failed"
+        },
+        {
+            name: "cleanup-failed",
+            failures: ["recovery:remove"],
+            expected: "recovery-cleanup-failed"
+        }
+    ];
+
+    const results = [];
+
+    for(const scenario of scenarios)
+    {
+        const data = new Map([
+            ["slots", "OLD_SLOTS"],
+            ["draft", "OLD_DRAFT"]
+        ]);
+
+        const writes = {
+            slots: 0,
+            draft: 0
+        };
+
+        const storage = {
+            getItem(key)
+            {
+                return data.has(key)
+                    ? data.get(key)
+                    : null;
+            },
+
+            setItem(key, value)
+            {
+                if(
+                    scenario.failures.includes(
+                        `${key}:set`
+                    )
+                )
+                {
+                    throw new Error("模擬書き込み失敗");
+                }
+
+                if(key === "slots" || key === "draft")
+                {
+                    writes[key]++;
+
+                    if(
+                        scenario.failures.includes(
+                            `${key}:rollback`
+                        ) &&
+                        writes[key] > 1
+                    )
+                    {
+                        throw new Error("模擬ロールバック失敗");
+                    }
+                }
+
+                data.set(key, value);
+            },
+
+            removeItem(key)
+            {
+                if(
+                    scenario.failures.includes(
+                        `${key}:remove`
+                    )
+                )
+                {
+                    throw new Error("模擬削除失敗");
+                }
+
+                data.delete(key);
+            }
+        };
+
+        const result =
+            executeSaveRecoveryTransaction(
+                storage,
+                {
+                    slots: "slots",
+                    draft: "draft",
+                    recovery: "recovery"
+                },
+                { test: "NEW_SLOTS" },
+                { test: "NEW_DRAFT" }
+            );
+
+        results.push({
+            test: scenario.name,
+            success:
+                result.reason === scenario.expected ||
+                (
+                    scenario.expected === "success" &&
+                    result.success === true
+                ),
+            actual:
+                result.reason ?? "success"
+        });
+    }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // JSONインポート用の安全な書き込み
 // =======================================
 
@@ -1660,172 +1954,34 @@ if(!canWriteWithoutPendingRecovery())
     return false;
 }
 // ===================================
-// ① 復旧情報の作成
+// 共通トランザクション処理
 // ===================================
 
-try
-{
-    beginSaveRecovery();
-}
-catch(error)
-{
-    console.error(
-        "[JSONインポート] 復旧情報の作成失敗:",
-        error
+const result =
+    executeSaveRecoveryTransaction(
+        localStorage,
+        {
+            slots: SAVE_STORAGE_KEYS.slots,
+            draft: SAVE_STORAGE_KEYS.draft,
+            recovery: SAVE_RECOVERY_KEY
+        },
+        data.slots,
+        data.draft
     );
 
-    if(typeof onFailure === "function")
+if(!result.success)
+{
+    if(
+        result.reason === "rollback-failed" ||
+        result.reason === "recovery-cleanup-failed"
+    )
     {
-        onFailure("recovery-prepare-failed");
-    }
-
-    return false;
-}
-
-// ===================================
-// ② 保存データの書き込み
-// ===================================
-
-try
-{
-    localStorage.setItem(
-        SAVE_STORAGE_KEYS.slots,
-        JSON.stringify(data.slots)
-    );
-
-    localStorage.setItem(
-        SAVE_STORAGE_KEYS.draft,
-        JSON.stringify(data.draft)
-    );
-}
-catch(writeError)
-{
-    console.error(
-        "[JSONインポート] 書き込み失敗:",
-        writeError
-    );
-
-    // ===================================
-    // 元の保存内容に戻す
-    // ===================================
-
-    try
-    {
-        if(oldSlots === null)
-        {
-            localStorage.removeItem(
-                SAVE_STORAGE_KEYS.slots
-            );
-        }
-        else
-        {
-            localStorage.setItem(
-                SAVE_STORAGE_KEYS.slots,
-                oldSlots
-            );
-        }
-
-        if(oldDraft === null)
-        {
-            localStorage.removeItem(
-                SAVE_STORAGE_KEYS.draft
-            );
-        }
-        else
-        {
-            localStorage.setItem(
-                SAVE_STORAGE_KEYS.draft,
-                oldDraft
-            );
-        }
-
-        // 復旧結果を確認
-        if(
-            localStorage.getItem(
-                SAVE_STORAGE_KEYS.slots
-            ) !== oldSlots ||
-            localStorage.getItem(
-                SAVE_STORAGE_KEYS.draft
-            ) !== oldDraft
-        )
-        {
-            throw new Error(
-                "ロールバック後の保存内容が一致しません"
-            );
-        }
-    }
-    catch(rollbackError)
-    {
-        console.error(
-            "[JSONインポート] ロールバック失敗:",
-            rollbackError
-        );
-
         characterAutoSaveReady = false;
-
-        if(typeof onFailure === "function")
-        {
-            onFailure("rollback-failed");
-        }
-
-        return false;
-    }
-
-    // ===================================
-    // ロールバック成功後の後処理
-    // ===================================
-
-    try
-    {
-        clearSaveRecovery();
-    }
-    catch(error)
-    {
-        console.error(
-            "[JSONインポート] 復旧情報の削除失敗:",
-            error
-        );
-
-        characterAutoSaveReady = false;
-
-        if(typeof onFailure === "function")
-        {
-            onFailure("recovery-cleanup-failed");
-        }
-
-        return false;
     }
 
     if(typeof onFailure === "function")
     {
-        onFailure("write-failed");
-    }
-
-    return false;
-}
-
-// ===================================
-// ③ 書き込み成功後の確定処理
-// ===================================
-
-try
-{
-    clearSaveRecovery();
-}
-catch(error)
-{
-    console.error(
-        "[JSONインポート] 保存確定処理失敗:",
-        error
-    );
-
-    // データは書き込み済み。
-    // 復旧情報を残して自動保存を停止する。
-    characterAutoSaveReady = false;
-
-    if(typeof onFailure === "function")
-    {
-        onFailure("recovery-cleanup-failed");
+        onFailure(result.reason);
     }
 
     return false;
@@ -1865,6 +2021,7 @@ catch(error)
     return false;
 }
 }
+
 // =======================================
 // Web Locksエラー分類テスト
 // 実際の保存データは変更しない
