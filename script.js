@@ -2848,10 +2848,13 @@ function testSaveRecoveryRestoreFailures()
 
             storage.set("slots", slots);
 
-            if(
-                failure === "draft-write" &&
-                writes === 1
-            )
+if(
+    (
+        failure === "draft-write" ||
+        failure === "rollback"
+    ) &&
+    writes === 1
+)
             {
                 throw new Error(
                     "模擬編集中データ書き込み失敗"
