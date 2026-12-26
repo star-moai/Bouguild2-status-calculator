@@ -1811,6 +1811,11 @@ function testSaveRecoveryTransactionCore()
             expected: "recovery-prepare-failed"
         },
         {
+            name: "prepare-partial-write",
+            failures: ["recovery:partial-set"],
+            expected: "recovery-prepare-failed"
+        },
+        {
             name: "cleanup-not-removed",
             failures: ["recovery:ignore-remove"],
             expected: "recovery-cleanup-failed"
@@ -1898,6 +1903,22 @@ if(
 )
 {
     return;
+}
+// ===================================
+// 書き込み後にエラーが発生するケース
+// ===================================
+
+if(
+    scenario.failures.includes(
+        `${key}:partial-set`
+    )
+)
+{
+    data.set(key, value);
+
+    throw new Error(
+        "模擬部分書き込み失敗"
+    );
 }
     data.set(key, value);
 },
