@@ -24647,17 +24647,22 @@ catch(error)
     }
 if(error.code === "pending-recovery")
 {
-    characterAutoSaveReady = false;
+    // ===================================
+    // 共通の保存・同期停止処理
+    // ===================================
+
+    handleSaveRecoveryError(
+        "pending-recovery"
+    );
+
+    // ===================================
+    // エラーメッセージ
+    // ===================================
 
     const message =
         "⚠ 未処理の保存復旧情報を検出しました。\n" +
         "保存データを保護するため、自動同期を停止しました。\n" +
         "復旧情報を確認してください。";
-
-    stopCloudAutoSync(
-        message,
-        true
-    );
 
     setCloudAutoSyncStatus(
         message,
@@ -24669,7 +24674,7 @@ if(error.code === "pending-recovery")
     };
 }
 // ===================================
-// 復旧情報の作成・削除失敗
+// 保存復旧エラー
 // ===================================
 
 if(
@@ -24677,26 +24682,17 @@ if(
     error.code === "recovery-cleanup-failed"
 )
 {
-    const cleanupFailed =
-        error.code === "recovery-cleanup-failed";
-
-    // 削除失敗時は保存内容が未確定の可能性がある
-    if(cleanupFailed)
-    {
-        characterAutoSaveReady = false;
-    }
-
-    const message = cleanupFailed
-        ? "⚠ 保存復旧情報の削除に失敗しました。\n" +
-          "自動保存と自動同期を停止しました。\n" +
-          "復旧情報を確認してください。"
-        : "⚠ 保存復旧情報を作成できませんでした。\n" +
-          "クラウド復元を中止しました。";
-
-    stopCloudAutoSync(
-        message,
-        cleanupFailed
+    handleSaveRecoveryError(
+        error.code
     );
+
+    const message =
+        error.code === "recovery-cleanup-failed"
+            ? "⚠ 保存復旧情報の削除に失敗しました。\n" +
+              "自動保存と自動同期を停止しました。\n" +
+              "復旧情報を確認してください。"
+            : "⚠ 保存復旧情報を作成できませんでした。\n" +
+              "自動保存と自動同期を停止しました。";
 
     setCloudAutoSyncStatus(
         message,
@@ -25319,6 +25315,30 @@ function getSaveRecoveryErrorPolicy(code)
                 preserveRecovery: true
             };
     }
+}
+// =======================================
+// 保存復旧エラー発生時の共通停止処理
+// =======================================
+
+function handleSaveRecoveryError(code)
+{
+    const policy =
+        getSaveRecoveryErrorPolicy(code);
+
+    if(policy.stopAutoSave)
+    {
+        characterAutoSaveReady = false;
+    }
+
+    if(policy.stopCloudSync)
+    {
+        stopCloudAutoSync(
+            "保存復旧エラーを検出したため、自動同期を停止しました。",
+            true
+        );
+    }
+
+    return policy;
 }
 // =======================================
 // 保存復旧エラー方針テスト
