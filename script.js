@@ -24481,8 +24481,31 @@ if(
         status: "cancelled"
     };
 }
-            const result =
-                await uploadCloudAutoSyncSnapshot();
+
+// ===================================
+// クラウド送信直前の復旧情報チェック
+// ===================================
+
+if(!canWriteWithoutPendingRecovery())
+{
+    characterAutoSaveReady = false;
+
+    stopCloudAutoSync(
+        "未処理の保存復旧情報があるため、クラウド送信を停止しました。",
+        true
+    );
+
+    return {
+        status: "pending-recovery"
+    };
+}
+
+// ===================================
+// クラウドへアップロード
+// ===================================
+
+const result =
+    await uploadCloudAutoSyncSnapshot();
 if(result.status === "cancelled")
 {
     return result;
