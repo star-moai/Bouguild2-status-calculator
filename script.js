@@ -24106,6 +24106,25 @@ async function startCloudAutoSync()
     {
         return;
     }
+    // ===================================
+    // 未処理の復旧情報がある場合は開始禁止
+    // ===================================
+
+    if(!canWriteWithoutPendingRecovery())
+    {
+        characterAutoSaveReady = false;
+
+        clearCloudAutoSyncResume();
+
+        setCloudAutoSyncStatus(
+            "⚠ 未処理の保存復旧情報があります。\n" +
+            "保存データを保護するため、自動同期を開始できません。\n" +
+            "復旧情報を確認してください。",
+            "error"
+        );
+
+        return;
+    }
 // ===================================
 // 開始処理の世代番号を記録
 // ===================================
@@ -24211,6 +24230,26 @@ if(
 
     return;
 }
+// ===================================
+// 開始準備中に復旧情報が作成されていないか確認
+// ===================================
+
+if(!canWriteWithoutPendingRecovery())
+{
+    characterAutoSaveReady = false;
+
+    clearCloudAutoSyncResume();
+
+    releaseCloudAutoSyncTabLock();
+
+    setCloudAutoSyncStatus(
+        "⚠ 同期開始準備中に未処理の復旧情報を検出しました。\n" +
+        "自動同期の開始を中止しました。",
+        "error"
+    );
+
+    return;
+}
     // ===================================
     // 自動同期を有効化
     // ===================================
@@ -24246,7 +24285,24 @@ async function resumeCloudAutoSync()
 {
     const resume =
         getCloudAutoSyncResume();
+    // ===================================
+    // 復旧情報が残っている場合は自動再開禁止
+    // ===================================
 
+    if(!canWriteWithoutPendingRecovery())
+    {
+        characterAutoSaveReady = false;
+
+        clearCloudAutoSyncResume();
+
+        setCloudAutoSyncStatus(
+            "⚠ 未処理の保存復旧情報があります。\n" +
+            "安全のため、自動同期の再開を中止しました。",
+            "error"
+        );
+
+        return;
+    }
     if(!resume?.userId)
     {
         return;
