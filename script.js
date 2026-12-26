@@ -402,6 +402,73 @@ function inspectPendingSaveRecovery()
     }
 }
 // =======================================
+// 復元前のローカル保存データをバックアップ
+// =======================================
+
+function exportLocalSaveRecoveryBackup()
+{
+    try
+    {
+        const backup = {
+            format: "character-local-recovery-backup",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+
+            // 現在の保存データ
+            currentSlots: localStorage.getItem(
+                SAVE_STORAGE_KEYS.slots
+            ),
+            currentDraft: localStorage.getItem(
+                SAVE_STORAGE_KEYS.draft
+            ),
+
+            // 復旧情報
+            recovery: localStorage.getItem(
+                SAVE_RECOVERY_KEY
+            )
+        };
+
+        const blob = new Blob(
+            [JSON.stringify(backup, null, 2)],
+            { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download =
+            "character_recovery_backup_" +
+            new Date().toISOString()
+                .replace(/[:.]/g, "-") +
+            ".json";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(
+            () => URL.revokeObjectURL(url),
+            1000
+        );
+
+        return true;
+    }
+    catch(error)
+    {
+        console.error(
+            "[復元前バックアップ]",
+            error
+        );
+
+        alert(
+            "復元前バックアップの作成に失敗しました。"
+        );
+
+        return false;
+    }
+}
+// =======================================
 // 保存復旧情報からの手動復元
 // =======================================
 
