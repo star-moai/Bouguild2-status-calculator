@@ -1763,11 +1763,43 @@ document.getElementById(
                 return;
             }
 
-            // ===================================
-            // 復元処理
-            // ===================================
+// ===================================
+// 復元処理
+// ===================================
 
-            await restorePendingSaveRecovery();
+const restored =
+    await restorePendingSaveRecovery();
+
+if(!restored)
+{
+    // ===================================
+    // 復元未完了時は状態を再確認
+    // ===================================
+
+    const latest =
+        getSaveRecoveryStorageSnapshot();
+
+    if(!latest.success)
+    {
+        resetSaveRecoveryBackupState();
+        return;
+    }
+
+    // バックアップ時点から変更されていれば無効化
+    const unchanged =
+        saveRecoveryBackupSnapshot !== null &&
+        latest.slots ===
+            saveRecoveryBackupSnapshot.slots &&
+        latest.draft ===
+            saveRecoveryBackupSnapshot.draft &&
+        latest.recovery ===
+            saveRecoveryBackupSnapshot.recovery;
+
+    if(!unchanged)
+    {
+        resetSaveRecoveryBackupState();
+    }
+}
         }
         finally
         {
