@@ -19202,6 +19202,7 @@ if(!success)
     characterAutoSaveReady =
         failureReason !== "rollback-failed" &&
         failureReason !== "recovery-cleanup-failed" &&
+        failureReason !== "pending-recovery" &&
         previousAutoSaveReady &&
         !localSaveConflictState.detected;
 }
@@ -19209,6 +19210,25 @@ if(!success)
 
         if(!success)
         {
+            // ===================================
+            // 未処理の復旧情報がある場合
+            // ===================================
+
+            if(failureReason === "pending-recovery")
+            {
+                alert(
+                    "未処理の保存復旧情報が残っています。\n" +
+                    "保存データを保護するため、インポートを中止しました。\n\n" +
+                    "復旧情報を確認してください。"
+                );
+
+                return false;
+            }
+
+            // ===================================
+            // その他のインポート失敗
+            // ===================================
+
             alert(
                 "インポートを完了できませんでした。\n" +
                 "保存データの状態を確認してください。"
@@ -19216,7 +19236,7 @@ if(!success)
 
             return false;
         }
-
+        
         // ===================================
         // インポート成功
         // ===================================
@@ -25235,6 +25255,13 @@ if(!success)
             "Web Locksが利用できないため復元できません。"
         );
     }
+if(failureReason === "pending-recovery")
+{
+    throw createCloudRestoreError(
+        "pending-recovery",
+        "未処理の保存復旧情報があるため、クラウド復元を中止しました。"
+    );
+}
 if(failureReason === "recovery-cleanup-failed")
 {
     throw createCloudRestoreError(
@@ -25293,8 +25320,9 @@ catch(error)
     // ===================================
 
 if(
-    error.code === "rollback-failed" ||
-    error.code === "recovery-cleanup-failed"
+error.code === "rollback-failed" ||
+error.code === "recovery-cleanup-failed" ||
+error.code === "pending-recovery"
 )
     {
         characterAutoSaveReady = false;
