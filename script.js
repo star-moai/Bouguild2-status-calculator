@@ -2999,20 +2999,85 @@ function testSaveRecoveryRestoreFailures()
         };
     }
 
-    const results = scenarios.map(scenario =>
+const results = scenarios.map(scenario =>
+{
+    const result =
+        runScenario(scenario.failure);
+
+    const slots =
+        result.data.get(
+            SAVE_STORAGE_KEYS.slots
+        );
+
+    const draft =
+        result.data.get(
+            SAVE_STORAGE_KEYS.draft
+        );
+
+    const recoveryExists =
+        result.data.has(
+            SAVE_RECOVERY_KEY
+        );
+
+    // ===================================
+    // 結果ごとの期待状態
+    // ===================================
+
+    let expectedSlots;
+    let expectedDraft;
+    let expectedRecovery;
+
+    switch(scenario.name)
     {
-        const result =
-            runScenario(scenario.failure);
+        case "normal":
+            expectedSlots = "RESTORED_SLOTS";
+            expectedDraft = "RESTORED_DRAFT";
+            expectedRecovery = false;
+            break;
 
-        return {
-            test: scenario.name,
-            success:
-                result.status ===
-                scenario.expected,
-            actual: result.status
-        };
-    });
+        case "slots-write-failed":
+        case "draft-write-failed":
+            expectedSlots = "CURRENT_SLOTS";
+            expectedDraft = "CURRENT_DRAFT";
+            expectedRecovery = true;
+            break;
 
+        case "rollback-failed":
+            // ロールバック途中で停止するため、
+            // 保存内容は保証できない
+            expectedSlots = null;
+            expectedDraft = null;
+            expectedRecovery = true;
+            break;
+
+        case "cleanup-failed":
+        case "cleanup-not-removed":
+            expectedSlots = "RESTORED_SLOTS";
+            expectedDraft = "RESTORED_DRAFT";
+            expectedRecovery = true;
+            break;
+    }
+
+    const contentMatches =
+        scenario.name === "rollback-failed"
+            ? true
+            : slots === expectedSlots &&
+              draft === expectedDraft;
+
+    const success =
+        result.status === scenario.expected &&
+        contentMatches &&
+        recoveryExists === expectedRecovery;
+
+    return {
+        test: scenario.name,
+        success,
+        actual: result.status,
+        slots,
+        draft,
+        recoveryExists
+    };
+});
     console.table(results);
 
     return results;
