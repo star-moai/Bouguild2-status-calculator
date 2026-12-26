@@ -2142,11 +2142,16 @@ if(!result.success)
     {
         characterAutoSaveReady = false;
     }
-    if(typeof onFailure === "function")
-    {
-        onFailure(result.reason);
-    }
-
+if(typeof onFailure === "function")
+{
+    onFailure(
+        result.reason,
+        {
+            recoveryMayRemain:
+                result.recoveryMayRemain ?? null
+        }
+    );
+}
     return false;
 }
                 // ===================================
@@ -26208,18 +26213,20 @@ try
     // 書き込み失敗理由を受け取る
     // ===================================
 
-    let failureReason = null;
+let failureReason = null;
+let failureDetails = null;
 
-    const success =
-        await writeCharacterImportWithLock(
-            cloudData,
-            canProceed,
-            reason =>
-            {
-                failureReason = reason;
-            }
-        );
-
+const success =
+    await writeCharacterImportWithLock(
+        cloudData,
+        canProceed,
+        (reason, details) =>
+        {
+            failureReason = reason;
+            failureDetails = details ?? null;
+        }
+    );
+    
 if(!success)
 {
     // ===================================
@@ -26289,10 +26296,15 @@ if(failureReason === "recovery-cleanup-failed")
 
 if(failureReason === "recovery-prepare-failed")
 {
-    throw createCloudRestoreError(
+    const error = createCloudRestoreError(
         "recovery-prepare-failed",
         "復旧情報を作成できませんでした。"
     );
+
+    error.recoveryMayRemain =
+        failureDetails?.recoveryMayRemain ?? true;
+
+    throw error;
 }
     // ===================================
     // ロールバック失敗
