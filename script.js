@@ -357,6 +357,118 @@ function canWriteWithoutPendingRecovery()
     }
 }
 // =======================================
+// 保存復旧機能の安全性テスト
+// 実際の保存データは変更しない
+// =======================================
+
+function testSaveRecoverySafety()
+{
+    const results = [];
+
+    // ===================================
+    // ① 通常状態の確認
+    // ===================================
+
+    const inspection =
+        inspectPendingSaveRecovery();
+
+    results.push({
+        test: "recovery-inspection",
+        success:
+            inspection.status === "none" ||
+            inspection.status === "unchanged" ||
+            inspection.status === "changed" ||
+            inspection.status === "invalid"
+    });
+
+    // ===================================
+    // ② 保存禁止判定
+    // ===================================
+
+    const canWrite =
+        canWriteWithoutPendingRecovery();
+
+    results.push({
+        test: "write-guard",
+        success:
+            typeof canWrite === "boolean"
+    });
+
+    // ===================================
+    // ③ 復旧情報作成失敗
+    // ===================================
+
+    const preparePolicy =
+        getSaveRecoveryErrorPolicy(
+            "recovery-prepare-failed"
+        );
+
+    results.push({
+        test: "recovery-prepare-failed",
+        success:
+            preparePolicy.blockWrite === true &&
+            preparePolicy.stopAutoSave === true &&
+            preparePolicy.stopCloudSync === true
+    });
+
+    // ===================================
+    // ④ 復旧情報削除失敗
+    // ===================================
+
+    const cleanupPolicy =
+        getSaveRecoveryErrorPolicy(
+            "recovery-cleanup-failed"
+        );
+
+    results.push({
+        test: "recovery-cleanup-failed",
+        success:
+            cleanupPolicy.blockWrite === true &&
+            cleanupPolicy.stopAutoSave === true &&
+            cleanupPolicy.preserveRecovery === true
+    });
+
+    // ===================================
+    // ⑤ ロールバック失敗
+    // ===================================
+
+    const rollbackPolicy =
+        getSaveRecoveryErrorPolicy(
+            "rollback-failed"
+        );
+
+    results.push({
+        test: "rollback-failed",
+        success:
+            rollbackPolicy.stopAutoSave === true &&
+            rollbackPolicy.preserveRecovery === true
+    });
+
+    // ===================================
+    // ⑥ ローカル競合
+    // ===================================
+
+    const conflictPolicy =
+        getSaveRecoveryErrorPolicy(
+            "local-conflict"
+        );
+
+    results.push({
+        test: "local-conflict",
+        success:
+            conflictPolicy.blockWrite === true &&
+            conflictPolicy.stopCloudSync === true
+    });
+
+    // ===================================
+    // 結果表示
+    // ===================================
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // 保存復旧情報の状態を確認
 // データの書き換えは行わない
 // =======================================
