@@ -25286,35 +25286,21 @@ function getSaveRecoveryErrorPolicy(code)
     switch(code)
     {
         case "pending-recovery":
-            return {
-                blockWrite: true,
-                stopAutoSave: true,
-                stopCloudSync: true,
-                keepRecovery: true
-            };
-
-        case "recovery-prepare-failed":
-            return {
-                blockWrite: true,
-                stopAutoSave: false,
-                stopCloudSync: true,
-                keepRecovery: true
-            };
-
         case "recovery-cleanup-failed":
-            return {
-                blockWrite: true,
-                stopAutoSave: true,
-                stopCloudSync: true,
-                keepRecovery: true
-            };
-
         case "rollback-failed":
             return {
                 blockWrite: true,
                 stopAutoSave: true,
                 stopCloudSync: true,
-                keepRecovery: true
+                preserveRecovery: true
+            };
+
+        case "recovery-prepare-failed":
+            return {
+                blockWrite: true,
+                stopAutoSave: true,
+                stopCloudSync: true,
+                preserveRecovery: true
             };
 
         case "local-conflict":
@@ -25322,7 +25308,7 @@ function getSaveRecoveryErrorPolicy(code)
                 blockWrite: true,
                 stopAutoSave: true,
                 stopCloudSync: true,
-                keepRecovery: false
+                preserveRecovery: true
             };
 
         default:
@@ -25330,74 +25316,41 @@ function getSaveRecoveryErrorPolicy(code)
                 blockWrite: false,
                 stopAutoSave: false,
                 stopCloudSync: false,
-                keepRecovery: false
+                preserveRecovery: true
             };
     }
 }
 // =======================================
 // 保存復旧エラー方針テスト
-// 実際の保存データは変更しない
 // =======================================
 
 function testSaveRecoveryErrorPolicies()
 {
-    const expected = {
-        "pending-recovery": {
-            blockWrite: true,
-            stopAutoSave: true,
-            stopCloudSync: true,
-            keepRecovery: true
-        },
+    const codes = [
+        "pending-recovery",
+        "recovery-prepare-failed",
+        "recovery-cleanup-failed",
+        "rollback-failed",
+        "local-conflict"
+    ];
 
-        "recovery-prepare-failed": {
-            blockWrite: true,
-            stopAutoSave: false,
-            stopCloudSync: true,
-            keepRecovery: true
-        },
+    const results = codes.map(
+        code =>
+        {
+            const policy =
+                getSaveRecoveryErrorPolicy(code);
 
-        "recovery-cleanup-failed": {
-            blockWrite: true,
-            stopAutoSave: true,
-            stopCloudSync: true,
-            keepRecovery: true
-        },
+            return {
+                code,
 
-        "rollback-failed": {
-            blockWrite: true,
-            stopAutoSave: true,
-            stopCloudSync: true,
-            keepRecovery: true
-        },
-
-        "local-conflict": {
-            blockWrite: true,
-            stopAutoSave: true,
-            stopCloudSync: true,
-            keepRecovery: false
+                success:
+                    policy.blockWrite === true &&
+                    policy.stopAutoSave === true &&
+                    policy.stopCloudSync === true &&
+                    policy.preserveRecovery === true
+            };
         }
-    };
-
-    const results = [];
-
-    for(const [code, expectedPolicy] of
-        Object.entries(expected))
-    {
-        const actual =
-            getSaveRecoveryErrorPolicy(code);
-
-        const success =
-            Object.keys(expectedPolicy).every(
-                key =>
-                    actual[key] ===
-                    expectedPolicy[key]
-            );
-
-        results.push({
-            code,
-            success
-        });
-    }
+    );
 
     console.table(results);
 
