@@ -25011,7 +25011,21 @@ async function processCloudAutoUpload()
 {
     const auto =
         cloudAutoUploadState;
+    // ===================================
+    // 復旧情報がある場合はアップロード停止
+    // ===================================
 
+    if(!canWriteWithoutPendingRecovery())
+    {
+        characterAutoSaveReady = false;
+
+        stopCloudAutoUpload(
+            "⚠ 未処理の保存復旧情報を検出しました。\n" +
+            "自動アップロードを停止しました。"
+        );
+
+        return;
+    }
     // ===================================
     // 実行条件を確認
     // ===================================
@@ -25120,7 +25134,20 @@ async function processCloudAutoUpload()
                 "同期基準番号がありません"
             );
         }
+// ===================================
+// クラウド送信直前の最終確認
+// ===================================
 
+if(!canWriteWithoutPendingRecovery())
+{
+    characterAutoSaveReady = false;
+
+    stopCloudAutoUpload(
+        "⚠ クラウド送信直前に未処理の復旧情報を検出しました。"
+    );
+
+    return;
+}
 // ===================================
 // 共通の更新番号付き保存処理
 // ===================================
@@ -25195,7 +25222,21 @@ async function startCloudAutoUpload()
 {
     const auto =
         cloudAutoUploadState;
+    // ===================================
+    // 未処理の復旧情報がある場合は開始禁止
+    // ===================================
 
+    if(!canWriteWithoutPendingRecovery())
+    {
+        characterAutoSaveReady = false;
+
+        stopCloudAutoUpload(
+            "⚠ 未処理の保存復旧情報があります。\n" +
+            "自動アップロードを開始できません。"
+        );
+
+        return;
+    }
     if(auto.enabled || auto.starting)
     {
         return;
@@ -25649,7 +25690,21 @@ error.code === "pending-recovery"
 async function processCloudAutoDownload()
 {
     const auto = cloudAutoDownloadState;
+    // ===================================
+    // 復旧情報がある場合はダウンロード停止
+    // ===================================
 
+    if(!canWriteWithoutPendingRecovery())
+    {
+        characterAutoSaveReady = false;
+
+        stopCloudAutoDownload(
+            "⚠ 未処理の保存復旧情報を検出しました。\n" +
+            "自動ダウンロードを停止しました。"
+        );
+
+        return;
+    }
     if(
         !auto.enabled ||
         auto.busy ||
@@ -25917,7 +25972,21 @@ stopCloudAutoDownload(
 async function startCloudAutoDownload()
 {
     const auto = cloudAutoDownloadState;
+    // ===================================
+    // 未処理の復旧情報がある場合は開始禁止
+    // ===================================
 
+    if(!canWriteWithoutPendingRecovery())
+    {
+        characterAutoSaveReady = false;
+
+        stopCloudAutoDownload(
+            "⚠ 未処理の保存復旧情報があります。\n" +
+            "自動ダウンロードを開始できません。"
+        );
+
+        return;
+    }
     if(auto.enabled || auto.starting)
     {
         return;
