@@ -2108,6 +2108,15 @@ function canWriteLocalSave(
 function writeSaveStorage(key, data)
 {
 // ===================================
+// 未処理の復旧情報がある場合は保存禁止
+// ===================================
+
+if(!canWriteWithoutPendingRecovery())
+{
+    return false;
+}
+    
+// ===================================
 // 別タブによる変更があれば保存しない
 // ===================================
 
