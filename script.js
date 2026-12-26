@@ -2779,6 +2779,191 @@ function testSaveRecoveryResultClassification()
     return results;
 }
 // =======================================
+// 復元処理の異常系テスト
+// 本番のlocalStorageは変更しない
+// =======================================
+function testSaveRecoveryRestoreFailures()
+{
+    const scenarios = [
+        {
+            name: "normal",
+            failure: null,
+            expected: "success"
+        },
+        {
+            name: "slots-write-failed",
+            failure: "slots-write",
+            expected: "failed"
+        },
+        {
+            name: "draft-write-failed",
+            failure: "draft-write",
+            expected: "failed"
+        },
+        {
+            name: "rollback-failed",
+            failure: "rollback",
+            expected: "rollback-failed"
+        },
+        {
+            name: "cleanup-failed",
+            failure: "cleanup",
+            expected: "cleanup-failed"
+        },
+        {
+            name: "cleanup-not-removed",
+            failure: "cleanup-ignore",
+            expected: "cleanup-failed"
+        }
+    ];
+
+    function runScenario(failure)
+    {
+        const storage = new Map([
+            ["slots", "CURRENT_SLOTS"],
+            ["draft", "CURRENT_DRAFT"],
+            ["recovery", "RECOVERY_DATA"]
+        ]);
+
+        const original = {
+            slots: storage.get("slots"),
+            draft: storage.get("draft")
+        };
+
+        let writes = 0;
+
+        function writeValues(slots, draft)
+        {
+            writes++;
+
+            if(
+                failure === "slots-write" &&
+                writes === 1
+            )
+            {
+                throw new Error(
+                    "模擬スロット書き込み失敗"
+                );
+            }
+
+            storage.set("slots", slots);
+
+            if(
+                failure === "draft-write" &&
+                writes === 1
+            )
+            {
+                throw new Error(
+                    "模擬編集中データ書き込み失敗"
+                );
+            }
+
+            if(
+                failure === "rollback" &&
+                writes === 2
+            )
+            {
+                throw new Error(
+                    "模擬ロールバック失敗"
+                );
+            }
+
+            storage.set("draft", draft);
+        }
+
+        // ===================================
+        // ① 復元
+        // ===================================
+        try
+        {
+            writeValues(
+                "RESTORED_SLOTS",
+                "RESTORED_DRAFT"
+            );
+        }
+        catch(error)
+        {
+            // ===================================
+            // ② ロールバック
+            // ===================================
+            try
+            {
+                writeValues(
+                    original.slots,
+                    original.draft
+                );
+            }
+            catch(rollbackError)
+            {
+                return {
+                    status: "rollback-failed",
+                    storage
+                };
+            }
+
+            return {
+                status: "failed",
+                storage
+            };
+        }
+
+        // ===================================
+        // ③ 復旧情報削除
+        // ===================================
+        try
+        {
+            if(failure === "cleanup")
+            {
+                throw new Error(
+                    "模擬削除失敗"
+                );
+            }
+
+            if(failure !== "cleanup-ignore")
+            {
+                storage.delete("recovery");
+            }
+
+            if(storage.has("recovery"))
+            {
+                throw new Error(
+                    "復旧情報が残っています"
+                );
+            }
+        }
+        catch(error)
+        {
+            return {
+                status: "cleanup-failed",
+                storage
+            };
+        }
+
+        return {
+            status: "success",
+            storage
+        };
+    }
+
+    const results = scenarios.map(scenario =>
+    {
+        const result =
+            runScenario(scenario.failure);
+
+        return {
+            test: scenario.name,
+            success:
+                result.status ===
+                scenario.expected,
+            actual: result.status
+        };
+    });
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // JSONインポート用の安全な書き込み
 // =======================================
 
