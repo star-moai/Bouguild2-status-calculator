@@ -25418,7 +25418,7 @@ if(error.code === "pending-recovery")
     };
 }
 // ===================================
-// 保存復旧エラー
+// 復旧情報の作成・削除失敗
 // ===================================
 
 if(
@@ -25431,12 +25431,7 @@ if(
     );
 
     const message =
-        error.code === "recovery-cleanup-failed"
-            ? "⚠ 保存復旧情報の削除に失敗しました。\n" +
-              "自動保存と自動同期を停止しました。\n" +
-              "復旧情報を確認してください。"
-            : "⚠ 保存復旧情報を作成できませんでした。\n" +
-              "自動保存と自動同期を停止しました。";
+        getSaveRecoveryErrorMessage(error);
 
     setCloudAutoSyncStatus(
         message,
@@ -25444,7 +25439,9 @@ if(
     );
 
     return {
-        status: error.code
+        status: error.code,
+        recoveryMayRemain:
+            error.recoveryMayRemain ?? null
     };
 }
 // ===================================
@@ -26125,6 +26122,100 @@ function handleSaveRecoveryError(code)
     }
 
     return policy;
+}
+// =======================================
+// 保存復旧エラーの表示メッセージ
+// =======================================
+
+function getSaveRecoveryErrorMessage(error)
+{
+    if(error.code === "recovery-prepare-failed")
+    {
+        if(error.recoveryMayRemain === false)
+        {
+            return (
+                "⚠ 保存復旧情報を作成できませんでした。\n" +
+                "確認時点では復旧情報は残っていません。\n" +
+                "自動保存と自動同期を停止しました。\n" +
+                "保存領域の状態を確認してください。"
+            );
+        }
+
+        return (
+            "⚠ 保存復旧情報を作成できませんでした。\n" +
+            "復旧情報が残っている可能性があります。\n" +
+            "自動保存と自動同期を停止しました。\n" +
+            "復旧情報を確認してください。"
+        );
+    }
+
+    if(error.code === "recovery-cleanup-failed")
+    {
+        return (
+            "⚠ 保存復旧情報の削除に失敗しました。\n" +
+            "自動保存と自動同期を停止しました。\n" +
+            "復旧情報を確認してください。"
+        );
+    }
+
+    return (
+        "⚠ 保存復旧処理でエラーが発生しました。\n" +
+        error.message
+    );
+}
+// =======================================
+// 保存復旧エラーメッセージのテスト
+// =======================================
+
+function testSaveRecoveryErrorMessages()
+{
+    const cases = [
+        {
+            name: "prepare-no-recovery",
+            error: {
+                code: "recovery-prepare-failed",
+                recoveryMayRemain: false
+            },
+            expected: "残っていません"
+        },
+        {
+            name: "prepare-may-remain",
+            error: {
+                code: "recovery-prepare-failed",
+                recoveryMayRemain: true
+            },
+            expected: "残っている可能性"
+        },
+        {
+            name: "cleanup-failed",
+            error: {
+                code: "recovery-cleanup-failed"
+            },
+            expected: "削除に失敗"
+        }
+    ];
+
+    const results = cases.map(
+        test =>
+        {
+            const message =
+                getSaveRecoveryErrorMessage(
+                    test.error
+                );
+
+            return {
+                test: test.name,
+                success:
+                    message.includes(
+                        test.expected
+                    )
+            };
+        }
+    );
+
+    console.table(results);
+
+    return results;
 }
 // =======================================
 // 保存復旧エラー方針テスト
