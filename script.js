@@ -885,7 +885,7 @@ async function restorePendingSaveRecovery()
         alert(
             "復旧が必要な保存データはありません。"
         );
-        return false;
+        return { status: "unavailable" };
     }
 
     if(inspection.status === "invalid")
@@ -894,7 +894,7 @@ async function restorePendingSaveRecovery()
             "復旧情報が破損しています。\n" +
             "JSONバックアップを確認してください。"
         );
-        return false;
+        return { status: "unavailable" };
     }
 
     // ===================================
@@ -906,7 +906,7 @@ async function restorePendingSaveRecovery()
         alert(
             "このブラウザーでは安全な復元処理を利用できません。"
         );
-        return false;
+        return { status: "unavailable" };
     }
 // ===================================
 // 復元確認前の保存内容を記録
@@ -935,7 +935,7 @@ const ok = confirm(
     
     if(!ok)
     {
-        return false;
+        return { status: "cancelled" };
     }
 
     // ===================================
@@ -956,7 +956,7 @@ const ok = confirm(
                         "別タブで保存内容が変更されています。\n" +
                         "復元を中止しました。"
                     );
-                    return false;
+                    return { status: "conflict" };
                 }
 
                 // 復旧情報を再確認
@@ -971,7 +971,7 @@ const ok = confirm(
                     alert(
                         "復旧情報の状態が変わりました。"
                     );
-                    return false;
+                    return { status: "conflict" };
                 }
 
                 // 復旧対象のデータ
@@ -1010,7 +1010,7 @@ if(
         "安全のため復元を中止しました。"
     );
 
-    return false;
+    return { status: "conflict" };
 }
 // ===================================
 // ロック待機中の保存内容変更を検出
@@ -1033,7 +1033,7 @@ if(
         "復旧情報が変更されたため、処理を中止しました。"
     );
 
-    return false;
+    return { status: "conflict" };
 }
                 try
                 {
@@ -1097,7 +1097,7 @@ if(
                     // 復元後はページ再読み込み
                     window.location.reload();
 
-                    return true;
+                    return { status: "success" };
                 }
                 catch(error)
                 {
@@ -1150,7 +1150,7 @@ if(
                         "復旧情報は保持されています。"
                     );
 
-                    return false;
+                    return { status: "failed" };
                 }
             }
         );
@@ -1166,7 +1166,7 @@ if(
             "復元処理を実行できませんでした。"
         );
 
-        return false;
+        return { status: "failed" };
     }
 }
 // =======================================
@@ -1767,10 +1767,10 @@ document.getElementById(
 // 復元処理
 // ===================================
 
-const restored =
+const result =
     await restorePendingSaveRecovery();
 
-if(!restored)
+if(result.status !== "success")
 {
     // ===================================
     // 復元未完了時は状態を再確認
@@ -1779,12 +1779,15 @@ if(!restored)
     const latest =
         getSaveRecoveryStorageSnapshot();
 
-    if(!latest.success)
-    {
-        resetSaveRecoveryBackupState();
-        return;
-    }
-
+if(
+    result.status !== "cancelled" ||
+    !latest.success
+)
+{
+    resetSaveRecoveryBackupState();
+    return;
+}
+    
     // バックアップ時点から変更されていれば無効化
     const unchanged =
         saveRecoveryBackupSnapshot !== null &&
