@@ -1188,7 +1188,79 @@ const saveRecoveryStopState = {
     stopped: false,
     reason: null
 };
+// =======================================
+// 保存復旧による停止状態の判定
+// =======================================
+function isSaveRecoveryStopped()
+{
+    if(saveRecoveryStopState.stopped)
+    {
+        return true;
+    }
 
+    try
+    {
+        return hasPendingSaveRecovery();
+    }
+    catch(error)
+    {
+        console.error(
+            "[保存復旧] 停止状態の確認失敗:",
+            error
+        );
+
+        // 状態を確認できない場合は安全側で停止
+        return true;
+    }
+}
+// =======================================
+// 保存復旧の停止判定テスト
+// 本番の保存データは変更しない
+// =======================================
+function testSaveRecoveryStopConditions()
+{
+    const originalStopped =
+        saveRecoveryStopState.stopped;
+
+    const results = [];
+
+    try
+    {
+        // ===================================
+        // 停止状態あり
+        // ===================================
+        saveRecoveryStopState.stopped = true;
+
+        results.push({
+            test: "stopped",
+            success:
+                isSaveRecoveryStopped() === true
+        });
+
+        // ===================================
+        // 停止状態なし
+        // ===================================
+        saveRecoveryStopState.stopped = false;
+
+        const pending =
+            hasPendingSaveRecovery();
+
+        results.push({
+            test: "normal",
+            success:
+                isSaveRecoveryStopped() === pending
+        });
+    }
+    finally
+    {
+        saveRecoveryStopState.stopped =
+            originalStopped;
+    }
+
+    console.table(results);
+
+    return results;
+}
 // =======================================
 // 保存復旧の停止警告を表示
 // =======================================
@@ -4061,6 +4133,19 @@ function canWriteLocalSave(
     notify = true
 )
 {
+// ===================================
+// 保存復旧による停止状態を確認
+// ===================================
+
+if(isSaveRecoveryStopped())
+{
+    console.warn(
+        "[ローカル保存]",
+        "保存復旧の停止状態により保存を中止しました。"
+    );
+
+    return false;
+}
     if(!localSaveConflictState.detected)
     {
         return true;
@@ -26113,6 +26198,19 @@ function releaseCloudAutoSyncTabLock()
 
 async function startCloudAutoSync()
 {
+// ===================================
+// 保存復旧中はクラウド自動処理を開始しない
+// ===================================
+
+if(isSaveRecoveryStopped())
+{
+    console.warn(
+        "[クラウド同期]",
+        "保存復旧の停止状態により開始を中止しました。"
+    );
+
+    return;
+}
     const sync = cloudAutoSyncState;
 
     if(sync.enabled || sync.starting)
@@ -27230,6 +27328,19 @@ setCloudBaseRevision(
 
 async function startCloudAutoUpload()
 {
+// ===================================
+// 保存復旧中はクラウド自動処理を開始しない
+// ===================================
+
+if(isSaveRecoveryStopped())
+{
+    console.warn(
+        "[クラウド同期]",
+        "保存復旧の停止状態により開始を中止しました。"
+    );
+
+    return;
+}
     const auto =
         cloudAutoUploadState;
     // ===================================
@@ -28082,6 +28193,19 @@ stopCloudAutoDownload(
 
 async function startCloudAutoDownload()
 {
+// ===================================
+// 保存復旧中はクラウド自動処理を開始しない
+// ===================================
+
+if(isSaveRecoveryStopped())
+{
+    console.warn(
+        "[クラウド同期]",
+        "保存復旧の停止状態により開始を中止しました。"
+    );
+
+    return;
+}
     const auto = cloudAutoDownloadState;
     // ===================================
     // 未処理の復旧情報がある場合は開始禁止
