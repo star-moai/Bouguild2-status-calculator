@@ -19830,8 +19830,8 @@ async function importCharacterSaves(file)
         // ===================================
 
         let success = false;
-let failureReason = null;
-
+        let failureReason = null;
+        let failureDetails = null;
         try
         {
 // ===================================
@@ -19843,12 +19843,12 @@ success =
     await writeCharacterImportWithLock(
         data,
         () => true,
-        reason =>
+        (reason, details) =>
         {
             failureReason = reason;
+            failureDetails = details ?? null;
         }
     );
-
 // ===================================
 // ロールバック失敗時は自動保存を停止
 // ===================================
@@ -19889,35 +19889,56 @@ characterAutoSaveReady =
 }
         }
 
-        if(!success)
-        {
-            // ===================================
-            // 未処理の復旧情報がある場合
-            // ===================================
+if(!success)
+{
+    // ===================================
+    // 復旧情報の作成・削除失敗
+    // ===================================
 
-            if(failureReason === "pending-recovery")
-            {
-                alert(
-                    "未処理の保存復旧情報が残っています。\n" +
-                    "保存データを保護するため、インポートを中止しました。\n\n" +
-                    "復旧情報を確認してください。"
-                );
+    if(
+        failureReason === "recovery-prepare-failed" ||
+        failureReason === "recovery-cleanup-failed"
+    )
+    {
+        const error = {
+            code: failureReason,
+            recoveryMayRemain:
+                failureDetails?.recoveryMayRemain ?? null
+        };
 
-                return false;
-            }
+        alert(
+            getSaveRecoveryErrorMessage(error)
+        );
 
-            // ===================================
-            // その他のインポート失敗
-            // ===================================
+        return false;
+    }
 
-            alert(
-                "インポートを完了できませんでした。\n" +
-                "保存データの状態を確認してください。"
-            );
+    // ===================================
+    // 未処理の復旧情報
+    // ===================================
 
-            return false;
-        }
-        
+    if(failureReason === "pending-recovery")
+    {
+        alert(
+            "未処理の保存復旧情報が残っています。\n" +
+            "保存データを保護するため、インポートを中止しました。\n\n" +
+            "復旧情報を確認してください。"
+        );
+
+        return false;
+    }
+
+    // ===================================
+    // その他の失敗
+    // ===================================
+
+    alert(
+        "インポートを完了できませんでした。\n" +
+        "保存データの状態を確認してください。"
+    );
+
+    return false;
+}        
         // ===================================
         // インポート成功
         // ===================================
