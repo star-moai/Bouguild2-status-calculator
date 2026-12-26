@@ -1158,6 +1158,11 @@ if(
     }
 }
 // =======================================
+// 復旧画面のバックアップ状態
+// =======================================
+
+let saveRecoveryBackupSnapshot = null;
+// =======================================
 // 保存復旧操作画面
 // =======================================
 
@@ -1263,7 +1268,23 @@ function showSaveRecoveryDialog()
                 {
                     dialog.dataset.backupRequested =
                         "true";
+// ===================================
+// バックアップ時点の保存状態を記録
+// ===================================
 
+saveRecoveryBackupSnapshot = {
+    slots: localStorage.getItem(
+        SAVE_STORAGE_KEYS.slots
+    ),
+
+    draft: localStorage.getItem(
+        SAVE_STORAGE_KEYS.draft
+    ),
+
+    recovery: localStorage.getItem(
+        SAVE_RECOVERY_KEY
+    )
+};
                     document.getElementById(
                         "saveRecoveryBackupStatus"
                     ).textContent =
@@ -1279,13 +1300,67 @@ function showSaveRecoveryDialog()
         // 復元操作
         // ===================================
 
-        document.getElementById(
-            "saveRecoveryRestoreButton"
-        ).addEventListener(
-            "click",
-            restorePendingSaveRecovery
-        );
+document.getElementById(
+    "saveRecoveryRestoreButton"
+).addEventListener(
+    "click",
+    async () =>
+    {
+        // ===================================
+        // 現在の保存状態を再確認
+        // ===================================
 
+const currentSlots =
+    localStorage.getItem(
+        SAVE_STORAGE_KEYS.slots
+    );
+
+const currentDraft =
+    localStorage.getItem(
+        SAVE_STORAGE_KEYS.draft
+    );
+
+const currentRecovery =
+    localStorage.getItem(
+        SAVE_RECOVERY_KEY
+    );
+        
+const unchanged =
+    saveRecoveryBackupSnapshot !== null &&
+    currentSlots ===
+        saveRecoveryBackupSnapshot.slots &&
+    currentDraft ===
+        saveRecoveryBackupSnapshot.draft &&
+    currentRecovery ===
+        saveRecoveryBackupSnapshot.recovery;
+        
+        if(!unchanged)
+        {
+            alert(
+                "バックアップ後に保存内容が変更されました。\n" +
+                "安全のため復元を中止しました。\n" +
+                "もう一度バックアップを保存してください。"
+            );
+
+            dialog.dataset.backupRequested =
+                "false";
+            saveRecoveryBackupSnapshot = null;
+            document.getElementById(
+                "saveRecoveryRestoreButton"
+            ).disabled = true;
+
+            document.getElementById(
+                "saveRecoveryBackupStatus"
+            ).textContent =
+                "保存内容が変更されました。\n" +
+                "バックアップを取り直してください。";
+
+            return;
+        }
+
+        await restorePendingSaveRecovery();
+    }
+);
         // ===================================
         // 閉じる
         // ===================================
@@ -1323,9 +1398,10 @@ function showSaveRecoveryDialog()
     // 状態を毎回更新
     // ===================================
 
-    dialog.dataset.backupRequested =
-        "false";
+dialog.dataset.backupRequested =
+    "false";
 
+saveRecoveryBackupSnapshot = null;
     document.getElementById(
         "saveRecoveryBackupStatus"
     ).textContent =
