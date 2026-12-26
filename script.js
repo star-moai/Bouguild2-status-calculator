@@ -1616,14 +1616,37 @@ if(
 }
         
     }
-    catch(error)
+catch(error)
+{
+    console.error(
+        "[保存復旧] 復旧情報の作成失敗:",
+        error
+    );
+
+    let recoveryMayRemain = true;
+
+    try
     {
-        return {
-            success: false,
-            reason: "recovery-prepare-failed"
-        };
+        recoveryMayRemain =
+            storage.getItem(keys.recovery) !== null;
+    }
+    catch(checkError)
+    {
+        console.error(
+            "[保存復旧] 復旧情報の残存確認失敗:",
+            checkError
+        );
+
+        // 確認できない場合は残存の可能性あり
+        recoveryMayRemain = true;
     }
 
+    return {
+        success: false,
+        reason: "recovery-prepare-failed",
+        recoveryMayRemain
+    };
+}
     // ===================================
     // ② 本体を書き込み
     // ===================================
@@ -1920,17 +1943,22 @@ removeItem(key)
                 { test: "NEW_DRAFT" }
             );
 
-        results.push({
-            test: scenario.name,
-            success:
-                result.reason === scenario.expected ||
-                (
-                    scenario.expected === "success" &&
-                    result.success === true
-                ),
-            actual:
-                result.reason ?? "success"
-        });
+results.push({
+    test: scenario.name,
+
+    success:
+        result.reason === scenario.expected ||
+        (
+            scenario.expected === "success" &&
+            result.success === true
+        ),
+
+    actual:
+        result.reason ?? "success",
+
+    recoveryMayRemain:
+        result.recoveryMayRemain ?? null
+});
     }
 
     console.table(results);
@@ -2084,12 +2112,15 @@ if(!result.success)
 {
     if(
         result.reason === "rollback-failed" ||
-        result.reason === "recovery-cleanup-failed"
+        result.reason === "recovery-cleanup-failed" ||
+        (
+            result.reason === "recovery-prepare-failed" &&
+            result.recoveryMayRemain
+        )
     )
     {
         characterAutoSaveReady = false;
     }
-
     if(typeof onFailure === "function")
     {
         onFailure(result.reason);
