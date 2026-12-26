@@ -1260,15 +1260,35 @@ if(typeof onFailure === "function")
                         SAVE_STORAGE_KEYS.draft
                     );
 
-                // ===================================
-                // 書き込み
-                // ===================================
+// ===================================
+// ① 復旧情報の作成
+// ===================================
 
 try
 {
-    // 保存前の状態を記録
     beginSaveRecovery();
+}
+catch(error)
+{
+    console.error(
+        "[JSONインポート] 復旧情報の作成失敗:",
+        error
+    );
 
+    if(typeof onFailure === "function")
+    {
+        onFailure("recovery-prepare-failed");
+    }
+
+    return false;
+}
+
+// ===================================
+// ② 保存データの書き込み
+// ===================================
+
+try
+{
     localStorage.setItem(
         SAVE_STORAGE_KEYS.slots,
         JSON.stringify(data.slots)
@@ -1278,89 +1298,139 @@ try
         SAVE_STORAGE_KEYS.draft,
         JSON.stringify(data.draft)
     );
-
-    // 正常終了後に復旧情報を削除
-    clearSaveRecovery();
 }
 catch(writeError)
 {
-                    console.error(
-                        "[JSONインポート]",
-                        "書き込み失敗:",
-                        writeError
-                    );
-
-                    // ===================================
-                    // 元の保存内容に戻す
-                    // ===================================
-
-                    try
-                    {
-                        if(oldSlots === null)
-                        {
-                            localStorage.removeItem(
-                                SAVE_STORAGE_KEYS.slots
-                            );
-                        }
-                        else
-                        {
-                            localStorage.setItem(
-                                SAVE_STORAGE_KEYS.slots,
-                                oldSlots
-                            );
-                        }
-
-                        if(oldDraft === null)
-                        {
-                            localStorage.removeItem(
-                                SAVE_STORAGE_KEYS.draft
-                            );
-                        }
-                        else
-                        {
-                            localStorage.setItem(
-                                SAVE_STORAGE_KEYS.draft,
-                                oldDraft
-                            );
-                        }
-                        // ===================================
-                        // ロールバック成功後に復旧情報を削除
-                        // ===================================
-
-                        clearSaveRecovery();
-                    }
-catch(rollbackError)
-{
     console.error(
-        "[JSONインポート]",
-        "復旧処理にも失敗しました:",
-        rollbackError
+        "[JSONインポート] 書き込み失敗:",
+        writeError
     );
 
     // ===================================
-    // ロールバック失敗
+    // 元の保存内容に戻す
     // ===================================
+
+    try
+    {
+        if(oldSlots === null)
+        {
+            localStorage.removeItem(
+                SAVE_STORAGE_KEYS.slots
+            );
+        }
+        else
+        {
+            localStorage.setItem(
+                SAVE_STORAGE_KEYS.slots,
+                oldSlots
+            );
+        }
+
+        if(oldDraft === null)
+        {
+            localStorage.removeItem(
+                SAVE_STORAGE_KEYS.draft
+            );
+        }
+        else
+        {
+            localStorage.setItem(
+                SAVE_STORAGE_KEYS.draft,
+                oldDraft
+            );
+        }
+
+        // 復旧結果を確認
+        if(
+            localStorage.getItem(
+                SAVE_STORAGE_KEYS.slots
+            ) !== oldSlots ||
+            localStorage.getItem(
+                SAVE_STORAGE_KEYS.draft
+            ) !== oldDraft
+        )
+        {
+            throw new Error(
+                "ロールバック後の保存内容が一致しません"
+            );
+        }
+    }
+    catch(rollbackError)
+    {
+        console.error(
+            "[JSONインポート] ロールバック失敗:",
+            rollbackError
+        );
+
+        characterAutoSaveReady = false;
+
+        if(typeof onFailure === "function")
+        {
+            onFailure("rollback-failed");
+        }
+
+        return false;
+    }
+
+    // ===================================
+    // ロールバック成功後の後処理
+    // ===================================
+
+    try
+    {
+        clearSaveRecovery();
+    }
+    catch(error)
+    {
+        console.error(
+            "[JSONインポート] 復旧情報の削除失敗:",
+            error
+        );
+
+        characterAutoSaveReady = false;
+
+        if(typeof onFailure === "function")
+        {
+            onFailure("recovery-cleanup-failed");
+        }
+
+        return false;
+    }
 
     if(typeof onFailure === "function")
     {
-        onFailure("rollback-failed");
+        onFailure("write-failed");
     }
 
     return false;
 }
 
 // ===================================
-// 書き込み失敗・ロールバック成功
+// ③ 書き込み成功後の確定処理
 // ===================================
 
-if(typeof onFailure === "function")
+try
 {
-    onFailure("write-failed");
+    clearSaveRecovery();
 }
+catch(error)
+{
+    console.error(
+        "[JSONインポート] 保存確定処理失敗:",
+        error
+    );
 
-return false;
-                }
+    // データは書き込み済み。
+    // 復旧情報を残して自動保存を停止する。
+    characterAutoSaveReady = false;
 
+    if(typeof onFailure === "function")
+    {
+        onFailure("recovery-cleanup-failed");
+    }
+
+    return false;
+}
                 // ===================================
                 // 保存成功後の既知状態を更新
                 // ===================================
@@ -19081,6 +19151,7 @@ if(!success)
 {
     characterAutoSaveReady =
         failureReason !== "rollback-failed" &&
+        failureReason !== "recovery-cleanup-failed" &&
         previousAutoSaveReady &&
         !localSaveConflictState.detected;
 }
@@ -25114,7 +25185,21 @@ if(!success)
             "Web Locksが利用できないため復元できません。"
         );
     }
+if(failureReason === "recovery-cleanup-failed")
+{
+    throw createCloudRestoreError(
+        "recovery-cleanup-failed",
+        "保存データの確定処理に失敗しました。"
+    );
+}
 
+if(failureReason === "recovery-prepare-failed")
+{
+    throw createCloudRestoreError(
+        "recovery-prepare-failed",
+        "復旧情報を作成できませんでした。"
+    );
+}
     // ===================================
     // ロールバック失敗
     // ===================================
@@ -25157,7 +25242,10 @@ catch(error)
     // ロールバック失敗時は自動保存禁止
     // ===================================
 
-    if(error.code === "rollback-failed")
+if(
+    error.code === "rollback-failed" ||
+    error.code === "recovery-cleanup-failed"
+)
     {
         characterAutoSaveReady = false;
 
