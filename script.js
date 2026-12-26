@@ -1182,6 +1182,88 @@ function resetSaveRecoveryBackupState()
     }
 }
 // =======================================
+// 保存復旧による停止状態
+// =======================================
+const saveRecoveryStopState = {
+    stopped: false,
+    reason: null
+};
+
+// =======================================
+// 保存復旧の停止警告を表示
+// =======================================
+function updateSaveRecoveryStopWarning()
+{
+    let warning =
+        document.getElementById(
+            "saveRecoveryStopWarning"
+        );
+
+    if(!saveRecoveryStopState.stopped)
+    {
+        if(warning)
+        {
+            warning.hidden = true;
+        }
+
+        return;
+    }
+
+    if(!warning)
+    {
+        warning =
+            document.createElement("div");
+
+        warning.id =
+            "saveRecoveryStopWarning";
+
+        warning.style.position =
+            "fixed";
+
+        warning.style.left =
+            "10px";
+
+        warning.style.right =
+            "10px";
+
+        warning.style.bottom =
+            "10px";
+
+        warning.style.zIndex =
+            "9999";
+
+        warning.style.padding =
+            "12px";
+
+        warning.style.background =
+            "#fff3cd";
+
+        warning.style.color =
+            "#664d03";
+
+        warning.style.border =
+            "2px solid #ffcc00";
+
+        warning.style.borderRadius =
+            "8px";
+
+        warning.style.whiteSpace =
+            "pre-line";
+
+        document.body.appendChild(
+            warning
+        );
+    }
+
+    warning.hidden = false;
+
+    warning.textContent =
+        "⚠ 保存・同期を停止しています。\n" +
+        "保存復旧処理が正常に完了しませんでした。\n" +
+        "復旧情報とバックアップを確認し、" +
+        "問題を解決してからページを再読み込みしてください。";
+}
+// =======================================
 // 復元失敗時の保存・同期停止
 // =======================================
 function stopSavingAfterRecoveryFailure(status)
@@ -1196,7 +1278,12 @@ function stopSavingAfterRecoveryFailure(status)
     {
         return;
     }
+// 停止状態を記録
+saveRecoveryStopState.stopped = true;
+saveRecoveryStopState.reason = status;
 
+// 画面警告を更新
+updateSaveRecoveryStopWarning();
     // 自動保存を停止
     characterAutoSaveReady = false;
 
@@ -4211,6 +4298,21 @@ createSelectPreview(
 // =======================================
 
 createBaseStatBonusDisplays();
+
+// ===================================
+// 起動時の保存復旧状態確認
+// ===================================
+
+if(hasPendingSaveRecovery())
+{
+    saveRecoveryStopState.stopped = true;
+    saveRecoveryStopState.reason =
+        "pending-recovery";
+
+    updateSaveRecoveryStopWarning();
+
+    characterAutoSaveReady = false;
+}
 
 // ローカル保存データの初期状態を記録
 initializeLocalSaveRevision();
