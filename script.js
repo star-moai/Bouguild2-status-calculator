@@ -469,6 +469,252 @@ function testSaveRecoverySafety()
     return results;
 }
 // =======================================
+// 仮の保存領域による異常系テスト
+// 本番の保存データは変更しない
+// =======================================
+
+function testSaveRecoveryTransactions()
+{
+    const results = [];
+
+    // ===================================
+    // 仮の保存処理
+    // ===================================
+
+    function runScenario(failurePoint)
+    {
+        const storage = new Map([
+            ["slots", "OLD_SLOTS"],
+            ["draft", "OLD_DRAFT"]
+        ]);
+
+        let recovery = null;
+        let writesStarted = false;
+
+        function setValue(key, value)
+        {
+            if(failurePoint === key)
+            {
+                throw new Error(
+                    `書き込み失敗: ${key}`
+                );
+            }
+
+            storage.set(key, value);
+        }
+
+        function rollback()
+        {
+            if(failurePoint === "rollback")
+            {
+                throw new Error(
+                    "ロールバック失敗"
+                );
+            }
+
+            storage.set(
+                "slots",
+                recovery.oldSlots
+            );
+
+            storage.set(
+                "draft",
+                recovery.oldDraft
+            );
+        }
+
+        // ===================================
+        // ① 復旧情報作成
+        // ===================================
+
+        try
+        {
+            if(failurePoint === "prepare")
+            {
+                throw new Error(
+                    "復旧情報作成失敗"
+                );
+            }
+
+            recovery = {
+                oldSlots: storage.get("slots"),
+                oldDraft: storage.get("draft")
+            };
+        }
+        catch(error)
+        {
+            return {
+                status: "prepare-failed",
+                storage,
+                recovery,
+                writesStarted
+            };
+        }
+
+        // ===================================
+        // ② 本体書き込み
+        // ===================================
+
+        try
+        {
+            writesStarted = true;
+
+            setValue(
+                "slots",
+                "NEW_SLOTS"
+            );
+
+            setValue(
+                "draft",
+                "NEW_DRAFT"
+            );
+        }
+        catch(error)
+        {
+            try
+            {
+                rollback();
+                recovery = null;
+
+                return {
+                    status: "write-failed",
+                    storage,
+                    recovery,
+                    writesStarted
+                };
+            }
+            catch(rollbackError)
+            {
+                return {
+                    status: "rollback-failed",
+                    storage,
+                    recovery,
+                    writesStarted
+                };
+            }
+        }
+
+        // ===================================
+        // ③ 復旧情報削除
+        // ===================================
+
+        try
+        {
+            if(failurePoint === "cleanup")
+            {
+                throw new Error(
+                    "復旧情報削除失敗"
+                );
+            }
+
+            recovery = null;
+
+            return {
+                status: "saved",
+                storage,
+                recovery,
+                writesStarted
+            };
+        }
+        catch(error)
+        {
+            return {
+                status: "cleanup-failed",
+                storage,
+                recovery,
+                writesStarted
+            };
+        }
+    }
+
+    // ===================================
+    // テストケース
+    // ===================================
+
+    const scenarios = [
+        {
+            name: "normal",
+            failure: null,
+            expectedStatus: "saved",
+            expectedSlots: "NEW_SLOTS",
+            expectedDraft: "NEW_DRAFT",
+            recoveryExists: false
+        },
+        {
+            name: "prepare-failed",
+            failure: "prepare",
+            expectedStatus: "prepare-failed",
+            expectedSlots: "OLD_SLOTS",
+            expectedDraft: "OLD_DRAFT",
+            recoveryExists: false
+        },
+        {
+            name: "slots-write-failed",
+            failure: "slots",
+            expectedStatus: "write-failed",
+            expectedSlots: "OLD_SLOTS",
+            expectedDraft: "OLD_DRAFT",
+            recoveryExists: false
+        },
+        {
+            name: "draft-write-failed",
+            failure: "draft",
+            expectedStatus: "write-failed",
+            expectedSlots: "OLD_SLOTS",
+            expectedDraft: "OLD_DRAFT",
+            recoveryExists: false
+        },
+        {
+            name: "rollback-failed",
+            failure: "rollback",
+            expectedStatus: "saved",
+            expectedSlots: "NEW_SLOTS",
+            expectedDraft: "NEW_DRAFT",
+            recoveryExists: false
+        },
+        {
+            name: "cleanup-failed",
+            failure: "cleanup",
+            expectedStatus: "cleanup-failed",
+            expectedSlots: "NEW_SLOTS",
+            expectedDraft: "NEW_DRAFT",
+            recoveryExists: true
+        }
+    ];
+
+    // ===================================
+    // 結果確認
+    // ===================================
+
+    for(const scenario of scenarios)
+    {
+        const result =
+            runScenario(
+                scenario.failure
+            );
+
+        const success =
+            result.status ===
+                scenario.expectedStatus &&
+            result.storage.get("slots") ===
+                scenario.expectedSlots &&
+            result.storage.get("draft") ===
+                scenario.expectedDraft &&
+            (result.recovery !== null) ===
+                scenario.recoveryExists;
+
+        results.push({
+            test: scenario.name,
+            success,
+            actualStatus: result.status
+        });
+    }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // 保存復旧情報の状態を確認
 // データの書き換えは行わない
 // =======================================
