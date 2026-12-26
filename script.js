@@ -1805,6 +1805,8 @@ switch(result.status)
             "保存内容を確認してバックアップを取り直してください。";
         break;
 }
+        }
+        
         finally
         {
             saveRecoveryRestoreBusy = false;
