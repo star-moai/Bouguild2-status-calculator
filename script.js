@@ -1576,6 +1576,45 @@ function executeSaveRecoveryTransaction(
             keys.recovery,
             JSON.stringify(recovery)
         );
+// ===================================
+// 復旧情報が正しく保存されたか確認
+// ===================================
+
+const savedRecovery =
+    storage.getItem(keys.recovery);
+
+if(savedRecovery === null)
+{
+    throw new Error(
+        "復旧情報が保存されていません"
+    );
+}
+
+let parsedRecovery;
+
+try
+{
+    parsedRecovery =
+        JSON.parse(savedRecovery);
+}
+catch(error)
+{
+    throw new Error(
+        "復旧情報のJSON形式が不正です"
+    );
+}
+
+if(
+    parsedRecovery.version !== recovery.version ||
+    parsedRecovery.oldSlots !== recovery.oldSlots ||
+    parsedRecovery.oldDraft !== recovery.oldDraft
+)
+{
+    throw new Error(
+        "復旧情報の内容が一致しません"
+    );
+}
+        
     }
     catch(error)
     {
@@ -1742,6 +1781,16 @@ function testSaveRecoveryTransactionCore()
             name: "cleanup-failed",
             failures: ["recovery:remove"],
             expected: "recovery-cleanup-failed"
+        },
+        {
+            name: "prepare-not-persisted",
+            failures: ["recovery:ignore-set"],
+            expected: "recovery-prepare-failed"
+        },
+        {
+            name: "cleanup-not-removed",
+            failures: ["recovery:ignore-remove"],
+            expected: "recovery-cleanup-failed"
         }
     ];
 
@@ -1815,22 +1864,48 @@ setItem(key, value)
             "模擬書き込み失敗"
         );
     }
+// ===================================
+// 書き込みが反映されないケース
+// ===================================
 
+if(
+    scenario.failures.includes(
+        `${key}:ignore-set`
+    )
+)
+{
+    return;
+}
     data.set(key, value);
 },
-            removeItem(key)
-            {
-                if(
-                    scenario.failures.includes(
-                        `${key}:remove`
-                    )
-                )
-                {
-                    throw new Error("模擬削除失敗");
-                }
+removeItem(key)
+{
+    if(
+        scenario.failures.includes(
+            `${key}:remove`
+        )
+    )
+    {
+        throw new Error(
+            "模擬削除失敗"
+        );
+    }
 
-                data.delete(key);
-            }
+    // ===================================
+    // 削除が反映されないケース
+    // ===================================
+
+    if(
+        scenario.failures.includes(
+            `${key}:ignore-remove`
+        )
+    )
+    {
+        return;
+    }
+
+    data.delete(key);
+}
         };
 
         const result =
