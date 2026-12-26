@@ -25278,6 +25278,133 @@ if(
     }
 }
 // =======================================
+// 保存復旧エラーの処理方針
+// =======================================
+
+function getSaveRecoveryErrorPolicy(code)
+{
+    switch(code)
+    {
+        case "pending-recovery":
+            return {
+                blockWrite: true,
+                stopAutoSave: true,
+                stopCloudSync: true,
+                keepRecovery: true
+            };
+
+        case "recovery-prepare-failed":
+            return {
+                blockWrite: true,
+                stopAutoSave: false,
+                stopCloudSync: true,
+                keepRecovery: true
+            };
+
+        case "recovery-cleanup-failed":
+            return {
+                blockWrite: true,
+                stopAutoSave: true,
+                stopCloudSync: true,
+                keepRecovery: true
+            };
+
+        case "rollback-failed":
+            return {
+                blockWrite: true,
+                stopAutoSave: true,
+                stopCloudSync: true,
+                keepRecovery: true
+            };
+
+        case "local-conflict":
+            return {
+                blockWrite: true,
+                stopAutoSave: true,
+                stopCloudSync: true,
+                keepRecovery: false
+            };
+
+        default:
+            return {
+                blockWrite: false,
+                stopAutoSave: false,
+                stopCloudSync: false,
+                keepRecovery: false
+            };
+    }
+}
+// =======================================
+// 保存復旧エラー方針テスト
+// 実際の保存データは変更しない
+// =======================================
+
+function testSaveRecoveryErrorPolicies()
+{
+    const expected = {
+        "pending-recovery": {
+            blockWrite: true,
+            stopAutoSave: true,
+            stopCloudSync: true,
+            keepRecovery: true
+        },
+
+        "recovery-prepare-failed": {
+            blockWrite: true,
+            stopAutoSave: false,
+            stopCloudSync: true,
+            keepRecovery: true
+        },
+
+        "recovery-cleanup-failed": {
+            blockWrite: true,
+            stopAutoSave: true,
+            stopCloudSync: true,
+            keepRecovery: true
+        },
+
+        "rollback-failed": {
+            blockWrite: true,
+            stopAutoSave: true,
+            stopCloudSync: true,
+            keepRecovery: true
+        },
+
+        "local-conflict": {
+            blockWrite: true,
+            stopAutoSave: true,
+            stopCloudSync: true,
+            keepRecovery: false
+        }
+    };
+
+    const results = [];
+
+    for(const [code, expectedPolicy] of
+        Object.entries(expected))
+    {
+        const actual =
+            getSaveRecoveryErrorPolicy(code);
+
+        const success =
+            Object.keys(expectedPolicy).every(
+                key =>
+                    actual[key] ===
+                    expectedPolicy[key]
+            );
+
+        results.push({
+            code,
+            success
+        });
+    }
+
+    console.table(results);
+
+    return results;
+}
+
+// =======================================
 // クラウド復元エラーの分類
 // =======================================
 
