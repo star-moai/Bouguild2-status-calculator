@@ -1770,26 +1770,25 @@ document.getElementById(
 const result =
     await restorePendingSaveRecovery();
 
-if(result.status !== "success")
+if(result.status === "success")
 {
-    // ===================================
-    // 復元未完了時は状態を再確認
-    // ===================================
+    return;
+}
+
+// ===================================
+// キャンセル時
+// ===================================
+
+if(result.status === "cancelled")
+{
+    // バックアップ状態を維持する
+    // ただし保存内容が変わっていれば無効化
 
     const latest =
         getSaveRecoveryStorageSnapshot();
 
-if(
-    result.status !== "cancelled" ||
-    !latest.success
-)
-{
-    resetSaveRecoveryBackupState();
-    return;
-}
-    
-    // バックアップ時点から変更されていれば無効化
     const unchanged =
+        latest.success &&
         saveRecoveryBackupSnapshot !== null &&
         latest.slots ===
             saveRecoveryBackupSnapshot.slots &&
@@ -1801,8 +1800,34 @@ if(
     if(!unchanged)
     {
         resetSaveRecoveryBackupState();
+
+        document.getElementById(
+            "saveRecoveryBackupStatus"
+        ).textContent =
+            "保存内容が変更されました。\n" +
+            "バックアップを取り直してください。";
     }
+
+    return;
 }
+
+// ===================================
+// キャンセル以外の未完了
+// ===================================
+
+resetSaveRecoveryBackupState();
+
+document.getElementById(
+    "saveRecoveryBackupStatus"
+).textContent =
+    result.status === "conflict"
+        ? "保存内容の競合を検出しました。\n" +
+          "状態を確認してバックアップを取り直してください。"
+        : result.status === "unavailable"
+            ? "復元できる状態ではありません。\n" +
+              "復旧情報を確認してください。"
+            : "復元処理に失敗しました。\n" +
+              "保存内容を確認してバックアップを取り直してください。";
         }
         finally
         {
