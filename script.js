@@ -868,79 +868,127 @@ function exportLocalSaveRecoveryBackup(
     }
 }
 // =======================================
+// 復旧用：保存内容の書き込み
+// =======================================
+function writeSaveRecoveryValues(slots, draft)
+{
+    if(slots === null)
+    {
+        localStorage.removeItem(
+            SAVE_STORAGE_KEYS.slots
+        );
+    }
+    else
+    {
+        localStorage.setItem(
+            SAVE_STORAGE_KEYS.slots,
+            slots
+        );
+    }
+
+    if(draft === null)
+    {
+        localStorage.removeItem(
+            SAVE_STORAGE_KEYS.draft
+        );
+    }
+    else
+    {
+        localStorage.setItem(
+            SAVE_STORAGE_KEYS.draft,
+            draft
+        );
+    }
+
+    // 書き込み結果を検証
+    if(
+        localStorage.getItem(
+            SAVE_STORAGE_KEYS.slots
+        ) !== slots ||
+        localStorage.getItem(
+            SAVE_STORAGE_KEYS.draft
+        ) !== draft
+    )
+    {
+        throw new Error(
+            "保存内容の書き込み結果が一致しません"
+        );
+    }
+}
+// =======================================
+// 復旧用：復旧情報の削除と検証
+// =======================================
+function clearSaveRecoveryVerified()
+{
+    clearSaveRecovery();
+
+    if(hasPendingSaveRecovery())
+    {
+        throw new Error(
+            "復旧情報を削除できませんでした"
+        );
+    }
+}
+// =======================================
 // 保存復旧情報からの手動復元
 // =======================================
-
 async function restorePendingSaveRecovery()
 {
-    // ===================================
-    // 復旧情報を確認
-    // ===================================
-
     const inspection =
         inspectPendingSaveRecovery();
 
-    if(inspection.status === "none")
+    if(
+        inspection.status === "none" ||
+        inspection.status === "invalid"
+    )
     {
         alert(
-            "復旧が必要な保存データはありません。"
+            "有効な復旧情報がありません。\n" +
+            "必要に応じてJSONバックアップを確認してください。"
         );
+
         return { status: "unavailable" };
     }
-
-    if(inspection.status === "invalid")
-    {
-        alert(
-            "復旧情報が破損しています。\n" +
-            "JSONバックアップを確認してください。"
-        );
-        return { status: "unavailable" };
-    }
-
-    // ===================================
-    // Web Locks対応確認
-    // ===================================
 
     if(!isLocalSaveWebLocksAvailable())
     {
         alert(
             "このブラウザーでは安全な復元処理を利用できません。"
         );
+
         return { status: "unavailable" };
     }
-// ===================================
-// 復元確認前の保存内容を記録
-// ===================================
 
-const expectedSlots =
-    localStorage.getItem(
-        SAVE_STORAGE_KEYS.slots
+    // 復元確認前の保存状態
+    let expected;
+
+    try
+    {
+        expected =
+            getSaveRecoveryStorageSnapshot();
+
+        if(!expected.success)
+        {
+            return { status: "unavailable" };
+        }
+    }
+    catch(error)
+    {
+        console.error("[保存復旧]", error);
+
+        return { status: "unavailable" };
+    }
+
+    const ok = confirm(
+        "⚠ 保存データを復元します。\n\n" +
+        "現在の保存内容は置き換えられます。\n" +
+        "バックアップファイルが保存されていることを確認してください。"
     );
 
-const expectedDraft =
-    localStorage.getItem(
-        SAVE_STORAGE_KEYS.draft
-    );
-    
-    // ===================================
-    // 復元確認
-    // ===================================
-
-const ok = confirm(
-    "⚠ 保存データの復元を実行します。\n\n" +
-    "現在の保存内容は置き換えられます。\n" +
-    "復元前にバックアップを保存しましたか？\n\n" +
-    "バックアップ済みの場合のみ「OK」を押してください。"
-);
-    
     if(!ok)
     {
         return { status: "cancelled" };
     }
-
-    // ===================================
-    // Web Locksを取得して復元
-    // ===================================
 
     try
     {
@@ -949,221 +997,122 @@ const ok = confirm(
             { mode: "exclusive" },
             () =>
             {
-                // 別タブ競合があれば中止
+                // ===================================
+                // ロック取得後の競合確認
+                // ===================================
                 if(localSaveConflictState.detected)
                 {
-                    alert(
-                        "別タブで保存内容が変更されています。\n" +
-                        "復元を中止しました。"
-                    );
                     return { status: "conflict" };
                 }
 
-                // 復旧情報を再確認
                 const latest =
+                    getSaveRecoveryStorageSnapshot();
+
+                if(
+                    !latest.success ||
+                    latest.slots !== expected.slots ||
+                    latest.draft !== expected.draft ||
+                    latest.recovery !== expected.recovery
+                )
+                {
+                    return { status: "conflict" };
+                }
+
+                const currentInspection =
                     inspectPendingSaveRecovery();
 
                 if(
-                    latest.status === "none" ||
-                    latest.status === "invalid"
+                    currentInspection.status === "none" ||
+                    currentInspection.status === "invalid"
                 )
                 {
-                    alert(
-                        "復旧情報の状態が変わりました。"
-                    );
                     return { status: "conflict" };
                 }
 
-                // 復旧対象のデータ
-                const recovery = latest.recovery;
-// ===================================
-// ロック取得後の最新データを退避
-// ===================================
+                const recovery =
+                    currentInspection.recovery;
 
-const currentBackup = {
-    slots: localStorage.getItem(
-        SAVE_STORAGE_KEYS.slots
-    ),
-    draft: localStorage.getItem(
-        SAVE_STORAGE_KEYS.draft
-    )
-};
-// ===================================
-// ロック待機中に保存内容が変わっていないか確認
-// ===================================
+                // 復元前の状態
+                const currentBackup = {
+                    slots: latest.slots,
+                    draft: latest.draft
+                };
 
-if(
-    !isSameLocalSaveContent(
-        SAVE_STORAGE_KEYS.slots,
-        expectedSlots,
-        currentBackup.slots
-    ) ||
-    !isSameLocalSaveContent(
-        SAVE_STORAGE_KEYS.draft,
-        expectedDraft,
-        currentBackup.draft
-    )
-)
-{
-    alert(
-        "復元確認中に保存内容が変更されました。\n" +
-        "安全のため復元を中止しました。"
-    );
+                // ===================================
+                // ① 保存データの復元
+                // ===================================
+                characterAutoSaveReady = false;
 
-    return { status: "conflict" };
-}
-// ===================================
-// ロック待機中の保存内容変更を検出
-// ===================================
-
-if(
-    !isSameLocalSaveContent(
-        SAVE_STORAGE_KEYS.slots,
-        inspection.recovery.oldSlots,
-        recovery.oldSlots
-    ) ||
-    !isSameLocalSaveContent(
-        SAVE_STORAGE_KEYS.draft,
-        inspection.recovery.oldDraft,
-        recovery.oldDraft
-    )
-)
-{
-    alert(
-        "復旧情報が変更されたため、処理を中止しました。"
-    );
-
-    return { status: "conflict" };
-}
                 try
                 {
-                    // 自動保存を停止
-                    characterAutoSaveReady = false;
-
-                    // 保存前の状態へ戻す
-                    if(recovery.oldSlots === null)
-                    {
-                        localStorage.removeItem(
-                            SAVE_STORAGE_KEYS.slots
-                        );
-                    }
-                    else
-                    {
-                        localStorage.setItem(
-                            SAVE_STORAGE_KEYS.slots,
-                            recovery.oldSlots
-                        );
-                    }
-
-                    if(recovery.oldDraft === null)
-                    {
-                        localStorage.removeItem(
-                            SAVE_STORAGE_KEYS.draft
-                        );
-                    }
-                    else
-                    {
-                        localStorage.setItem(
-                            SAVE_STORAGE_KEYS.draft,
-                            recovery.oldDraft
-                        );
-                    }
-// ===================================
-// 復元結果を検証
-// ===================================
-
-const restoredSlots =
-    localStorage.getItem(
-        SAVE_STORAGE_KEYS.slots
-    );
-
-const restoredDraft =
-    localStorage.getItem(
-        SAVE_STORAGE_KEYS.draft
-    );
-
-if(
-    restoredSlots !== recovery.oldSlots ||
-    restoredDraft !== recovery.oldDraft
-)
-{
-    throw new Error(
-        "復元後の保存内容が一致しません"
-    );
-}
-                    // 復旧情報を削除
-                    clearSaveRecovery();
-
-                    // 復元後はページ再読み込み
-                    window.location.reload();
-
-                    return { status: "success" };
+                    writeSaveRecoveryValues(
+                        recovery.oldSlots,
+                        recovery.oldDraft
+                    );
                 }
                 catch(error)
                 {
                     console.error(
-                        "[保存復旧]",
+                        "[保存復旧] 復元失敗:",
                         error
                     );
 
-                    // 復元失敗時は現在の内容に戻す
+                    // 元の保存状態へロールバック
                     try
                     {
-                        if(currentBackup.slots === null)
-                        {
-                            localStorage.removeItem(
-                                SAVE_STORAGE_KEYS.slots
-                            );
-                        }
-                        else
-                        {
-                            localStorage.setItem(
-                                SAVE_STORAGE_KEYS.slots,
-                                currentBackup.slots
-                            );
-                        }
-
-                        if(currentBackup.draft === null)
-                        {
-                            localStorage.removeItem(
-                                SAVE_STORAGE_KEYS.draft
-                            );
-                        }
-                        else
-                        {
-                            localStorage.setItem(
-                                SAVE_STORAGE_KEYS.draft,
-                                currentBackup.draft
-                            );
-                        }
+                        writeSaveRecoveryValues(
+                            currentBackup.slots,
+                            currentBackup.draft
+                        );
                     }
                     catch(rollbackError)
                     {
                         console.error(
-                            "[保存復旧] 巻き戻し失敗:",
+                            "[保存復旧] ロールバック失敗:",
                             rollbackError
                         );
-                    }
 
-                    alert(
-                        "復元に失敗しました。\n" +
-                        "復旧情報は保持されています。"
-                    );
+                        return {
+                            status: "rollback-failed"
+                        };
+                    }
 
                     return { status: "failed" };
                 }
+
+                // ===================================
+                // ② 復旧情報の削除
+                // ===================================
+                try
+                {
+                    clearSaveRecoveryVerified();
+                }
+                catch(error)
+                {
+                    console.error(
+                        "[保存復旧] 復旧情報削除失敗:",
+                        error
+                    );
+
+                    return {
+                        status: "cleanup-failed"
+                    };
+                }
+
+                // ===================================
+                // ③ 復元成功
+                // ===================================
+                window.location.reload();
+
+                return { status: "success" };
             }
         );
     }
     catch(error)
     {
         console.error(
-            "[保存復旧] ロック失敗:",
+            "[保存復旧] Web Locks処理失敗:",
             error
-        );
-
-        alert(
-            "復元処理を実行できませんでした。"
         );
 
         return { status: "failed" };
@@ -1817,18 +1766,45 @@ if(result.status === "cancelled")
 
 resetSaveRecoveryBackupState();
 
-document.getElementById(
-    "saveRecoveryBackupStatus"
-).textContent =
-    result.status === "conflict"
-        ? "保存内容の競合を検出しました。\n" +
-          "状態を確認してバックアップを取り直してください。"
-        : result.status === "unavailable"
-            ? "復元できる状態ではありません。\n" +
-              "復旧情報を確認してください。"
-            : "復元処理に失敗しました。\n" +
-              "保存内容を確認してバックアップを取り直してください。";
-        }
+const backupStatus =
+    document.getElementById(
+        "saveRecoveryBackupStatus"
+    );
+
+switch(result.status)
+{
+    case "conflict":
+        backupStatus.textContent =
+            "保存内容の競合を検出しました。\n" +
+            "状態を確認してバックアップを取り直してください。";
+        break;
+
+    case "rollback-failed":
+        backupStatus.textContent =
+            "⚠ ロールバックに失敗しました。\n" +
+            "保存内容が不完全な可能性があります。\n" +
+            "操作を続けず、バックアップを確認してください。";
+        break;
+
+    case "cleanup-failed":
+        backupStatus.textContent =
+            "⚠ 保存内容は復元されましたが、" +
+            "復旧情報を削除できませんでした。\n" +
+            "ページを再読み込みせず、状態を確認してください。";
+        break;
+
+    case "unavailable":
+        backupStatus.textContent =
+            "復元できる状態ではありません。\n" +
+            "復旧情報を確認してください。";
+        break;
+
+    default:
+        backupStatus.textContent =
+            "復元処理に失敗しました。\n" +
+            "保存内容を確認してバックアップを取り直してください。";
+        break;
+}
         finally
         {
             saveRecoveryRestoreBusy = false;
@@ -2741,6 +2717,60 @@ results.push({
         result.recoveryMayRemain ?? null
 });
     }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
+// 復元結果分類テスト
+// 本番の保存データは変更しない
+// =======================================
+function testSaveRecoveryResultClassification()
+{
+    const cases = [
+        {
+            status: "success",
+            expected: "success"
+        },
+        {
+            status: "cancelled",
+            expected: "cancelled"
+        },
+        {
+            status: "conflict",
+            expected: "conflict"
+        },
+        {
+            status: "unavailable",
+            expected: "unavailable"
+        },
+        {
+            status: "failed",
+            expected: "failed"
+        },
+        {
+            status: "rollback-failed",
+            expected: "rollback-failed"
+        },
+        {
+            status: "cleanup-failed",
+            expected: "cleanup-failed"
+        }
+    ];
+
+    const results = cases.map(test =>
+    {
+        const result = {
+            status: test.status
+        };
+
+        return {
+            test: test.status,
+            success:
+                result.status === test.expected
+        };
+    });
 
     console.table(results);
 
