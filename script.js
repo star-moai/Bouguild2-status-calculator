@@ -1673,9 +1673,9 @@ document.getElementById(
         document.getElementById(
             "saveRecoveryRestoreButton"
         );
-        // 復旧情報の状態を再確認してボタンを更新
-        updateRestoreButton();
-}
+// 復旧画面全体の状態を更新
+refreshSaveRecoveryDialog();
+    }
 );
 
         // ===================================
@@ -1760,32 +1760,6 @@ document.getElementById(
     "click",
     () => dialog.close()
 );
-        // ===================================
-        // 復元ボタンの状態更新
-        // ===================================
-
-function updateRestoreButton()
-{
-    const latest =
-        inspectPendingSaveRecovery();
-
-    const backupRequested =
-        dialog.dataset.backupRequested ===
-        "true";
-
-    const current =
-        getSaveRecoveryStorageSnapshot();
-
-    document.getElementById(
-        "saveRecoveryRestoreButton"
-    ).disabled =
-        !canRestoreFromRecoveryDialog(
-            latest,
-            backupRequested,
-            saveRecoveryBackupSnapshot,
-            current
-        );
-}
 
     }
 
@@ -1823,7 +1797,8 @@ function updateRestoreButton()
     ).disabled = true;
 
     dialog.showModal();
-
+// 初回表示時の状態を更新
+refreshSaveRecoveryDialog();
 // ===================================
 // 既存の監視を停止してから開始
 // ===================================
