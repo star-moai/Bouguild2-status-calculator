@@ -1753,35 +1753,57 @@ function testSaveRecoveryTransactionCore()
                     : null;
             },
 
-            setItem(key, value)
-            {
-                if(
-                    scenario.failures.includes(
-                        `${key}:set`
-                    )
-                )
-                {
-                    throw new Error("模擬書き込み失敗");
-                }
+setItem(key, value)
+{
+    if(key === "slots" || key === "draft")
+    {
+        writes[key]++;
 
-                if(key === "slots" || key === "draft")
-                {
-                    writes[key]++;
+        // ===================================
+        // 初回の本体書き込みだけ失敗させる
+        // ===================================
 
-                    if(
-                        scenario.failures.includes(
-                            `${key}:rollback`
-                        ) &&
-                        writes[key] > 1
-                    )
-                    {
-                        throw new Error("模擬ロールバック失敗");
-                    }
-                }
+        if(
+            scenario.failures.includes(
+                `${key}:set`
+            ) &&
+            writes[key] === 1
+        )
+        {
+            throw new Error(
+                "模擬書き込み失敗"
+            );
+        }
 
-                data.set(key, value);
-            },
+        // ===================================
+        // ロールバック時だけ失敗させる
+        // ===================================
 
+        if(
+            scenario.failures.includes(
+                `${key}:rollback`
+            ) &&
+            writes[key] > 1
+        )
+        {
+            throw new Error(
+                "模擬ロールバック失敗"
+            );
+        }
+    }
+    else if(
+        scenario.failures.includes(
+            `${key}:set`
+        )
+    )
+    {
+        throw new Error(
+            "模擬書き込み失敗"
+        );
+    }
+
+    data.set(key, value);
+},
             removeItem(key)
             {
                 if(
