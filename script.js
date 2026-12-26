@@ -22383,7 +22383,18 @@ function stopCloudAutoDownload(
 
 async function uploadCloudAutoSyncSnapshot()
 {
-    const sync = cloudAutoSyncState;
+    // ===================================
+    // 復旧情報がある場合はアップロード禁止
+    // ===================================
+
+    if(!canWriteWithoutPendingRecovery())
+    {
+        throw createCloudRestoreError(
+            "pending-recovery",
+            "未処理の保存復旧情報があるため、アップロードを中止しました。"
+        );
+    }
+const sync = cloudAutoSyncState;
 const generation = sync.generation;
 const wasEnabled = sync.enabled;
     // ===================================
@@ -22529,6 +22540,17 @@ if(
         status: "cancelled"
     };
 }
+// ===================================
+// クラウド送信直前の最終確認
+// ===================================
+
+if(!canWriteWithoutPendingRecovery())
+{
+    throw createCloudRestoreError(
+        "pending-recovery",
+        "クラウド送信直前に未処理の復旧情報を検出しました。"
+    );
+}
 const result =
     await saveCloudSnapshotWithRevision(
         userId,
@@ -22593,7 +22615,18 @@ return {
 
 async function downloadCloudAutoSyncSnapshot()
 {
-    const sync = cloudAutoSyncState;
+    // ===================================
+    // 復旧情報がある場合はダウンロード禁止
+    // ===================================
+
+    if(!canWriteWithoutPendingRecovery())
+    {
+        throw createCloudRestoreError(
+            "pending-recovery",
+            "未処理の保存復旧情報があるため、ダウンロードを中止しました。"
+        );
+    }
+const sync = cloudAutoSyncState;
 const generation = sync.generation;
 const wasEnabled = sync.enabled;
     // ===================================
@@ -24616,12 +24649,24 @@ if(error.code === "pending-recovery")
 {
     characterAutoSaveReady = false;
 
+    const message =
+        "⚠ 未処理の保存復旧情報を検出しました。\n" +
+        "保存データを保護するため、自動同期を停止しました。\n" +
+        "復旧情報を確認してください。";
+
     stopCloudAutoSync(
-        "未処理の保存復旧情報を検出したため、自動同期を停止しました。",
+        message,
         true
     );
 
-    return;
+    setCloudAutoSyncStatus(
+        message,
+        "error"
+    );
+
+    return {
+        status: "pending-recovery"
+    };
 }
 // ===================================
 // ローカル編集内容の変更
