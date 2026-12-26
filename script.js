@@ -1655,7 +1655,14 @@ function executeSaveRecoveryTransaction(
         // ロールバック成功後の後処理
         try
         {
-            storage.removeItem(keys.recovery);
+storage.removeItem(keys.recovery);
+
+if(storage.getItem(keys.recovery) !== null)
+{
+    throw new Error(
+        "ロールバック後の復旧情報を削除できませんでした"
+    );
+}
         }
         catch(cleanupError)
         {
@@ -1677,7 +1684,14 @@ function executeSaveRecoveryTransaction(
 
     try
     {
-        storage.removeItem(keys.recovery);
+storage.removeItem(keys.recovery);
+
+if(storage.getItem(keys.recovery) !== null)
+{
+    throw new Error(
+        "保存確定後の復旧情報を削除できませんでした"
+    );
+}
     }
     catch(error)
     {
