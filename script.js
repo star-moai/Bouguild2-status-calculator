@@ -1817,7 +1817,10 @@ saveRecoveryBackupSnapshot = null;
 // 既存の監視を停止してから開始
 // ===================================
 
-stopSaveRecoveryDialogMonitoring();
+if(saveRecoveryDialogTimer !== null)
+{
+    clearInterval(saveRecoveryDialogTimer);
+}
 
 saveRecoveryDialogTimer =
     setInterval(
