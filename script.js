@@ -1195,10 +1195,26 @@ function stopSaveRecoveryDialogMonitoring()
 
         saveRecoveryDialogTimer = null;
     }
-
-    saveRecoveryBackupSnapshot = null;
 }
+// =======================================
+// 復旧画面のバックアップ状態をリセット
+// =======================================
 
+function resetSaveRecoveryBackupState()
+{
+    saveRecoveryBackupSnapshot = null;
+
+    const dialog =
+        document.getElementById(
+            "saveRecoveryDialog"
+        );
+
+    if(dialog)
+    {
+        dialog.dataset.backupRequested =
+            "false";
+    }
+}
 // =======================================
 // 復旧画面用の保存状態取得
 // =======================================
@@ -1581,9 +1597,7 @@ dialog.addEventListener(
     () =>
     {
         stopSaveRecoveryDialogMonitoring();
-
-        dialog.dataset.backupRequested =
-            "false";
+        resetSaveRecoveryBackupState();
     }
 );
 // ===================================
@@ -1658,7 +1672,7 @@ document.getElementById(
         // 復元ボタンを有効化
         document.getElementById(
             "saveRecoveryRestoreButton"
-        ).disabled = false;
+        );
         // 復旧情報の状態を再確認してボタンを更新
         updateRestoreButton();
 }
@@ -1779,10 +1793,7 @@ function updateRestoreButton()
     // 状態を毎回更新
     // ===================================
 
-dialog.dataset.backupRequested =
-    "false";
-
-saveRecoveryBackupSnapshot = null;
+    resetSaveRecoveryBackupState();
     document.getElementById(
         "saveRecoveryBackupStatus"
     ).textContent =
