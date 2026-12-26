@@ -1182,6 +1182,12 @@ let saveRecoveryBackupSnapshot = null;
 let saveRecoveryDialogTimer = null;
 
 // =======================================
+// 復旧画面の復元実行状態
+// =======================================
+
+let saveRecoveryRestoreBusy = false;
+
+// =======================================
 // 復旧画面の監視停止
 // =======================================
 
@@ -1299,6 +1305,14 @@ function canRestoreFromRecoveryDialog(
 
 function refreshSaveRecoveryDialog()
 {
+// ===================================
+// 復元処理中は画面を更新しない
+// ===================================
+
+if(saveRecoveryRestoreBusy)
+{
+    return;
+}
     const dialog =
         document.getElementById(
             "saveRecoveryDialog"
@@ -1669,18 +1683,14 @@ document.getElementById(
             "バックアップのダウンロードを開始しました。\n" +
             "ファイルが保存されたことを確認してください。";
 
-        // 復元ボタンを有効化
-        document.getElementById(
-            "saveRecoveryRestoreButton"
-        );
 // 復旧画面全体の状態を更新
 refreshSaveRecoveryDialog();
     }
 );
 
-        // ===================================
-        // 復元操作
-        // ===================================
+// ===================================
+// 復元操作
+// ===================================
 
 document.getElementById(
     "saveRecoveryRestoreButton"
@@ -1688,66 +1698,98 @@ document.getElementById(
     "click",
     async () =>
     {
-        // ===================================
-        // 現在の保存状態を再確認
-        // ===================================
-
-const current =
-    getSaveRecoveryStorageSnapshot();
-
-if(!current.success)
-{
-    dialog.dataset.backupRequested =
-        "false";
-
-    saveRecoveryBackupSnapshot = null;
-
-    document.getElementById(
-        "saveRecoveryRestoreButton"
-    ).disabled = true;
-
-    alert(
-        "保存状態を確認できませんでした。\n" +
-        "安全のため復元を中止しました。"
-    );
-
-    return;
-}
-        
-const unchanged =
-    saveRecoveryBackupSnapshot !== null &&
-    current.slots ===
-        saveRecoveryBackupSnapshot.slots &&
-    current.draft ===
-        saveRecoveryBackupSnapshot.draft &&
-    current.recovery ===
-        saveRecoveryBackupSnapshot.recovery;
-        
-        if(!unchanged)
+        // 二重実行防止
+        if(saveRecoveryRestoreBusy)
         {
-            alert(
-                "バックアップ後に保存内容が変更されました。\n" +
-                "安全のため復元を中止しました。\n" +
-                "もう一度バックアップを保存してください。"
-            );
-
-            dialog.dataset.backupRequested =
-                "false";
-            saveRecoveryBackupSnapshot = null;
-            document.getElementById(
-                "saveRecoveryRestoreButton"
-            ).disabled = true;
-
-            document.getElementById(
-                "saveRecoveryBackupStatus"
-            ).textContent =
-                "保存内容が変更されました。\n" +
-                "バックアップを取り直してください。";
-
             return;
         }
 
-        await restorePendingSaveRecovery();
+        saveRecoveryRestoreBusy = true;
+
+        const restoreButton =
+            document.getElementById(
+                "saveRecoveryRestoreButton"
+            );
+
+        const backupButton =
+            document.getElementById(
+                "saveRecoveryBackupButton"
+            );
+
+        restoreButton.disabled = true;
+        backupButton.disabled = true;
+
+        // 復元中は画面監視を停止
+        stopSaveRecoveryDialogMonitoring();
+
+        try
+        {
+            // ===================================
+            // 現在の保存状態を再確認
+            // ===================================
+
+            const current =
+                getSaveRecoveryStorageSnapshot();
+
+            if(!current.success)
+            {
+                alert(
+                    "保存状態を確認できませんでした。\n" +
+                    "安全のため復元を中止しました。"
+                );
+
+                resetSaveRecoveryBackupState();
+                return;
+            }
+
+            const unchanged =
+                saveRecoveryBackupSnapshot !== null &&
+                current.slots ===
+                    saveRecoveryBackupSnapshot.slots &&
+                current.draft ===
+                    saveRecoveryBackupSnapshot.draft &&
+                current.recovery ===
+                    saveRecoveryBackupSnapshot.recovery;
+
+            if(!unchanged)
+            {
+                alert(
+                    "バックアップ後に保存内容が変更されました。\n" +
+                    "安全のため復元を中止しました。\n" +
+                    "もう一度バックアップを保存してください。"
+                );
+
+                resetSaveRecoveryBackupState();
+                return;
+            }
+
+            // ===================================
+            // 復元処理
+            // ===================================
+
+            await restorePendingSaveRecovery();
+        }
+        finally
+        {
+            saveRecoveryRestoreBusy = false;
+
+            backupButton.disabled = false;
+
+            // ダイアログが開いている場合のみ監視再開
+            if(dialog.open)
+            {
+                refreshSaveRecoveryDialog();
+
+                if(saveRecoveryDialogTimer === null)
+                {
+                    saveRecoveryDialogTimer =
+                        setInterval(
+                            refreshSaveRecoveryDialog,
+                            1000
+                        );
+                }
+            }
+        }
     }
 );
         // ===================================
