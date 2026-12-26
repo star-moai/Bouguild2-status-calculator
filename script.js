@@ -870,17 +870,21 @@ function exportLocalSaveRecoveryBackup(
 // =======================================
 // 復旧用：保存内容の書き込み
 // =======================================
-function writeSaveRecoveryValues(slots, draft)
+function writeSaveRecoveryValues(
+    slots,
+    draft,
+    storage = localStorage
+)
 {
     if(slots === null)
     {
-        localStorage.removeItem(
+        storage.removeItem(
             SAVE_STORAGE_KEYS.slots
         );
     }
     else
     {
-        localStorage.setItem(
+        storage.setItem(
             SAVE_STORAGE_KEYS.slots,
             slots
         );
@@ -888,24 +892,23 @@ function writeSaveRecoveryValues(slots, draft)
 
     if(draft === null)
     {
-        localStorage.removeItem(
+        storage.removeItem(
             SAVE_STORAGE_KEYS.draft
         );
     }
     else
     {
-        localStorage.setItem(
+        storage.setItem(
             SAVE_STORAGE_KEYS.draft,
             draft
         );
     }
 
-    // 書き込み結果を検証
     if(
-        localStorage.getItem(
+        storage.getItem(
             SAVE_STORAGE_KEYS.slots
         ) !== slots ||
-        localStorage.getItem(
+        storage.getItem(
             SAVE_STORAGE_KEYS.draft
         ) !== draft
     )
@@ -918,11 +921,19 @@ function writeSaveRecoveryValues(slots, draft)
 // =======================================
 // 復旧用：復旧情報の削除と検証
 // =======================================
-function clearSaveRecoveryVerified()
+function clearSaveRecoveryVerified(
+    storage = localStorage
+)
 {
-    clearSaveRecovery();
+    storage.removeItem(
+        SAVE_RECOVERY_KEY
+    );
 
-    if(hasPendingSaveRecovery())
+    if(
+        storage.getItem(
+            SAVE_RECOVERY_KEY
+        ) !== null
+    )
     {
         throw new Error(
             "復旧情報を削除できませんでした"
