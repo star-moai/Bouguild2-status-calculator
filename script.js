@@ -24257,6 +24257,22 @@ async function resumeCloudAutoSync()
 async function processCloudAutoSync()
 {
 // ===================================
+// 未処理の復旧情報がある場合は同期停止
+// ===================================
+
+if(!canWriteWithoutPendingRecovery())
+{
+    stopCloudAutoSync(
+        "未処理の保存復旧情報があるため、自動同期を停止しました。",
+        true
+    );
+
+    characterAutoSaveReady = false;
+
+    return;
+}
+    
+// ===================================
 // ローカル保存競合中は同期を実行しない
 // ===================================
 
@@ -24573,6 +24589,17 @@ catch(error)
             status: "local-conflict"
         };
     }
+if(error.code === "pending-recovery")
+{
+    characterAutoSaveReady = false;
+
+    stopCloudAutoSync(
+        "未処理の保存復旧情報を検出したため、自動同期を停止しました。",
+        true
+    );
+
+    return;
+}
 // ===================================
 // ローカル編集内容の変更
 // ===================================
