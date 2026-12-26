@@ -1157,6 +1157,141 @@ if(
         return false;
     }
 }
+// =======================================
+// 保存復旧操作画面
+// =======================================
+
+function showSaveRecoveryDialog()
+{
+    const inspection =
+        inspectPendingSaveRecovery();
+
+    // 復旧情報なし
+    if(inspection.status === "none")
+    {
+        alert(
+            "未処理の保存復旧情報はありません。"
+        );
+
+        return;
+    }
+
+    // 既存のダイアログがあれば再利用
+    let dialog =
+        document.getElementById(
+            "saveRecoveryDialog"
+        );
+
+    if(!dialog)
+    {
+        dialog =
+            document.createElement("dialog");
+
+        dialog.id =
+            "saveRecoveryDialog";
+
+        dialog.style.maxWidth =
+            "520px";
+
+        dialog.style.width =
+            "90%";
+
+        dialog.style.padding =
+            "20px";
+
+        dialog.style.borderRadius =
+            "10px";
+
+        dialog.innerHTML = `
+            <h3>保存データの復旧</h3>
+
+            <p id="saveRecoveryStatus"></p>
+
+            <div style="
+                display:flex;
+                flex-wrap:wrap;
+                gap:10px;
+                margin-top:16px;
+            ">
+                <button
+                    type="button"
+                    id="saveRecoveryBackupButton"
+                >
+                    バックアップ保存
+                </button>
+
+                <button
+                    type="button"
+                    id="saveRecoveryRestoreButton"
+                >
+                    保存前の状態に復元
+                </button>
+
+                <button
+                    type="button"
+                    id="saveRecoveryCloseButton"
+                >
+                    閉じる
+                </button>
+            </div>
+        `;
+
+        document.body.appendChild(
+            dialog
+        );
+
+        document.getElementById(
+            "saveRecoveryBackupButton"
+        ).addEventListener(
+            "click",
+            exportLocalSaveRecoveryBackup
+        );
+
+        document.getElementById(
+            "saveRecoveryRestoreButton"
+        ).addEventListener(
+            "click",
+            restorePendingSaveRecovery
+        );
+
+        document.getElementById(
+            "saveRecoveryCloseButton"
+        ).addEventListener(
+            "click",
+            () => dialog.close()
+        );
+    }
+
+    const status =
+        document.getElementById(
+            "saveRecoveryStatus"
+        );
+
+    if(inspection.status === "invalid")
+    {
+        status.textContent =
+            "⚠ 復旧情報が破損しています。\n" +
+            "自動復元はできません。";
+
+        document.getElementById(
+            "saveRecoveryRestoreButton"
+        ).disabled = true;
+    }
+    else
+    {
+        status.textContent =
+            inspection.status === "unchanged"
+                ? "保存前の状態と一致しています。"
+                : "保存前から保存内容が変更されています。";
+
+        document.getElementById(
+            "saveRecoveryRestoreButton"
+        ).disabled = false;
+    }
+
+    dialog.showModal();
+}
+
 // 現在紐づいているスロット
 let currentSaveSlot = null;
 // =======================================
@@ -17529,7 +17664,14 @@ if(!validateLocalSaveStorageOnStartup())
         "データ保護のため、自動保存を開始しません。\n" +
         "JSONバックアップまたはクラウド保存を確認してください。"
     );
+// ===================================
+// 復旧情報がある場合は復旧画面を表示
+// ===================================
 
+if(hasPendingSaveRecovery())
+{
+    showSaveRecoveryDialog();
+}
     return;
 }
     
