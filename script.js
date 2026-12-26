@@ -511,19 +511,6 @@ async function restorePendingSaveRecovery()
     }
 
     // ===================================
-    // 現在の保存内容をバックアップ
-    // ===================================
-
-    const currentBackup = {
-        slots: localStorage.getItem(
-            SAVE_STORAGE_KEYS.slots
-        ),
-        draft: localStorage.getItem(
-            SAVE_STORAGE_KEYS.draft
-        )
-    };
-
-    // ===================================
     // 復元確認
     // ===================================
 
@@ -576,7 +563,41 @@ async function restorePendingSaveRecovery()
 
                 // 復旧対象のデータ
                 const recovery = latest.recovery;
+// ===================================
+// ロック取得後の最新データを退避
+// ===================================
 
+const currentBackup = {
+    slots: localStorage.getItem(
+        SAVE_STORAGE_KEYS.slots
+    ),
+    draft: localStorage.getItem(
+        SAVE_STORAGE_KEYS.draft
+    )
+};
+// ===================================
+// ロック待機中の保存内容変更を検出
+// ===================================
+
+if(
+    !isSameLocalSaveContent(
+        SAVE_STORAGE_KEYS.slots,
+        inspection.recovery.oldSlots,
+        recovery.oldSlots
+    ) ||
+    !isSameLocalSaveContent(
+        SAVE_STORAGE_KEYS.draft,
+        inspection.recovery.oldDraft,
+        recovery.oldDraft
+    )
+)
+{
+    alert(
+        "復旧情報が変更されたため、処理を中止しました。"
+    );
+
+    return false;
+}
                 try
                 {
                     // 自動保存を停止
