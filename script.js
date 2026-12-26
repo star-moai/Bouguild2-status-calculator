@@ -2790,7 +2790,7 @@ function testSaveRecoveryResultClassification()
     return results;
 }
 // =======================================
-// 復元処理の異常系テスト
+// 保存復元の異常系テスト
 // 本番のlocalStorageは変更しない
 // =======================================
 function testSaveRecoveryRestoreFailures()
@@ -2830,69 +2830,123 @@ function testSaveRecoveryRestoreFailures()
 
     function runScenario(failure)
     {
-        const storage = new Map([
-            ["slots", "CURRENT_SLOTS"],
-            ["draft", "CURRENT_DRAFT"],
-            ["recovery", "RECOVERY_DATA"]
+        const data = new Map([
+            [
+                SAVE_STORAGE_KEYS.slots,
+                "CURRENT_SLOTS"
+            ],
+            [
+                SAVE_STORAGE_KEYS.draft,
+                "CURRENT_DRAFT"
+            ],
+            [
+                SAVE_RECOVERY_KEY,
+                "RECOVERY_DATA"
+            ]
         ]);
 
         const original = {
-            slots: storage.get("slots"),
-            draft: storage.get("draft")
+            slots: data.get(
+                SAVE_STORAGE_KEYS.slots
+            ),
+            draft: data.get(
+                SAVE_STORAGE_KEYS.draft
+            )
         };
 
-        let writes = 0;
-
-        function writeValues(slots, draft)
-        {
-            writes++;
-
-            if(
-                failure === "slots-write" &&
-                writes === 1
-            )
-            {
-                throw new Error(
-                    "模擬スロット書き込み失敗"
-                );
-            }
-
-            storage.set("slots", slots);
-
-if(
-    (
-        failure === "draft-write" ||
-        failure === "rollback"
-    ) &&
-    writes === 1
-)
-            {
-                throw new Error(
-                    "模擬編集中データ書き込み失敗"
-                );
-            }
-
-            if(
-                failure === "rollback" &&
-                writes === 2
-            )
-            {
-                throw new Error(
-                    "模擬ロールバック失敗"
-                );
-            }
-
-            storage.set("draft", draft);
-        }
+        let writeCount = 0;
 
         // ===================================
-        // ① 復元
+        // 仮の保存領域
+        // ===================================
+        const storage = {
+            getItem(key)
+            {
+                return data.has(key)
+                    ? data.get(key)
+                    : null;
+            },
+
+            setItem(key, value)
+            {
+                if(
+                    key === SAVE_STORAGE_KEYS.slots
+                )
+                {
+                    writeCount++;
+
+                    if(
+                        failure === "slots-write" &&
+                        writeCount === 1
+                    )
+                    {
+                        throw new Error(
+                            "模擬スロット書き込み失敗"
+                        );
+                    }
+                }
+
+                if(
+                    key === SAVE_STORAGE_KEYS.draft
+                )
+                {
+                    if(
+                        (
+                            failure === "draft-write" ||
+                            failure === "rollback"
+                        ) &&
+                        writeCount === 1
+                    )
+                    {
+                        throw new Error(
+                            "模擬編集中データ書き込み失敗"
+                        );
+                    }
+
+                    if(
+                        failure === "rollback" &&
+                        writeCount === 2
+                    )
+                    {
+                        throw new Error(
+                            "模擬ロールバック失敗"
+                        );
+                    }
+                }
+
+                data.set(key, value);
+            },
+
+            removeItem(key)
+            {
+                if(key === SAVE_RECOVERY_KEY)
+                {
+                    if(failure === "cleanup")
+                    {
+                        throw new Error(
+                            "模擬削除失敗"
+                        );
+                    }
+
+                    if(failure === "cleanup-ignore")
+                    {
+                        return;
+                    }
+                }
+
+                data.delete(key);
+            }
+        };
+
+        // ===================================
+        // ① 復元処理
         // ===================================
         try
         {
-            writeValues(
+            writeSaveRecoveryValues(
                 "RESTORED_SLOTS",
-                "RESTORED_DRAFT"
+                "RESTORED_DRAFT",
+                storage
             );
         }
         catch(error)
@@ -2902,22 +2956,23 @@ if(
             // ===================================
             try
             {
-                writeValues(
+                writeSaveRecoveryValues(
                     original.slots,
-                    original.draft
+                    original.draft,
+                    storage
                 );
             }
             catch(rollbackError)
             {
                 return {
                     status: "rollback-failed",
-                    storage
+                    data
                 };
             }
 
             return {
                 status: "failed",
-                storage
+                data
             };
         }
 
@@ -2926,36 +2981,21 @@ if(
         // ===================================
         try
         {
-            if(failure === "cleanup")
-            {
-                throw new Error(
-                    "模擬削除失敗"
-                );
-            }
-
-            if(failure !== "cleanup-ignore")
-            {
-                storage.delete("recovery");
-            }
-
-            if(storage.has("recovery"))
-            {
-                throw new Error(
-                    "復旧情報が残っています"
-                );
-            }
+            clearSaveRecoveryVerified(
+                storage
+            );
         }
         catch(error)
         {
             return {
                 status: "cleanup-failed",
-                storage
+                data
             };
         }
 
         return {
             status: "success",
-            storage
+            data
         };
     }
 
