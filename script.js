@@ -1562,6 +1562,14 @@ function getSaveWarningPriority()
     return "normal";
 }
 // =======================================
+// 保存関連の警告表示をまとめて更新
+// =======================================
+function updateAllSaveWarnings()
+{
+    updateSaveRecoveryStopWarning();
+    updateLocalSaveConflictWarning();
+}
+// =======================================
 // 保存復旧の停止警告を表示
 // =======================================
 function updateSaveRecoveryStopWarning()
@@ -1713,7 +1721,7 @@ function stopAutomaticSavingForRecovery(
 
     characterAutoSaveReady = false;
 
-    updateSaveRecoveryStopWarning();
+updateAllSaveWarnings();
 
     const message =
         "⚠ 保存復旧情報が残っています。\n" +
@@ -4764,7 +4772,7 @@ if(!canResumeSavingAfterRecovery())
     saveRecoveryStopState.reason =
         "recovery-not-resolved";
 
-    updateSaveRecoveryStopWarning();
+updateAllSaveWarnings();
 
     characterAutoSaveReady = false;
 }
@@ -4773,7 +4781,7 @@ else
     saveRecoveryStopState.stopped = false;
     saveRecoveryStopState.reason = null;
 
-    updateSaveRecoveryStopWarning();
+updateAllSaveWarnings();
 }
 
 // ローカル保存データの初期状態を記録
