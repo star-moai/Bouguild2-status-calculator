@@ -220,8 +220,19 @@
 
     <div>
     <div id="equipmentCreation">
-    <h3>固有装備</h3>
-    <div id="fixedEquipmentArea"></div>
+<h3 class="collapsible-heading">
+    固有装備
+    <button
+        type="button"
+        class="section-toggle-button"
+        data-collapse-target="fixedEquipmentArea"
+        aria-expanded="true"
+        aria-controls="fixedEquipmentArea"
+        aria-label="固有装備を折り畳む"
+    >▼</button>
+</h3>
+
+<div id="fixedEquipmentArea"></div>
     <hr>
     <section id="equipmentSection">
     <h3>通常装備</h3>
