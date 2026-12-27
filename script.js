@@ -1214,6 +1214,104 @@ function isSaveRecoveryStopped()
     }
 }
 // =======================================
+// 保存復旧後の再開可能条件
+// =======================================
+function canResumeSavingAfterRecovery()
+{
+    // ===================================
+    // 復旧情報の確認
+    // ===================================
+    try
+    {
+        if(hasPendingSaveRecovery())
+        {
+            return false;
+        }
+
+        // 保存領域へのアクセス確認
+        localStorage.getItem(
+            SAVE_STORAGE_KEYS.slots
+        );
+
+        localStorage.getItem(
+            SAVE_STORAGE_KEYS.draft
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[保存復旧] 保存領域の確認失敗:",
+            error
+        );
+
+        return false;
+    }
+
+    // ===================================
+    // 別タブ競合の確認
+    // ===================================
+    if(localSaveConflictState.detected)
+    {
+        return false;
+    }
+
+    return true;
+}
+// =======================================
+// 保存復旧後の再開条件テスト
+// 本番の保存データは変更しない
+// =======================================
+function testSaveRecoveryResumeConditions()
+{
+    const results = [];
+
+    // ===================================
+    // 通常状態
+    // ===================================
+    const normal =
+        canResumeSavingAfterRecovery();
+
+    const pending =
+        hasPendingSaveRecovery();
+
+    const conflict =
+        localSaveConflictState.detected;
+
+    results.push({
+        test: "normal",
+        success:
+            normal ===
+            (!pending && !conflict)
+    });
+
+    // ===================================
+    // 別タブ競合
+    // ===================================
+    const originalConflict =
+        localSaveConflictState.detected;
+
+    try
+    {
+        localSaveConflictState.detected = true;
+
+        results.push({
+            test: "local-conflict",
+            success:
+                canResumeSavingAfterRecovery() ===
+                false
+        });
+    }
+    finally
+    {
+        localSaveConflictState.detected =
+            originalConflict;
+    }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // 手動保存操作の許可判定
 // =======================================
 function canPerformManualSaveOperation()
@@ -4406,15 +4504,22 @@ createBaseStatBonusDisplays();
 // 起動時の保存復旧状態確認
 // ===================================
 
-if(hasPendingSaveRecovery())
+if(!canResumeSavingAfterRecovery())
 {
     saveRecoveryStopState.stopped = true;
     saveRecoveryStopState.reason =
-        "pending-recovery";
+        "recovery-not-resolved";
 
     updateSaveRecoveryStopWarning();
 
     characterAutoSaveReady = false;
+}
+else
+{
+    saveRecoveryStopState.stopped = false;
+    saveRecoveryStopState.reason = null;
+
+    updateSaveRecoveryStopWarning();
 }
 
 // ローカル保存データの初期状態を記録
