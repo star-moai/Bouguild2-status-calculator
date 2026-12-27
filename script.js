@@ -912,10 +912,7 @@ function exportLocalSaveRecoveryBackup(
         link.href = url;
 
         link.download =
-            "character_recovery_backup_" +
-            new Date().toISOString()
-                .replace(/[:.]/g, "-") +
-            ".json";
+            "character_recovery_backup_${getJstFileTimestamp()}.json";
 
         document.body.appendChild(link);
         link.click();
@@ -21807,6 +21804,41 @@ function getDefaultCharacterSaveName()
     ) || "キャラクター";
 }
 // =======================================
+// JST基準のファイル名用日時
+// =======================================
+function getJstFileTimestamp()
+{
+    const parts =
+        new Intl.DateTimeFormat(
+            "en-US",
+            {
+                timeZone: "Asia/Tokyo",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hourCycle: "h23"
+            }
+        ).formatToParts(new Date());
+
+    const values = {};
+
+    for(const part of parts)
+    {
+        if(part.type !== "literal")
+        {
+            values[part.type] = part.value;
+        }
+    }
+
+    return (
+        `${values.year}-${values.month}-${values.day}_` +
+        `${values.hour}-${values.minute}-${values.second}_JST`
+    );
+}
+// =======================================
 // 保存データのエクスポート
 // =======================================
 
@@ -21877,7 +21909,7 @@ function exportCharacterSaves()
         link.href = url;
 
         link.download =
-            `character_backup_${date}.json`;
+            `character_backup_${getJstFileTimestamp()}.json`;
 
         document.body.appendChild(link);
 
