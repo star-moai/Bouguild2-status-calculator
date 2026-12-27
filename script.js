@@ -1457,6 +1457,56 @@ function testSaveRecoveryStopConditions()
 
     return results;
 }
+
+// =======================================
+// 保存復旧の停止理由メッセージ
+// =======================================
+function getSaveRecoveryStopMessage(reason)
+{
+    switch(reason)
+    {
+        case "pending-recovery":
+            return (
+                "⚠ 未処理の保存復旧情報があります。\n" +
+                "安全のため保存・同期を停止しています。\n" +
+                "復旧情報とバックアップを確認してください。"
+            );
+
+        case "recovery-not-resolved":
+            return (
+                "⚠ 保存復旧状態を解消できていません。\n" +
+                "保存・同期は停止しています。\n" +
+                "復旧情報と保存状態を確認してください。"
+            );
+
+        case "failed":
+            return (
+                "⚠ 保存データの復元に失敗しました。\n" +
+                "安全のため保存・同期を停止しています。\n" +
+                "バックアップを確認してください。"
+            );
+
+        case "rollback-failed":
+            return (
+                "⚠ 保存データのロールバックに失敗しました。\n" +
+                "保存内容が不完全な可能性があります。\n" +
+                "操作を続けず、バックアップを確認してください。"
+            );
+
+        case "cleanup-failed":
+            return (
+                "⚠ 復旧情報の削除に失敗しました。\n" +
+                "保存・同期を停止しています。\n" +
+                "復旧情報を確認してください。"
+            );
+
+        default:
+            return (
+                "⚠ 保存・同期を停止しています。\n" +
+                "保存復旧状態を確認してください。"
+            );
+    }
+}
 // =======================================
 // 保存復旧の停止警告を表示
 // =======================================
@@ -1502,11 +1552,11 @@ function updateSaveRecoveryStopWarning()
 
     warning.hidden = false;
 
-    warning.textContent =
-        "⚠ 保存・同期を停止しています。\n" +
-        "保存復旧処理が正常に完了しませんでした。\n" +
-        "復旧情報とバックアップを確認してください。";
-
+warning.textContent =
+    getSaveRecoveryStopMessage(
+        saveRecoveryStopState.reason
+    );
+    
     // 復旧情報がある場合のみボタンを表示
     try
     {
