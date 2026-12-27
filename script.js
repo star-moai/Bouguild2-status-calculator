@@ -29984,6 +29984,17 @@ function initializeScrollToTopButton()
         return;
     }
 
+    // ===================================
+    // 必ずbody直下へ配置
+    // ===================================
+    if(button.parentElement !== document.body)
+    {
+        document.body.appendChild(button);
+    }
+
+    // ===================================
+    // ページ先頭へスクロール
+    // ===================================
     button.addEventListener(
         "click",
         () =>
