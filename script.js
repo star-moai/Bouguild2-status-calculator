@@ -27356,10 +27356,10 @@ if(!canWriteWithoutPendingRecovery())
 if(!canContinueCloudSyncAfterRecovery())
 {
     return {
-        status: "stopped"
+        status: "recovery-stopped"
     };
 }
-
+            
 // ===================================
 // クラウドへアップロード
 // ===================================
@@ -27414,10 +27414,10 @@ if(
 if(!canContinueCloudSyncAfterRecovery())
 {
     return {
-        status: "stopped"
+        status: "recovery-stopped"
     };
 }
-
+            
 const result =
     await downloadCloudAutoSyncSnapshot();
 if(result.status === "cancelled")
