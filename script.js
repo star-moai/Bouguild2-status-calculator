@@ -12640,12 +12640,17 @@ function createSavedCharacterBaseContext(savedData)
                 savedData
             ),
 
-        // 以下は今後の独立計算で生成
-        fixedEquipment: [],
-        materialCalculated: null,
-        equipmentCalculated: [],
-        equipmentSlots: 0,
+// 固有装備を保存データから再生成
+fixedEquipment:
+    calculateFixedEquipmentFromData(
+        savedData
+    ),
 
+// 以下は今後の独立計算で生成
+materialCalculated: null,
+equipmentCalculated: [],
+equipmentSlots: 0,
+        
         acquiredSkillIds: [],
         activeSkillIds: [],
         inactiveSkillIds: []
