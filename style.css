@@ -3808,3 +3808,28 @@ button:not(.character-manage-delete) {
 #localSaveConflictWarning[hidden] {
     display: none;
 }
+
+/* クラウド状態と自動同期状態を横並び */
+.cloud-status-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+/* 自動同期表示 */
+#cloudAutoSyncIndicator {
+    font-size: inherit;
+    font-weight: 600;
+}
+
+/* 自動同期ON */
+#cloudAutoSyncIndicator.sync-on {
+    color: #16a34a;
+}
+
+/* 自動同期OFF */
+#cloudAutoSyncIndicator.sync-off {
+    color: #dc2626;
+}
