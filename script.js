@@ -1341,6 +1341,25 @@ function canResumeSavingAfterRecovery()
     return true;
 }
 // =======================================
+// クラウド同期の再開可能条件
+// =======================================
+function canResumeCloudSyncAfterRecovery()
+{
+    // 保存復旧による停止状態
+    if(isSaveRecoveryStopped())
+    {
+        return false;
+    }
+
+    // 保存処理の再開条件
+    if(!canResumeSavingAfterRecovery())
+    {
+        return false;
+    }
+
+    return true;
+}
+// =======================================
 // 保存復旧後の再開条件テスト
 // 本番の保存データは変更しない
 // =======================================
@@ -26789,11 +26808,12 @@ async function startCloudAutoSync()
 // 保存復旧中はクラウド自動処理を開始しない
 // ===================================
 
-if(isSaveRecoveryStopped())
+if(!canResumeCloudSyncAfterRecovery())
 {
     console.warn(
         "[クラウド同期]",
-        "保存復旧の停止状態により開始を中止しました。"
+        "保存復旧または保存競合が未解決のため、" +
+        "開始を中止しました。"
     );
 
     return;
@@ -26985,11 +27005,12 @@ async function resumeCloudAutoSync()
 // 保存復旧が未完了なら自動同期を再開しない
 // ===================================
 
-if(isSaveRecoveryStopped())
+if(!canResumeCloudSyncAfterRecovery())
 {
     console.warn(
         "[クラウド同期]",
-        "保存復旧が未完了のため自動再開を中止しました。"
+        "保存復旧または保存競合が未解決のため、" +
+        "自動再開を中止しました。"
     );
 
     return;
