@@ -1193,14 +1193,19 @@ const saveRecoveryStopState = {
 // =======================================
 function isSaveRecoveryStopped()
 {
+    // 明示的な停止状態
     if(saveRecoveryStopState.stopped)
     {
         return true;
     }
 
+    // 復旧情報の存在確認
     try
     {
-        return hasPendingSaveRecovery();
+        if(hasPendingSaveRecovery())
+        {
+            return true;
+        }
     }
     catch(error)
     {
@@ -1209,10 +1214,12 @@ function isSaveRecoveryStopped()
             error
         );
 
-        // 状態を確認できない場合は安全側で停止
         return true;
     }
+
+    return false;
 }
+
 // =======================================
 // Web Locksを使った復旧状態の再確認
 // =======================================
@@ -1298,9 +1305,7 @@ async function recheckSaveRecoveryState()
 // =======================================
 function canResumeSavingAfterRecovery()
 {
-    // ===================================
-    // 復旧情報の確認
-    // ===================================
+    // 復旧情報が残っている場合は不可
     try
     {
         if(hasPendingSaveRecovery())
@@ -1320,16 +1325,14 @@ function canResumeSavingAfterRecovery()
     catch(error)
     {
         console.error(
-            "[保存復旧] 保存領域の確認失敗:",
+            "[保存復旧] 再開条件の確認失敗:",
             error
         );
 
         return false;
     }
 
-    // ===================================
-    // 別タブ競合の確認
-    // ===================================
+    // 別タブ競合がある場合は不可
     if(localSaveConflictState.detected)
     {
         return false;
