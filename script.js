@@ -11891,6 +11891,114 @@ function getSkillSlotBonus()
         state.activeSkillIds
     );
 }
+// =======================================
+// 装備枠数とスキルを独立同期
+// =======================================
+
+function synchronizeEquipmentSkillsAndSlotsForContext(
+    context
+)
+{
+    if(!context)
+    {
+        return null;
+    }
+
+    // 装備枠数は0から開始
+    context.equipmentSlots = 0;
+
+    const seen = new Set();
+
+    for(let i = 0; i < 65; i++)
+    {
+        const current =
+            context.equipmentSlots;
+
+        // 循環検出
+        if(seen.has(current))
+        {
+            context.equipmentSlots =
+                Math.min(...seen);
+
+            console.warn(
+                "独立計算：装備枠数の循環を検出"
+            );
+
+            break;
+        }
+
+        seen.add(current);
+
+        // ===================================
+        // 獲得スキル
+        // ===================================
+
+        context.acquiredSkillIds =
+            calculateAcquiredSkillsFromContext(
+                context
+            );
+
+        // ===================================
+        // 有効スキル
+        // ===================================
+
+        const activeResult =
+            calculateActiveSkillsFromIds(
+                context.acquiredSkillIds,
+                context.level
+            );
+
+        context.activeSkillIds =
+            activeResult.active;
+
+        context.inactiveSkillIds =
+            activeResult.inactive;
+
+        // ===================================
+        // 装備枠数
+        // ===================================
+
+        const next =
+            calculateEquipmentSlots(
+                Number(context.level),
+                context.activeSkillIds,
+                calculateSkillSlotBonusFromIds(
+                    context.activeSkillIds
+                ),
+                calculateGolemSlotBonusFromMods(
+                    context.golemMods
+                )
+            );
+
+        if(next === current)
+        {
+            break;
+        }
+
+        context.equipmentSlots =
+            next;
+    }
+
+    // 最終枠数に対応したスキルを確定
+    context.acquiredSkillIds =
+        calculateAcquiredSkillsFromContext(
+            context
+        );
+
+    const finalActive =
+        calculateActiveSkillsFromIds(
+            context.acquiredSkillIds,
+            context.level
+        );
+
+    context.activeSkillIds =
+        finalActive.active;
+
+    context.inactiveSkillIds =
+        finalActive.inactive;
+
+    return context;
+}
 
 // =======================================
 // 装備枠数の更新
@@ -12657,12 +12765,17 @@ equipmentSlots: 0,
     };
 
     // 通常装備を独立計算
-    context.equipmentCalculated =
-        calculateEquipmentFromContext(
-            context
-        );
+context.equipmentCalculated =
+    calculateEquipmentFromContext(
+        context
+    );
 
-    return context;
+// 装備枠数とスキルを独立同期
+synchronizeEquipmentSkillsAndSlotsForContext(
+    context
+);
+
+return context;
 }
 // =======================================
 // 現在のキャラクターの獲得スキルを更新
