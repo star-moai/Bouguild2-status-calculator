@@ -4291,3 +4291,40 @@ body.split-view-active .view-layout.mode-split {
         100dvh - var(--view-layout-top, 60px)
     );
 }
+/* =======================================
+   分割表示専用：上書き保存
+======================================= */
+
+#splitOverwriteButton {
+    display: none;
+}
+
+body.split-view-active #splitOverwriteButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-left: auto;
+
+    width: 40px;
+    height: 40px;
+    padding: 0;
+
+    background: white;
+    color: #333;
+
+    border: 1px solid #aaa;
+    border-radius: 6px;
+
+    font-size: 22px;
+    cursor: pointer;
+}
+
+body.split-view-active #splitOverwriteButton:hover {
+    background: #e8f0fe;
+}
+
+body.split-view-active #splitOverwriteButton:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
