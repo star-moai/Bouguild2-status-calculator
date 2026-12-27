@@ -12637,17 +12637,37 @@ const row =
 row.className =
     "normal-equipment-row";
 
-            // 有効・無効
-            row.classList.add(
-                isActive
-                    ? "normal-equipment-active"
-                    : "normal-equipment-inactive"
-            );
-// 装備条件NGなら警告表示
-if(isInvalid)
+// ===================================
+// 装備枠の状態に応じた背景色
+// ===================================
+
+if(!isActive)
 {
+    // 無効な装備枠
     row.classList.add(
+        "normal-equipment-inactive"
+    );
+}
+else if(isInvalid)
+{
+    // 有効枠・装備条件NG
+    row.classList.add(
+        "normal-equipment-active",
         "normal-equipment-invalid"
+    );
+}
+else if(!hasItem)
+{
+    // 有効枠・装備本体なし
+    row.classList.add(
+        "normal-equipment-empty"
+    );
+}
+else
+{
+    // 有効枠・装備条件OK
+    row.classList.add(
+        "normal-equipment-active"
     );
 }
             // 入れ替え対象として選択中
