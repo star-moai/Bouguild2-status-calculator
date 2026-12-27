@@ -29640,17 +29640,132 @@ function initializeSectionCollapsing()
     });
 }
 // =======================================
+// すべての領域を一括開閉
+// =======================================
+function setAllSectionsCollapsed(collapsed)
+{
+    // HTML上の4領域
+    document.querySelectorAll(
+        ".section-toggle-button[data-collapse-target]"
+    ).forEach(button =>
+    {
+        const target =
+            document.getElementById(
+                button.dataset.collapseTarget
+            );
+
+        if(!target)
+        {
+            return;
+        }
+
+        target.classList.toggle(
+            "section-collapsed",
+            collapsed
+        );
+
+        button.textContent =
+            collapsed ? "▶" : "▼";
+
+        button.setAttribute(
+            "aria-expanded",
+            String(!collapsed)
+        );
+
+        button.setAttribute(
+            "aria-label",
+            collapsed
+                ? "領域を展開する"
+                : "領域を折り畳む"
+        );
+    });
+
+    // 動的生成される倍率欄
+    const multiplierIds = [
+        "equipmentMultiplierContent",
+        "itemStatMultiplierContent"
+    ];
+
+    multiplierIds.forEach(id =>
+    {
+        multiplierCollapseState[id] =
+            collapsed;
+
+        const content =
+            document.getElementById(id);
+
+        if(!content)
+        {
+            return;
+        }
+
+        content.classList.toggle(
+            "section-collapsed",
+            collapsed
+        );
+
+        const button =
+            content.previousElementSibling
+                ?.querySelector(
+                    ".section-toggle-button"
+                );
+
+        if(button)
+        {
+            button.textContent =
+                collapsed ? "▶" : "▼";
+
+            button.setAttribute(
+                "aria-expanded",
+                String(!collapsed)
+            );
+
+            button.setAttribute(
+                "aria-label",
+                collapsed
+                    ? "領域を展開する"
+                    : "領域を折り畳む"
+            );
+        }
+    });
+}
+// =======================================
+// 一括開閉ボタンの初期化
+// =======================================
+function initializeAllSectionButtons()
+{
+    document.getElementById(
+        "collapseAllSectionsButton"
+    )?.addEventListener(
+        "click",
+        () => setAllSectionsCollapsed(true)
+    );
+
+    document.getElementById(
+        "expandAllSectionsButton"
+    )?.addEventListener(
+        "click",
+        () => setAllSectionsCollapsed(false)
+    );
+}
+// =======================================
 // 折り畳み機能の初期化
 // =======================================
+function initializeAllCollapsing()
+{
+    initializeSectionCollapsing();
+    initializeAllSectionButtons();
+}
+
 if(document.readyState === "loading")
 {
     document.addEventListener(
         "DOMContentLoaded",
-        initializeSectionCollapsing,
+        initializeAllCollapsing,
         { once: true }
     );
 }
 else
 {
-    initializeSectionCollapsing();
+    initializeAllCollapsing();
 }
