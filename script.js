@@ -19042,6 +19042,86 @@ function normalizeCharacterSelectionsForSave(data)
     return data;
 }
 // =======================================
+// 新規キャラクター用の初期データ
+// =======================================
+function createNewCharacterData()
+{
+    return {
+        npc: "",
+        npcPeriod: "",
+        race: "",
+        previousJob: "",
+        currentJob: "",
+        material: "",
+        personality1: "",
+        personality2: "",
+
+        level: 1,
+        maxLevel: 1,
+
+        attackActionRate: 100,
+        priestMagicRate: 75,
+        mageMagicRate: 75,
+        dragonBreathRate: 50,
+
+        strength: 0,
+        intelligence: 0,
+        spirit: 0,
+        vitality: 0,
+        agility: 0,
+        luck: 0,
+
+        golemMods: [],
+
+        equipment: Array.from(
+            { length: 60 },
+            () => createEmptyEquipment()
+        ),
+
+        materialEquipment: {
+            materialId: null,
+            superRareId: null,
+            title: "(無称号)",
+            gemId: null
+        },
+
+        partySettings: {
+            partySize: 6,
+            position: null,
+            sage: "none",
+            leon: false,
+            lilina: false,
+            georg: false,
+            happyRabbitCount: 0,
+            elfCount: 0,
+            sameGenderCount: 0,
+            oppositeGenderCount: 0,
+            manualLeon: false,
+            manualLilina: false,
+            manualGeorg: false
+        },
+
+        formValues: {
+            npcSelect: "",
+            npcPeriodSelect: "",
+            raceSelect: "",
+            previousJobSelect: "",
+            currentJobSelect: "",
+            materialSelect: "",
+            personality1Select: "",
+            personality2Select: "",
+            levelInput: "1",
+            strengthSelect: "0",
+            intelligenceSelect: "0",
+            spiritSelect: "0",
+            vitalitySelect: "0",
+            agilitySelect: "0",
+            luckSelect: "0"
+        }
+    };
+}
+
+// =======================================
 // キャラクター保存データの取得
 // =======================================
 function getCharacterSaveData()
@@ -29775,8 +29855,8 @@ function initializeAllCollapsing()
 {
     initializeSectionCollapsing();
     initializeAllSectionButtons();
+    initializeNewCharacterButton();
 }
-
 if(document.readyState === "loading")
 {
     document.addEventListener(
@@ -29788,4 +29868,103 @@ if(document.readyState === "loading")
 else
 {
     initializeAllCollapsing();
+}
+// =======================================
+// 新しいキャラクターを作成
+// =======================================
+async function createNewCharacter()
+{
+    // 保存処理が停止している場合は中止
+    if(
+        !characterAutoSaveReady ||
+        !canWriteLocalSave(false) ||
+        characterSlotSaveState.busy ||
+        characterDraftLockSaveBusy
+    )
+    {
+        alert(
+            "現在は新しいキャラクターを作成できません。\n" +
+            "保存状態を確認してください。"
+        );
+        return;
+    }
+
+    const ok = confirm(
+        "新しいキャラクターを作成しますか？\n\n" +
+        "現在編集中の情報はすべてリセットされます。\n" +
+        "保存していない変更は失われます。\n\n" +
+        "保存済みスロットは変更されません。"
+    );
+
+    if(!ok)
+    {
+        return;
+    }
+
+    const data =
+        createNewCharacterData();
+
+    // 新しい編集中データ
+    const draft = {
+        version: SAVE_DATA_VERSION,
+        savedAt: new Date().toISOString(),
+        currentSaveSlot: null,
+        data
+    };
+
+    // Web Locksで編集中データのみ保存
+    const success =
+        await writeSaveStorageWithLock(
+            SAVE_STORAGE_KEYS.draft,
+            draft
+        );
+
+    if(!success)
+    {
+        alert(
+            "新しいキャラクターの作成に失敗しました。\n" +
+            "現在の情報は維持されています。"
+        );
+        return;
+    }
+
+    // 自動保存の古い比較情報を破棄
+    lastCharacterDraftSnapshot = null;
+
+    // 新規データを画面に反映
+    applyCharacterSaveData(data);
+
+    // スロットとの紐づけを解除
+    currentSaveSlot = null;
+    updateCurrentSaveSlotDisplay();
+
+    // 6か所すべて展開
+    setAllSectionsCollapsed(false);
+
+    // 新規作成後の画面内容を自動保存
+    await saveCharacterDraftWithLock();
+
+    console.log(
+        "新しいキャラクターを作成しました"
+    );
+}
+// =======================================
+// 新規キャラクター作成ボタン
+// =======================================
+function initializeNewCharacterButton()
+{
+    const button =
+        document.getElementById(
+            "newCharacterButton"
+        );
+
+    if(!button)
+    {
+        return;
+    }
+
+    button.addEventListener(
+        "click",
+        createNewCharacter
+    );
 }
