@@ -1397,14 +1397,20 @@ function updateCloudRecoveryStoppedStatus()
         return false;
     }
 
+    const priority =
+        getSaveWarningPriority();
+
     const message =
-        "⚠ 保存復旧または保存競合が未解決です。\n" +
-        "クラウド自動同期を停止しています。\n" +
-        "保存状態を確認してください。";
+        priority === "recovery"
+            ? "⏸ 保存復旧のためクラウド同期停止中"
+            : "⚠ 保存復旧または保存競合が未解決です。\n" +
+              "クラウド同期を停止しています。";
 
     setCloudAutoSyncStatus(
         message,
-        "error"
+        priority === "recovery"
+            ? "idle"
+            : "error"
     );
 
     return true;
@@ -1637,6 +1643,11 @@ function updateAllSaveWarnings()
 {
     updateSaveRecoveryStopWarning();
     updateLocalSaveConflictWarning();
+
+    if(isSaveRecoveryStopped())
+    {
+        updateCloudRecoveryStoppedStatus();
+    }
 }
 // =======================================
 // 保存復旧停止状態の再確認
