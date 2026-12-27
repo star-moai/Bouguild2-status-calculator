@@ -3884,6 +3884,7 @@ button:not(.character-manage-delete) {
 /* 領域の一括開閉ボタン */
 .section-collapse-toolbar {
     display: flex;
+    justify-content: flex-end;
     gap: 6px;
     flex-wrap: wrap;
     margin: 8px 0;
