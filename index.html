@@ -54,8 +54,21 @@
     <div id="currentSaveSlotLabel">
         保存スロット：なし
     </div>
-<div id="cloudAuthStatus">
-    クラウド：未ログイン
+<!-- クラウドログイン・自動同期状態 -->
+<div class="cloud-status-line">
+
+    <span id="cloudAuthStatus">
+        クラウド：未ログイン
+    </span>
+
+    <span
+        id="cloudAutoSyncIndicator"
+        class="sync-off"
+        hidden
+    >
+        自動同期OFF
+    </span>
+
 </div>
 <!-- ===================================
      複数タブ警告
