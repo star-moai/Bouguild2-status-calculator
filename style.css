@@ -4330,3 +4330,121 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
 }
+/* =======================================
+   出力タブ：ステータス表示
+======================================= */
+
+.output-section {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #ddd;
+}
+
+.output-section h3 {
+    margin: 0 0 16px;
+    font-size: 17px;
+}
+
+/* =======================================
+   行動率
+======================================= */
+
+.output-action-row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 55px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.output-action-label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.output-action-bar {
+    height: 8px;
+    background: #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.output-action-fill {
+    height: 100%;
+    background: #1677ff;
+    border-radius: 8px;
+}
+
+.output-action-value {
+    text-align: right;
+    font-size: 14px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* =======================================
+   基本能力値
+======================================= */
+
+.output-base-stat-row {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.output-base-stat-name {
+    font-size: 15px;
+}
+
+.output-base-stat-values {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.output-base-stat-total {
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.output-base-stat-detail {
+    font-size: 13px;
+    color: #555;
+}
+
+.output-base-stat-actual {
+    color: #89929e;
+    font-size: 12px;
+}
+
+/* =======================================
+   狭い画面
+======================================= */
+
+@media (max-width: 600px) {
+
+    .output-action-row {
+        grid-template-columns: 1fr 55px;
+        gap: 6px 10px;
+    }
+
+    .output-action-label {
+        grid-column: 1 / -1;
+    }
+
+    .output-action-bar {
+        grid-column: 1;
+    }
+
+    .output-action-value {
+        grid-column: 2;
+    }
+
+    .output-base-stat-row {
+        grid-template-columns: 55px minmax(0, 1fr);
+        gap: 8px;
+    }
+}
