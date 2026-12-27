@@ -4138,3 +4138,39 @@ body:has(.view-layout.mode-split) {
     }
 
 }
+/* =======================================
+   横並びモード：左右独立スクロール
+======================================= */
+
+@media (min-width: 1201px) {
+
+    .view-layout.mode-split {
+        align-items: start;
+    }
+
+    .view-layout.mode-split > .view-panel {
+        height: calc(100vh - 24px);
+        min-height: 0;
+
+        overflow-y: auto;
+        overflow-x: hidden;
+
+        overscroll-behavior-y: contain;
+
+        scrollbar-gutter: stable;
+    }
+
+}
+
+/* =======================================
+   縦並びモード：通常スクロール
+======================================= */
+
+@media (max-width: 1200px) {
+
+    .view-layout.mode-split > .view-panel {
+        height: auto;
+        overflow: visible;
+    }
+
+}
