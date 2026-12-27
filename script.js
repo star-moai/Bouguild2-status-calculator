@@ -12080,11 +12080,12 @@ function getSkillId(skill)
         : null;
 }
 // =======================================
-// 装備の追加スキルを収集
+// 装備の追加スキルを独立して収集
 // =======================================
 
-function collectAdditionalEquipmentSkills(
-    skillLists
+function collectAdditionalEquipmentSkillsFromContext(
+    skillLists,
+    context
 )
 {
     // ===================================
@@ -12092,7 +12093,7 @@ function collectAdditionalEquipmentSkills(
     // ===================================
 
     const material =
-        state.materialCalculated;
+        context.materialCalculated;
 
     if(
         material &&
@@ -12108,9 +12109,13 @@ function collectAdditionalEquipmentSkills(
 
         if(superRare)
         {
-            const skillIds = superRare.スキル ?? [];
+            const skillIds =
+                superRare.スキル ?? [];
+
             skillLists.push(
-                Array.isArray(skillIds) ? skillIds : [skillIds]
+                Array.isArray(skillIds)
+                    ? [...skillIds]
+                    : [skillIds]
             );
         }
     }
@@ -12119,22 +12124,21 @@ function collectAdditionalEquipmentSkills(
     // ② 通常装備
     // ===================================
 
-    state.equipment.forEach(
+    (context.equipment ?? []).forEach(
         (equipment, index) =>
         {
-            // ---------------------------
             // 有効な装備枠か確認
-            // ---------------------------
-
-            if(!isNormalEquipmentEffective(index))
+            if(
+                !isNormalEquipmentEffectiveForContext(
+                    index,
+                    context
+                )
+            )
             {
                 return;
             }
 
-            // ---------------------------
             // 装備本体が未設定
-            // ---------------------------
-
             if(
                 !equipment ||
                 equipment.itemId == null
@@ -12143,22 +12147,18 @@ function collectAdditionalEquipmentSkills(
                 return;
             }
 
-            // ---------------------------
             // 計算済み装備情報
-            // ---------------------------
-
             const calculated =
-                state.equipmentCalculated[index];
+                context.equipmentCalculated?.[
+                    index
+                ];
 
             if(!calculated)
             {
                 return;
             }
 
-            // ---------------------------
             // 装備スキルを取得
-            // ---------------------------
-
             const skillIds =
                 calculated.skillIds ?? [];
 
@@ -12168,6 +12168,34 @@ function collectAdditionalEquipmentSkills(
                     [...skillIds]
                 );
             }
+        }
+    );
+}
+// =======================================
+// 現在の装備から追加スキルを収集
+// =======================================
+
+function collectAdditionalEquipmentSkills(
+    skillLists
+)
+{
+    collectAdditionalEquipmentSkillsFromContext(
+        skillLists,
+        {
+            materialCalculated:
+                state.materialCalculated,
+
+            equipment:
+                state.equipment,
+
+            equipmentCalculated:
+                state.equipmentCalculated,
+
+            equipmentSlots:
+                state.equipmentSlots,
+
+            character:
+                getCurrentEquipmentCharacter()
         }
     );
 }
