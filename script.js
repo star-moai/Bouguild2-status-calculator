@@ -12754,8 +12754,10 @@ fixedEquipment:
         savedData
     ),
 
-// 以下は今後の独立計算で生成
-materialCalculated: null,
+materialCalculated:
+    calculateMaterialFromSettings(
+        savedData.materialEquipment
+    ),
 equipmentCalculated: [],
 equipmentSlots: 0,
         
@@ -14639,32 +14641,41 @@ function calculateEquipmentFromContext(context)
     );
 }
 // =======================================
-// 魔造素材の能力値計算
+// 魔造素材の独立計算
+// =======================================
+
+function calculateMaterialFromSettings(settings)
+{
+    if(
+        !settings ||
+        settings.materialId == null
+    )
+    {
+        return null;
+    }
+
+    return calculateSingleEquipment(
+        -1,
+        {
+            itemId: settings.materialId,
+            superRareId: settings.superRareId,
+            title: settings.title,
+            gemId: settings.gemId,
+
+            // 魔造素材にはパンドラなし
+            pandora: false
+        }
+    );
+}
+// =======================================
+// 現在の魔造素材計算結果を更新
 // =======================================
 
 function updateMaterialCalculated()
 {
-    const settings =
-        state.materialEquipment;
-
-    if(settings.materialId == null)
-    {
-        state.materialCalculated = null;
-        return;
-    }
-
     state.materialCalculated =
-        calculateSingleEquipment(
-            -1,
-            {
-                itemId: settings.materialId,
-                superRareId: settings.superRareId,
-                title: settings.title,
-                gemId: settings.gemId,
-
-                // 魔造素材にはパンドラなし
-                pandora: false
-            }
+        calculateMaterialFromSettings(
+            state.materialEquipment
         );
 }
 // =======================================
