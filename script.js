@@ -1280,13 +1280,9 @@ async function recheckSaveRecoveryState()
 
     if(result.status === "pending")
     {
-        saveRecoveryStopState.stopped = true;
-        saveRecoveryStopState.reason =
-            "pending-recovery";
-
-        characterAutoSaveReady = false;
-
-        updateSaveRecoveryStopWarning();
+        stopAutomaticSavingForRecovery(
+            "pending-recovery"
+        );
 
         return {
             status: "pending"
@@ -1591,6 +1587,52 @@ function initializeSaveRecoveryStorageMonitor()
     );
 }
 // =======================================
+// 保存復旧による自動処理の停止
+// =======================================
+function stopAutomaticSavingForRecovery(
+    reason = "pending-recovery"
+)
+{
+    saveRecoveryStopState.stopped = true;
+    saveRecoveryStopState.reason = reason;
+
+    characterAutoSaveReady = false;
+
+    updateSaveRecoveryStopWarning();
+
+    const message =
+        "⚠ 保存復旧情報が残っています。\n" +
+        "安全のため保存・同期を停止しました。\n" +
+        "復旧情報とバックアップを確認してください。";
+
+    if(
+        cloudAutoSyncState.enabled ||
+        cloudAutoSyncState.starting ||
+        cloudAutoSyncState.busy
+    )
+    {
+        stopCloudAutoSync(message, true);
+    }
+
+    if(
+        cloudAutoUploadState.enabled ||
+        cloudAutoUploadState.starting ||
+        cloudAutoUploadState.busy
+    )
+    {
+        stopCloudAutoUpload(message);
+    }
+
+    if(
+        cloudAutoDownloadState.enabled ||
+        cloudAutoDownloadState.starting ||
+        cloudAutoDownloadState.busy
+    )
+    {
+        stopCloudAutoDownload(message);
+    }
+}
+// =======================================
 // 復元失敗時の保存・同期停止
 // =======================================
 function stopSavingAfterRecoveryFailure(status)
@@ -1605,55 +1647,11 @@ function stopSavingAfterRecoveryFailure(status)
     {
         return;
     }
-// 停止状態を記録
-saveRecoveryStopState.stopped = true;
-saveRecoveryStopState.reason = status;
 
-// 画面警告を更新
-updateSaveRecoveryStopWarning();
-    // 自動保存を停止
-    characterAutoSaveReady = false;
-
-    const message =
-        "⚠ 保存復旧処理が正常に完了しませんでした。\n" +
-        "安全のため保存・同期を停止しました。\n" +
-        "バックアップと復旧情報を確認してください。";
-
-    // クラウド双方向自動同期を停止
-    if(
-        cloudAutoSyncState.enabled ||
-        cloudAutoSyncState.starting ||
-        cloudAutoSyncState.busy
-    )
-    {
-        stopCloudAutoSync(
-            message,
-            true
-        );
-    }
-
-    // 旧方式の自動アップロードを停止
-    if(
-        cloudAutoUploadState.enabled ||
-        cloudAutoUploadState.starting ||
-        cloudAutoUploadState.busy
-    )
-    {
-        stopCloudAutoUpload(message);
-    }
-
-    // 旧方式の自動ダウンロードを停止
-    if(
-        cloudAutoDownloadState.enabled ||
-        cloudAutoDownloadState.starting ||
-        cloudAutoDownloadState.busy
-    )
-    {
-        stopCloudAutoDownload(message);
-    }
+    stopAutomaticSavingForRecovery(status);
 
     console.error(
-        "[保存復旧] 保存・同期を停止:",
+        "[保存復旧] 復元失敗による停止:",
         status
     );
 }
