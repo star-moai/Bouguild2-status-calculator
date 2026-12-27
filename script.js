@@ -1463,6 +1463,40 @@ function testSaveRecoveryStopConditions()
 // =======================================
 function getSaveRecoveryStopMessage(reason)
 {
+// ===================================
+// 復旧情報が存在しない場合
+// ===================================
+
+let pendingRecovery = false;
+
+try
+{
+    pendingRecovery =
+        hasPendingSaveRecovery();
+}
+catch(error)
+{
+    console.error(
+        "[保存復旧] 復旧情報の確認失敗:",
+        error
+    );
+
+    return (
+        "⚠ 保存状態を確認できません。\n" +
+        "保存・同期を停止しています。\n" +
+        "ブラウザーの保存領域を確認してください。"
+    );
+}
+
+if(!pendingRecovery)
+{
+    return (
+        "⚠ 保存・同期が停止しています。\n" +
+        "未処理の復旧情報はありません。\n" +
+        "保存データとバックアップを確認し、" +
+        "問題がなければページを再読み込みしてください。"
+    );
+}
     switch(reason)
     {
         case "pending-recovery":
