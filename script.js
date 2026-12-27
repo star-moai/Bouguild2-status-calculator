@@ -12384,6 +12384,58 @@ function calculateAcquiredSkillsFromContext(
     );
 }
 // =======================================
+// 保存データの基本計算コンテキスト
+// =======================================
+
+function createSavedCharacterBaseContext(savedData)
+{
+    if(
+        !savedData ||
+        typeof savedData !== "object"
+    )
+    {
+        return null;
+    }
+
+    return {
+        // 保存データのコピー
+        data:
+            structuredClone(savedData),
+
+        // レベル
+        level:
+            Number(savedData.level) || 1,
+
+        // 通常装備
+        equipment:
+            structuredClone(
+                savedData.equipment ?? []
+            ),
+
+        // ゴーレム改造
+        golemMods:
+            structuredClone(
+                savedData.golemMods ?? []
+            ),
+
+        // 装備条件判定用キャラクター
+        character:
+            getEquipmentCharacterFromData(
+                savedData
+            ),
+
+        // 以下は今後の独立計算で生成
+        fixedEquipment: [],
+        materialCalculated: null,
+        equipmentCalculated: [],
+        equipmentSlots: 0,
+
+        acquiredSkillIds: [],
+        activeSkillIds: [],
+        inactiveSkillIds: []
+    };
+}
+// =======================================
 // 現在のキャラクターの獲得スキルを更新
 // =======================================
 
