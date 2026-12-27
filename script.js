@@ -12068,16 +12068,15 @@ function formatMultiplierDisplay(value)
     );
 }
 // =======================================
-// スキルから装備倍率を計算
+// スキルから装備倍率を独立計算
 // =======================================
 
-function calculateEquipmentMultipliers()
+function calculateEquipmentMultipliersFromValues(
+    activeSkillIds,
+    level
+)
 {
     const result = {};
-
-    // -----------------------------------
-    // 全装備倍率を1倍で初期化
-    // -----------------------------------
 
     EQUIPMENT_MULTIPLIER_TARGETS.forEach(
         target =>
@@ -12086,20 +12085,12 @@ function calculateEquipmentMultipliers()
         }
     );
 
-    // -----------------------------------
-    // 現在有効なスキル
-    // -----------------------------------
-
     const activeIds = new Set(
-        (state.activeSkillIds ?? []).map(Number)
+        (activeSkillIds ?? []).map(Number)
     );
 
-    const level =
-        Number(state.level) || 1;
-
-    // -----------------------------------
-    // スキルを確認
-    // -----------------------------------
+    const numericLevel =
+        Number(level) || 1;
 
     skillData.forEach(
         skill =>
@@ -12123,7 +12114,6 @@ function calculateEquipmentMultipliers()
                     const target =
                         effect.対象;
 
-                    // 対象外の能力値
                     if(
                         !EQUIPMENT_MULTIPLIER_TARGETS
                             .includes(target)
@@ -12142,37 +12132,24 @@ function calculateEquipmentMultipliers()
 
                     let multiplier = 1;
 
-                    // ===================
-                    // 乗算
-                    // ===================
-
-                    if(effect.効果タイプ === "乗算")
+                    if(
+                        effect.効果タイプ === "乗算"
+                    )
                     {
                         multiplier = value;
                     }
-
-                    // ===================
-                    // レベル乗算
-                    // ===================
-
                     else if(
                         effect.効果タイプ ===
                         "レベル乗算"
                     )
                     {
                         multiplier =
-                            1 + level * value;
+                            1 + numericLevel * value;
                     }
-
-                    // その他の効果タイプ
                     else
                     {
                         return;
                     }
-
-                    // ===================
-                    // 倍率を累積
-                    // ===================
 
                     result[target] =
                         normalizeCalculatedNumber(
@@ -12186,6 +12163,18 @@ function calculateEquipmentMultipliers()
 
     return result;
 }
+
+// =======================================
+// 現在の装備倍率を計算
+// =======================================
+
+function calculateEquipmentMultipliers()
+{
+    return calculateEquipmentMultipliersFromValues(
+        state.activeSkillIds,
+        state.level
+    );
+}
 // =======================================
 // 装備倍率の更新
 // =======================================
@@ -12196,16 +12185,14 @@ function updateEquipmentMultipliers()
         calculateEquipmentMultipliers();
 }
 // =======================================
-// アイテムステータス倍率の計算
+// アイテムステータス倍率を独立計算
 // =======================================
 
-function calculateItemStatMultipliers()
+function calculateItemStatMultipliersFromIds(
+    activeSkillIds
+)
 {
     const result = {};
-
-    // -----------------------------------
-    // すべて1倍で初期化
-    // -----------------------------------
 
     ITEM_STAT_MULTIPLIER_TARGETS.forEach(
         statName =>
@@ -12214,46 +12201,32 @@ function calculateItemStatMultipliers()
         }
     );
 
-    // -----------------------------------
-    // 有効スキル
-    // -----------------------------------
-
     const activeIds = new Set(
-        (state.activeSkillIds ?? []).map(Number)
+        (activeSkillIds ?? []).map(Number)
     );
-
-    // -----------------------------------
-    // スキルを確認
-    // -----------------------------------
 
     skillData.forEach(
         skill =>
         {
-            // 有効でないスキル
             if(!activeIds.has(Number(skill.id)))
             {
                 return;
             }
 
-// ===================================
-// スキル分類の判定
-// ===================================
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
 
-const categories =
-    Array.isArray(skill.スキル分類)
-        ? skill.スキル分類
-        : [skill.スキル分類];
+            if(
+                !categories.includes(
+                    "アイテムステータス倍率"
+                )
+            )
+            {
+                return;
+            }
 
-if(
-    !categories.includes(
-        "アイテムステータス倍率"
-    )
-)
-{
-    return;
-}
-
-            // 効果詳細
             const effects =
                 skill.効果詳細 ?? [];
 
@@ -12268,7 +12241,6 @@ if(
                     const target =
                         effect.対象;
 
-                    // 対象能力値か確認
                     if(
                         !ITEM_STAT_MULTIPLIER_TARGETS
                             .includes(target)
@@ -12277,7 +12249,6 @@ if(
                         return;
                     }
 
-                    // 乗算のみ
                     if(
                         effect.効果タイプ !== "乗算"
                     )
@@ -12293,7 +12264,6 @@ if(
                         return;
                     }
 
-                    // 倍率を累積
                     result[target] =
                         normalizeCalculatedNumber(
                             result[target] * value
@@ -12304,6 +12274,17 @@ if(
     );
 
     return result;
+}
+
+// =======================================
+// 現在のアイテムステータス倍率を計算
+// =======================================
+
+function calculateItemStatMultipliers()
+{
+    return calculateItemStatMultipliersFromIds(
+        state.activeSkillIds
+    );
 }
 // =======================================
 // アイテムステータス倍率を更新
@@ -12776,6 +12757,19 @@ context.equipmentCalculated =
 synchronizeEquipmentSkillsAndSlotsForContext(
     context
 );
+
+// 装備倍率
+context.equipmentMultipliers =
+    calculateEquipmentMultipliersFromValues(
+        context.activeSkillIds,
+        context.level
+    );
+
+// アイテムステータス倍率
+context.itemStatMultipliers =
+    calculateItemStatMultipliersFromIds(
+        context.activeSkillIds
+    );
 
 return context;
 }
