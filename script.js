@@ -22239,7 +22239,7 @@ function updateCloudAuthUI(user)
         document.getElementById(
             "cloudAuthStatus"
         );
-
+    updateCloudAutoSyncIndicator();
     const loginForm =
         document.getElementById(
             "cloudLoginForm"
@@ -25903,6 +25903,7 @@ button.disabled =
         sync.busy
     );
 }
+updateCloudAutoSyncIndicator();    
 }
 // =======================================
 // 双方向同期の実行継続を確認
@@ -29281,30 +29282,50 @@ if(isSaveRecoveryStopped())
 // =======================================
 function updateCloudAutoSyncIndicator()
 {
-    const element =
+    const indicator =
         document.getElementById(
             "cloudAutoSyncIndicator"
         );
 
-    if(!element)
+    const authStatus =
+        document.getElementById(
+            "cloudAuthStatus"
+        );
+
+    if(!indicator || !authStatus)
     {
         return;
     }
 
+    // ログイン状態は既存の表示から判定
+    const loggedIn =
+        authStatus.textContent.includes(
+            "ログイン中"
+        );
+
+    // 未ログインなら表示しない
+    indicator.hidden = !loggedIn;
+
+    if(!loggedIn)
+    {
+        return;
+    }
+
+    // 自動同期の実際の状態
     const enabled =
         cloudAutoSyncState.enabled === true;
 
-    element.textContent =
+    indicator.textContent =
         enabled
             ? "自動同期ON"
             : "自動同期OFF";
 
-    element.classList.toggle(
+    indicator.classList.toggle(
         "sync-on",
         enabled
     );
 
-    element.classList.toggle(
+    indicator.classList.toggle(
         "sync-off",
         !enabled
     );
