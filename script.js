@@ -30884,6 +30884,26 @@ else
     initializeCharacterBasicOutput();
 }
 // =======================================
+// 追加ダメージの関連スキル
+// =======================================
+
+function getAdditionalDamageSkills()
+{
+    return skillData.filter(
+        skill =>
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            return categories.includes(
+                "追加ダメージ"
+            );
+        }
+    );
+}
+// =======================================
 // 追加ダメージの出力表示
 // =======================================
 
@@ -30944,11 +30964,26 @@ function updateAdditionalDamageOutput()
     detail.textContent =
         `(${baseText} × ${multiplierText}倍)`;
 
-    row.append(
-        label,
-        value,
-        detail
+// ===================================
+// スキル逆引きボタン
+// ===================================
+
+const skillButton =
+    createSkillReverseButton(
+        "追加ダメージ",
+        getAdditionalDamageSkills
     );
 
-    area.appendChild(row);
+// ===================================
+// 表示
+// ===================================
+
+row.append(
+    label,
+    value,
+    detail,
+    skillButton
+);
+
+area.appendChild(row);
 }
