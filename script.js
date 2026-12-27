@@ -7099,68 +7099,64 @@ console.log(
     }
     updateFixedEquipment();
 }
-function updatePersonality1(
-    selectedNpc
-)
+// =======================================
+// 個性1の選択肢更新
+// =======================================
+function updatePersonality1(selectedNpc)
 {
     const select =
         document.getElementById(
             "personality1Select"
         );
 
-    select.innerHTML = "";
+    // 現在の選択値を退避
+    const previousValue = select.value;
 
+    // 選択肢を初期化
+    select.innerHTML = "";
     select.add(
-        new Option(
-            "",
-            ""
-        )
+        new Option("", "")
     );
 
-    // NPC不可
-
-    if(
-        selectedNpc !==
-        "ユーザーメイク"
-    )
+    // ===================================
+    // NPCでは使用不可
+    // ===================================
+    if(selectedNpc !== "ユーザーメイク")
     {
         select.disabled = true;
-
+        state.personality1 = "";
         return;
     }
 
-    // 魔造生物不可
+    // ===================================
+    // 魔造生物では使用不可
+    // ===================================
+    const raceSelect =
+        document.getElementById(
+            "raceSelect"
+        );
 
     const raceText =
-        document
-        .getElementById(
-            "raceSelect"
-        )
-        .options[
-            document
-            .getElementById(
-                "raceSelect"
-            )
-            .selectedIndex
+        raceSelect.options[
+            raceSelect.selectedIndex
         ]?.text;
 
-    if(
-        raceText ===
-        "魔造生物"
-    )
+    if(raceText === "魔造生物")
     {
         select.disabled = true;
-
+        state.personality1 = "";
         return;
     }
 
+    // ===================================
+    // 通常種族では選択可能
+    // ===================================
     select.disabled = false;
 
     const personalities =
         itemData.filter(
             item =>
-                item.大分類 ===
-                "個性1"
+                item.大分類 === "個性1"
         );
 
     personalities.forEach(
@@ -7174,6 +7170,23 @@ function updatePersonality1(
             );
         }
     );
+
+    // ===================================
+    // 以前の選択値が有効なら復元
+    // ===================================
+    const exists =
+        Array.from(select.options).some(
+            option =>
+                option.value === previousValue
+        );
+
+    if(exists)
+    {
+        select.value = previousValue;
+    }
+
+    // stateと選択欄を一致させる
+    state.personality1 = select.value;
 }
 function updatePersonality2(
     selectedNpc
