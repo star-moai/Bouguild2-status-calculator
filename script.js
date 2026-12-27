@@ -19057,7 +19057,7 @@ function normalizeCharacterSelectionsForSave(data)
 function createNewCharacterData()
 {
     return {
-        npc: "",
+        npc: "ユーザーメイク",
         npcPeriod: "",
         race: "",
         previousJob: "",
@@ -19112,7 +19112,7 @@ function createNewCharacterData()
         },
 
         formValues: {
-            npcSelect: "",
+            npcSelect: "ユーザーメイク",
             npcPeriodSelect: "",
             raceSelect: "",
             previousJobSelect: "",
