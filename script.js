@@ -1551,7 +1551,7 @@ function initializeSaveRecoveryStorageMonitor()
 
     window.addEventListener(
         "storage",
-        event =>
+        async event =>
         {
             if(event.key !== SAVE_RECOVERY_KEY)
             {
@@ -1559,16 +1559,31 @@ function initializeSaveRecoveryStorageMonitor()
             }
 
             // ===================================
-            // 復旧情報の変更を検出
+            // 保存処理完了後の復旧状態を確認
             // ===================================
 
-            // 正常な保存処理中の一時的な
-            // 復旧情報を異常扱いしないため、
-            // ここでは停止状態を変更しない。
+            const result =
+                await recheckSaveRecoveryState();
 
-            console.debug(
-                "[保存復旧] 復旧情報の変更を検出"
-            );
+            if(result.status === "pending")
+            {
+                console.warn(
+                    "[保存復旧]",
+                    "未処理の復旧情報を検出しました。"
+                );
+            }
+
+            if(
+                result.status === "unsupported" ||
+                result.status === "error"
+            )
+            {
+                console.warn(
+                    "[保存復旧]",
+                    "復旧状態を安全に確認できませんでした。",
+                    result.status
+                );
+            }
 
             // 復旧画面が開いている場合は更新
             refreshSaveRecoveryDialog();
