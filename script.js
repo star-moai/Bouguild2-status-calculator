@@ -8224,13 +8224,14 @@ function calculateFixedEquipmentFromData(data)
     // 現職
     // ===================================
 
-    const currentJob =
-        jobData.find(
-            j =>
-                String(j.id) ===
-                String(data.currentJob)
-        );
-
+const currentJob =
+    jobData.find(
+        j =>
+            String(j.id) ===
+                String(data.currentJob) ||
+            j.職業名 === data.currentJob
+    );
+    
     if(currentJob)
     {
         items.push({
@@ -8247,6 +8248,7 @@ function calculateFixedEquipmentFromData(data)
     if(
         data.previousJob === "" ||
         data.previousJob == null ||
+        String(data.previousJob) === "0" ||
         data.previousJob === "未転職"
     )
     {
@@ -8258,13 +8260,14 @@ function calculateFixedEquipmentFromData(data)
     }
     else
     {
-        const previousJob =
-            jobData.find(
-                j =>
-                    String(j.id) ===
-                    String(data.previousJob)
-            );
-
+const previousJob =
+    jobData.find(
+        j =>
+            String(j.id) ===
+                String(data.previousJob) ||
+            j.職業名 === data.previousJob
+    );
+        
         if(previousJob)
         {
             items.push({
