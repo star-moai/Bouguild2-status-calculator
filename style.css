@@ -3933,3 +3933,54 @@ button:not(.character-manage-delete) {
 #newCharacterButton:hover {
     background: #e8f0fe;
 }
+/* =======================================
+   ページ先頭へ戻るボタン
+======================================= */
+
+#scrollToTopButton {
+    position: fixed;
+
+    /* 画面右端 */
+    right: 12px;
+
+    /* 画面下から約30% */
+    bottom: 30%;
+
+    width: 40px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    font-size: 24px;
+    font-weight: bold;
+
+    color: #ffffff;
+    background: rgba(100, 116, 139, 0.45);
+
+    border: none;
+    border-radius: 6px;
+
+    cursor: pointer;
+    z-index: 900;
+
+    transition:
+        background-color 0.2s,
+        opacity 0.2s;
+}
+
+#scrollToTopButton:hover {
+    background: rgba(100, 116, 139, 0.7);
+}
+
+#scrollToTopButton:active {
+    background: rgba(100, 116, 139, 0.85);
+}
+
+#scrollToTopButton:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
