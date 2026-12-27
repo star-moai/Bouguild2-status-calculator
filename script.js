@@ -8187,6 +8187,219 @@ function renderGolemGroup(
         0
     );
 }
+// =======================================
+// キャラクターデータから固有装備を生成
+// =======================================
+
+function calculateFixedEquipmentFromData(data)
+{
+    if(!data)
+    {
+        return [];
+    }
+
+    const items = [];
+
+    // ===================================
+    // 種族
+    // ===================================
+
+    const race =
+        raceData.find(
+            r =>
+                String(r.id) ===
+                String(data.race)
+        );
+
+    if(race)
+    {
+        items.push({
+            type: "race",
+            id: race.id,
+            name: race.種族名
+        });
+    }
+
+    // ===================================
+    // 現職
+    // ===================================
+
+    const currentJob =
+        jobData.find(
+            j =>
+                String(j.id) ===
+                String(data.currentJob)
+        );
+
+    if(currentJob)
+    {
+        items.push({
+            type: "currentJob",
+            id: currentJob.id,
+            name: currentJob.職業名
+        });
+    }
+
+    // ===================================
+    // 前職
+    // ===================================
+
+    if(
+        data.previousJob === "" ||
+        data.previousJob == null ||
+        data.previousJob === "未転職"
+    )
+    {
+        items.push({
+            type: "untransferred",
+            id: null,
+            name: "未転職"
+        });
+    }
+    else
+    {
+        const previousJob =
+            jobData.find(
+                j =>
+                    String(j.id) ===
+                    String(data.previousJob)
+            );
+
+        if(previousJob)
+        {
+            items.push({
+                type: "previousJob",
+                id: previousJob.id,
+                name: previousJob.職業名
+            });
+        }
+    }
+
+    // ===================================
+    // 個性1・個性2
+    // ===================================
+
+    [
+        ["personality1", "personality1"],
+        ["personality2", "personality2"]
+    ].forEach(
+        ([key, group]) =>
+        {
+            const item =
+                itemData.find(
+                    x =>
+                        String(x.id) ===
+                        String(data[key])
+                );
+
+            if(item)
+            {
+                items.push({
+                    type: "item",
+                    group,
+                    id: item.id,
+                    name: item.装備名
+                });
+            }
+        }
+    );
+
+    // ===================================
+    // NPC固有装備
+    // ===================================
+
+    if(
+        data.npc &&
+        data.npc !== "ユーザーメイク"
+    )
+    {
+        const versions =
+            npcData.filter(
+                npc =>
+                    npc.名前 === data.npc
+            );
+
+        const currentNpc =
+            versions.length === 1
+                ? versions[0]
+                : versions.find(
+                    npc =>
+                        String(npc.id) ===
+                        String(data.npcPeriod)
+                );
+
+        (currentNpc?.固有装備 ?? []).forEach(
+            id =>
+            {
+                const item =
+                    itemData.find(
+                        x =>
+                            String(x.id) ===
+                            String(id)
+                    );
+
+                if(item)
+                {
+                    items.push({
+                        type: "item",
+                        group: "npcEquipment",
+                        id: item.id,
+                        name: item.装備名
+                    });
+                }
+            }
+        );
+    }
+
+    // ===================================
+    // 魔造素材
+    // ===================================
+
+    const material =
+        itemData.find(
+            x =>
+                String(x.id) ===
+                String(data.material)
+        );
+
+    if(material)
+    {
+        items.push({
+            type: "item",
+            group: "material",
+            id: material.id,
+            name: material.装備名
+        });
+    }
+
+    // ===================================
+    // ゴーレム改造
+    // ===================================
+
+    (data.golemMods ?? []).forEach(
+        id =>
+        {
+            const mod =
+                golemModData.find(
+                    x =>
+                        String(x.id) ===
+                        String(id)
+                );
+
+            if(mod)
+            {
+                items.push({
+                    type: "golem",
+                    group: "golem",
+                    id: mod.id,
+                    name: mod.名称
+                });
+            }
+        }
+    );
+
+    return items;
+}
 function updateFixedEquipment()
 {
     const area =
