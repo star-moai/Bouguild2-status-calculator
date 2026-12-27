@@ -1214,6 +1214,24 @@ function isSaveRecoveryStopped()
     }
 }
 // =======================================
+// 手動保存操作の許可判定
+// =======================================
+function canPerformManualSaveOperation()
+{
+    if(!isSaveRecoveryStopped())
+    {
+        return true;
+    }
+
+    alert(
+        "⚠ 保存復旧処理が完了していないため、" +
+        "保存データの変更を中止しました。\n\n" +
+        "復旧情報とバックアップを確認してください。"
+    );
+
+    return false;
+}
+// =======================================
 // 保存復旧の停止判定テスト
 // 本番の保存データは変更しない
 // =======================================
@@ -17689,6 +17707,10 @@ async function saveCharacterToSlot(
     saveName = undefined
 )
 {
+if(!canPerformManualSaveOperation())
+{
+    return;
+}
 // 保存処理中なら新しい要求を受け付けない
 if(characterSlotSaveState.busy)
 {
@@ -21160,6 +21182,10 @@ function validateCharacterImportData(data)
 
 async function importCharacterSaves(file)
 {
+if(!canPerformManualSaveOperation())
+{
+    return;
+}
     if(!file)
     {
         return false;
@@ -22434,6 +22460,10 @@ if(draftDifferent)
 
 async function restoreCloudCharacterSave()
 {
+if(!canPerformManualSaveOperation())
+{
+    return;
+}
     // 別タブで保存変更があれば手動復元を中止
 if(!canWriteLocalSave())
 {
