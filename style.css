@@ -3920,15 +3920,16 @@ button:not(.character-manage-delete) {
 }
 
 #newCharacterButton {
-    padding: 6px 12px;
-    font-size: 13px;
-    background: #f8fafc;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
+    padding: 7px 18px;
+
+    background: white;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+
     cursor: pointer;
+
 }
 
 #newCharacterButton:hover {
-    background: #e2e8f0;
+    background: #e8f0fe;
 }
