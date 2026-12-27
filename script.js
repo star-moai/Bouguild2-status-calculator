@@ -1485,51 +1485,69 @@ function updateSaveRecoveryStopWarning()
         warning.id =
             "saveRecoveryStopWarning";
 
-        warning.style.position =
-            "fixed";
+        warning.style.position = "fixed";
+        warning.style.left = "10px";
+        warning.style.right = "10px";
+        warning.style.bottom = "10px";
+        warning.style.zIndex = "9999";
+        warning.style.padding = "12px";
+        warning.style.background = "#fff3cd";
+        warning.style.color = "#664d03";
+        warning.style.border = "2px solid #ffcc00";
+        warning.style.borderRadius = "8px";
+        warning.style.whiteSpace = "pre-line";
 
-        warning.style.left =
-            "10px";
-
-        warning.style.right =
-            "10px";
-
-        warning.style.bottom =
-            "10px";
-
-        warning.style.zIndex =
-            "9999";
-
-        warning.style.padding =
-            "12px";
-
-        warning.style.background =
-            "#fff3cd";
-
-        warning.style.color =
-            "#664d03";
-
-        warning.style.border =
-            "2px solid #ffcc00";
-
-        warning.style.borderRadius =
-            "8px";
-
-        warning.style.whiteSpace =
-            "pre-line";
-
-        document.body.appendChild(
-            warning
-        );
+        document.body.appendChild(warning);
     }
 
     warning.hidden = false;
 
+    // ===================================
+    // 警告本文
+    // ===================================
+
     warning.textContent =
         "⚠ 保存・同期を停止しています。\n" +
         "保存復旧処理が正常に完了しませんでした。\n" +
-        "復旧情報とバックアップを確認し、" +
-        "問題を解決してからページを再読み込みしてください。";
+        "復旧情報とバックアップを確認してください。";
+
+    // ===================================
+    // 復旧画面を開くボタン
+    // ===================================
+
+    const button =
+        document.createElement("button");
+
+    button.type = "button";
+    button.textContent = "復旧画面を開く";
+
+    button.style.display = "block";
+    button.style.marginTop = "10px";
+    button.style.padding = "8px 12px";
+
+    button.addEventListener(
+        "click",
+        () =>
+        {
+            showSaveRecoveryDialog();
+        }
+    );
+
+// 復旧情報がある場合だけボタンを表示
+try
+{
+    if(hasPendingSaveRecovery())
+    {
+        warning.appendChild(button);
+    }
+}
+catch(error)
+{
+    console.error(
+        "[保存復旧] 復旧情報の確認失敗:",
+        error
+    );
+}
 }
 // =======================================
 // 保存復旧情報の変更監視
