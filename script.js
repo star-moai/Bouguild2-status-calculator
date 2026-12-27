@@ -30176,3 +30176,48 @@ window.addEventListener(
     "resize",
     updateSplitViewHeight
 );
+// =======================================
+// 分割表示専用：上書き保存ボタン
+// =======================================
+
+function initializeSplitOverwriteButton()
+{
+    const splitButton =
+        document.getElementById(
+            "splitOverwriteButton"
+        );
+
+    const originalButton =
+        document.getElementById(
+            "overwriteCharacterButton"
+        );
+
+    if(!splitButton || !originalButton)
+    {
+        return;
+    }
+
+    splitButton.addEventListener(
+        "click",
+        () => {
+            originalButton.click();
+        }
+    );
+}
+
+// =======================================
+// 初期化
+// =======================================
+
+if(document.readyState === "loading")
+{
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeSplitOverwriteButton,
+        { once: true }
+    );
+}
+else
+{
+    initializeSplitOverwriteButton();
+}
