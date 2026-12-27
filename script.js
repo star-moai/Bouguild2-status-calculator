@@ -29856,6 +29856,7 @@ function initializeAllCollapsing()
     initializeSectionCollapsing();
     initializeAllSectionButtons();
     initializeNewCharacterButton();
+    initializeScrollToTopButton();
 }
 if(document.readyState === "loading")
 {
@@ -29966,5 +29967,31 @@ function initializeNewCharacterButton()
     button.addEventListener(
         "click",
         createNewCharacter
+    );
+}
+// =======================================
+// ページ先頭へスクロール
+// =======================================
+function initializeScrollToTopButton()
+{
+    const button =
+        document.getElementById(
+            "scrollToTopButton"
+        );
+
+    if(!button)
+    {
+        return;
+    }
+
+    button.addEventListener(
+        "click",
+        () =>
+        {
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+        }
     );
 }
