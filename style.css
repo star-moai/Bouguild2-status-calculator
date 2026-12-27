@@ -4108,3 +4108,32 @@ button:not(.character-manage-delete) {
         padding: 12px;
     }
 }
+/* =======================================
+   横並びモードの画面幅拡張
+======================================= */
+
+body:has(.view-layout.mode-split) {
+    max-width: 1600px;
+}
+
+/* 横並びの左右幅 */
+
+.view-layout.mode-split {
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+    gap: 24px;
+}
+
+/* スマートフォン */
+
+@media (max-width: 600px) {
+
+    body:has(.view-layout.mode-split) {
+        max-width: 800px;
+    }
+
+    .view-layout.mode-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
