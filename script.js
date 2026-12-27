@@ -12397,16 +12397,19 @@ function isSkillActive(skill, level)
     );
 }
 // =======================================
-// 所持スキルの有効状態を更新
+// 獲得スキルの有効・無効を独立計算
 // =======================================
 
-function updateActiveSkills()
+function calculateActiveSkillsFromIds(
+    acquiredSkillIds,
+    level
+)
 {
-    const level =
-        Number(state.level);
+    const numericLevel =
+        Number(level);
 
     const acquired =
-        state.acquiredSkillIds ?? [];
+        acquiredSkillIds ?? [];
 
     const active = [];
     const inactive = [];
@@ -12424,7 +12427,7 @@ function updateActiveSkills()
             if(
                 isSkillActive(
                     skill,
-                    level
+                    numericLevel
                 )
             )
             {
@@ -12441,11 +12444,28 @@ function updateActiveSkills()
         }
     );
 
+    return {
+        active,
+        inactive
+    };
+}
+// =======================================
+// 現在の所持スキルの有効状態を更新
+// =======================================
+
+function updateActiveSkills()
+{
+    const result =
+        calculateActiveSkillsFromIds(
+            state.acquiredSkillIds,
+            state.level
+        );
+
     state.activeSkillIds =
-        active;
+        result.active;
 
     state.inactiveSkillIds =
-        inactive;
+        result.inactive;
 }
 // =======================================
 // ベース装備枠数の取得
