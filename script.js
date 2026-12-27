@@ -22827,65 +22827,57 @@ function normalizeJsonForComparison(value)
 }
 
 // =======================================
-// キャラクター比較用データの整理
+// キャラクター比較用データの正規化
 // =======================================
-
 function normalizeCharacterForComparison(data)
 {
     if(
         !data ||
-        typeof data !== "object"
+        typeof data !== "object" ||
+        Array.isArray(data)
     )
     {
         return data;
     }
 
-    // 元データを変更しない
-    const result =
-        structuredClone(data);
-
     // ===================================
-    // 計算結果を比較対象から除外
+    // 保存対象の入力情報だけを抽出
     // ===================================
 
-    delete result.equipmentCalculated;
-    delete result.fixedEquipment;
-    delete result.fixedEquipmentCalculated;
-    delete result.materialCalculated;
-
-    delete result.equipmentMultipliers;
-    delete result.itemStatMultipliers;
-    delete result.equipmentBaseStatBonuses;
-
-    delete result.equipmentSlots;
-
-    delete result.acquiredSkillIds;
-    delete result.activeSkillIds;
-    delete result.inactiveSkillIds;
+    const normalized =
+        pickCharacterSaveFields(data);
 
     // ===================================
-    // UI情報を比較対象から除外
-    // ===================================
-
-    delete result.selectedEquipmentIndex;
-    delete result.collapsedGolemGroups;
-
-    // ===================================
-    // 魔造素材IDの型を統一
+    // フォームの選択値を維持
     // ===================================
 
     if(
-        result.material !== "" &&
-        result.material !== null &&
-        result.material !== undefined
+        Object.prototype.hasOwnProperty.call(
+            data,
+            "formValues"
+        )
     )
     {
-        result.material =
-            String(result.material);
+        normalized.formValues =
+            structuredClone(data.formValues);
     }
 
-    return result;
+    // ===================================
+    // 素材IDの型を統一
+    // ===================================
+
+    if(
+        normalized.material !== undefined &&
+        normalized.material !== null
+    )
+    {
+        normalized.material =
+            String(normalized.material);
+    }
+
+    return normalized;
 }
+
 // =======================================
 // セーブスロット比較用データの整理
 // =======================================
