@@ -18811,59 +18811,16 @@ function normalizeCharacterSelectionsForSave(data)
     return data;
 }
 // =======================================
-// キャラクター保存データを取得
+// キャラクター保存データの取得
 // =======================================
 function getCharacterSaveData()
 {
     // ===================================
-    // 現在のstateをコピー
+    // 保存対象の入力情報だけを取得
     // ===================================
 
-    const data = JSON.parse(
-        JSON.stringify(state)
-    );
-
-    // ===================================
-    // 再計算可能な情報を除外
-    // ===================================
-
-    // 通常装備の計算結果
-    delete data.equipmentCalculated;
-
-    // 固有装備一覧は選択内容から再生成する
-    delete data.fixedEquipment;
-    
-    // 固有装備の計算結果
-    delete data.fixedEquipmentCalculated;
-
-    // 魔造素材の計算結果
-    delete data.materialCalculated;
-
-    // 装備倍率
-    delete data.equipmentMultipliers;
-
-    // アイテムステータス倍率
-    delete data.itemStatMultipliers;
-
-    // 装備による基本能力値補正
-    delete data.equipmentBaseStatBonuses;
-
-    // 装備可能枠数
-    delete data.equipmentSlots;
-
-    // 獲得スキル
-    delete data.acquiredSkillIds;
-
-    // 有効・無効スキル
-    delete data.activeSkillIds;
-    delete data.inactiveSkillIds;
-
-    // ===================================
-    // 一時的なUI操作状態
-    // ===================================
-
-    // 現在選択中の装備スロット
-    delete data.selectedEquipmentIndex;
+    const data =
+        pickCharacterSaveFields(state);
 
     // ===================================
     // HTML上の選択値も保存
@@ -18900,13 +18857,14 @@ function getCharacterSaveData()
                 element.value;
         }
     });
-// =======================================
-// 選択項目と保存データの整合性を統一
-// =======================================
 
-normalizeCharacterSelectionsForSave(data);
+    // ===================================
+    // 選択項目と保存データの整合性を統一
+    // ===================================
 
-return data;
+    normalizeCharacterSelectionsForSave(data);
+
+    return data;
 }
 // =======================================
 // キャラクター保存データを復元
