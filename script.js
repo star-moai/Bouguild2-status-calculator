@@ -1545,6 +1545,23 @@ if(!pendingRecovery)
     }
 }
 // =======================================
+// 保存状態の警告表示優先順位
+// =======================================
+function getSaveWarningPriority()
+{
+    if(isSaveRecoveryStopped())
+    {
+        return "recovery";
+    }
+
+    if(localSaveConflictState.detected)
+    {
+        return "local-conflict";
+    }
+
+    return "normal";
+}
+// =======================================
 // 保存復旧の停止警告を表示
 // =======================================
 function updateSaveRecoveryStopWarning()
@@ -4228,8 +4245,10 @@ function updateLocalSaveConflictWarning()
     const conflict =
         localSaveConflictState.detected;
 
-    warning.hidden = !conflict;
-
+warning.hidden =
+    !conflict ||
+    getSaveWarningPriority() === "recovery";
+    
     if(conflict)
     {
         warning.textContent =
