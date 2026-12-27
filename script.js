@@ -29276,3 +29276,36 @@ if(isSaveRecoveryStopped())
         );
     }
 }
+// =======================================
+// クラウド自動同期ON/OFF表示
+// =======================================
+function updateCloudAutoSyncIndicator()
+{
+    const element =
+        document.getElementById(
+            "cloudAutoSyncIndicator"
+        );
+
+    if(!element)
+    {
+        return;
+    }
+
+    const enabled =
+        cloudAutoSyncState.enabled === true;
+
+    element.textContent =
+        enabled
+            ? "自動同期ON"
+            : "自動同期OFF";
+
+    element.classList.toggle(
+        "sync-on",
+        enabled
+    );
+
+    element.classList.toggle(
+        "sync-off",
+        !enabled
+    );
+}
