@@ -1570,6 +1570,42 @@ function updateAllSaveWarnings()
     updateLocalSaveConflictWarning();
 }
 // =======================================
+// 保存復旧停止状態の再確認
+// =======================================
+function refreshSaveRecoveryStopState()
+{
+    // ===================================
+    // 復旧情報が残っている場合
+    // ===================================
+    if(!canResumeSavingAfterRecovery())
+    {
+        saveRecoveryStopState.stopped = true;
+
+        if(!saveRecoveryStopState.reason)
+        {
+            saveRecoveryStopState.reason =
+                "recovery-not-resolved";
+        }
+
+        characterAutoSaveReady = false;
+
+        updateAllSaveWarnings();
+
+        return false;
+    }
+
+    // ===================================
+    // 再開可能な状態
+    // ===================================
+
+    // ここでは停止状態を自動解除しない
+    // 保存・同期の再開はページ再読み込み後に行う
+
+    updateAllSaveWarnings();
+
+    return true;
+}
+// =======================================
 // 保存警告の表示優先順位テスト
 // 本番の保存データは変更しない
 // =======================================
@@ -1838,7 +1874,8 @@ function initializeSaveRecoveryStorageMonitor()
                     result.status
                 );
             }
-
+            // 保存停止状態と警告表示を再確認
+            refreshSaveRecoveryStopState();
             // 復旧画面が開いている場合は更新
             refreshSaveRecoveryDialog();
         }
