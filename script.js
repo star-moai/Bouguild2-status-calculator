@@ -1360,6 +1360,34 @@ function canResumeCloudSyncAfterRecovery()
     return true;
 }
 // =======================================
+// クラウド同期中の保存復旧状態確認
+// =======================================
+function canContinueCloudSyncAfterRecovery()
+{
+    if(canResumeCloudSyncAfterRecovery())
+    {
+        return true;
+    }
+
+    const message =
+        "⚠ 保存復旧または保存競合が未解決のため、" +
+        "クラウド同期を停止しました。";
+
+    if(
+        cloudAutoSyncState.enabled ||
+        cloudAutoSyncState.starting ||
+        cloudAutoSyncState.busy
+    )
+    {
+        stopCloudAutoSync(
+            message,
+            true
+        );
+    }
+
+    return false;
+}
+// =======================================
 // 保存復旧後の再開条件テスト
 // 本番の保存データは変更しない
 // =======================================
@@ -27322,6 +27350,17 @@ if(!canWriteWithoutPendingRecovery())
 }
 
 // ===================================
+// 保存復旧・競合状態を再確認
+// ===================================
+
+if(!canContinueCloudSyncAfterRecovery())
+{
+    return {
+        status: "stopped"
+    };
+}
+
+// ===================================
 // クラウドへアップロード
 // ===================================
 
@@ -27368,8 +27407,19 @@ if(
         status: "cancelled"
     };
 }
-            const result =
-                await downloadCloudAutoSyncSnapshot();
+// ===================================
+// 保存復旧・競合状態を再確認
+// ===================================
+
+if(!canContinueCloudSyncAfterRecovery())
+{
+    return {
+        status: "stopped"
+    };
+}
+
+const result =
+    await downloadCloudAutoSyncSnapshot();
 if(result.status === "cancelled")
 {
     return result;
