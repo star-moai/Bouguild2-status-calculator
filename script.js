@@ -201,6 +201,8 @@ const state = {
     fixedEquipmentCalculated: {},
 // 装備による基本能力値補正
     equipmentBaseStatBonuses: {},
+// 補正適用後の基本能力値（下限1）
+    calculatedBaseStats: {},
 // 装備による戦闘能力値合計
     equipmentBattleStats: {},
 // 格闘状態
@@ -17559,20 +17561,63 @@ function updateOutputActionRates()
         }
     );
 }
+// =======================================
+// 補正後の基本能力値を計算
+// =======================================
 
+function updateCalculatedBaseStats()
+{
+    const settings = [
+        ["strength", "力"],
+        ["intelligence", "知恵"],
+        ["spirit", "精神"],
+        ["vitality", "体力"],
+        ["agility", "敏捷"],
+        ["luck", "運"]
+    ];
+
+    const result = {};
+
+    settings.forEach(
+        ([key, name]) =>
+        {
+            const input =
+                Number(state[key]) || 0;
+
+            const applied =
+                Number(
+                    state.equipmentBaseStatBonuses?.[
+                        name
+                    ]?.applied
+                ) || 0;
+
+            // 下限1
+            result[name] =
+                Math.max(
+                    1,
+                    input + applied
+                );
+        }
+    );
+
+    state.calculatedBaseStats = result;
+}
 // =======================================
 // 基本能力値の表示
 // =======================================
 
 function updateOutputBaseStats()
 {
+    // 表示前に最終基本能力値を更新
+    updateCalculatedBaseStats();
+
     const area =
         document.getElementById(
             "outputBaseStats"
         );
 
     if(!area) return;
-
+    
     const settings = [
         ["strength", "力"],
         ["intelligence", "知恵"],
@@ -17605,8 +17650,8 @@ function updateOutputBaseStats()
                 Number(bonus.total) || 0;
 
             const total =
-                input + applied;
-
+                state.calculatedBaseStats[name];
+            
             const row =
                 document.createElement("div");
 
