@@ -201,6 +201,10 @@ const state = {
     fixedEquipmentCalculated: {},
 // 装備による基本能力値補正
     equipmentBaseStatBonuses: {},
+// 装備による戦闘能力値合計
+    equipmentBattleStats: {},
+// 格闘状態
+    isUnarmed: true,
 // =======================================
 // パーティ設定
 // =======================================
@@ -16775,6 +16779,9 @@ updateEquipmentBaseStatBonuses();
 
 // キャラメイク画面に反映
 updateBaseStatBonusDisplays();
+
+// 装備戦闘能力値と格闘状態を更新
+updateEquipmentBattleStats();
 }
 // =======================================
 // 小数を最低1桁表示
@@ -17017,6 +17024,142 @@ function updateCorrectedFixedEquipmentStats()
             );
         }
     );
+}
+// =======================================
+// 装備の戦闘能力値を集計
+// =======================================
+
+function calculateEquipmentBattleStats()
+{
+    const totals = {};
+
+    // 戦闘能力値12種類を0で初期化
+    BATTLE_STATS.forEach(
+        statName =>
+        {
+            totals[statName] = 0;
+        }
+    );
+
+    // 格闘状態の初期値
+    let isUnarmed = true;
+
+    // ===================================
+    // 装備1件分を集計
+    // ===================================
+
+    function addEquipment(calculated)
+    {
+        if(!calculated)
+        {
+            return;
+        }
+
+        // -------------------------------
+        // 格闘判定
+        // -------------------------------
+
+        const attack =
+            Number(
+                calculated.battleStats?.["攻撃力"]
+            ) || 0;
+
+        if(attack !== 0)
+        {
+            isUnarmed = false;
+        }
+
+        // -------------------------------
+        // 補正後戦闘能力値を加算
+        // -------------------------------
+
+        BATTLE_STATS.forEach(
+            statName =>
+            {
+                const value =
+                    Number(
+                        calculated.correctedBattleStats?.[
+                            statName
+                        ]
+                    );
+
+                if(!Number.isFinite(value))
+                {
+                    return;
+                }
+
+                totals[statName] += value;
+            }
+        );
+    }
+
+    // ===================================
+    // ① 固有装備
+    // ===================================
+
+    (state.fixedEquipment ?? []).forEach(
+        equipment =>
+        {
+            const key =
+                getFixedEquipmentKey(equipment);
+
+            const calculated =
+                state.fixedEquipmentCalculated?.[key];
+
+            addEquipment(calculated);
+        }
+    );
+
+    // ===================================
+    // ② 通常装備
+    // ===================================
+
+    (state.equipmentCalculated ?? []).forEach(
+        (calculated, index) =>
+        {
+            // 有効な装備だけ集計
+            if(!isNormalEquipmentEffective(index))
+            {
+                return;
+            }
+
+            addEquipment(calculated);
+        }
+    );
+
+    // ===================================
+    // 浮動小数点誤差を軽減
+    // ===================================
+
+    BATTLE_STATS.forEach(
+        statName =>
+        {
+            totals[statName] =
+                normalizeCalculatedNumber(
+                    totals[statName]
+                );
+        }
+    );
+
+    return {
+        battleStats: totals,
+        isUnarmed
+    };
+}
+// =======================================
+// 装備戦闘能力値の集計結果を更新
+// =======================================
+
+function updateEquipmentBattleStats()
+{
+    const result =
+        calculateEquipmentBattleStats();
+
+    state.equipmentBattleStats =
+        result.battleStats;
+
+    state.isUnarmed =
+        result.isUnarmed;
 }
 // =======================================
 // 装備による基本能力値補正を集計
