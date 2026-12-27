@@ -1320,6 +1320,8 @@ select[hidden] {
     border: 1px solid #ccc;
     border-radius: 4px;
 }
+/* 有効枠・装備本体が未設定 */
+.normal-equipment-row.normal-equipment-empty { background-color: #ffffff; }
 .normal-equipment-active { background-color: #f0f8ff; }
 .normal-equipment-inactive { background-color: #eee; color: #888; }
 .normal-equipment-invalid { background-color: #ffe0e0; border-color: #e08080; }
