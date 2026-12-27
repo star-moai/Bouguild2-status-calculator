@@ -4139,44 +4139,10 @@ body:has(.view-layout.mode-split) {
 
 }
 /* =======================================
-   横並びモード：左右独立スクロール
+   入力・出力：分割表示スクロール
 ======================================= */
 
-@media (min-width: 1201px) {
-
-    .view-layout.mode-split {
-        align-items: start;
-    }
-
-    .view-layout.mode-split > .view-panel {
-        height: calc(100vh - 90px);
-        min-height: 0;
-
-        overflow-y: auto;
-        overflow-x: hidden;
-
-        overscroll-behavior-y: contain;
-
-        scrollbar-gutter: stable;
-    }
-
-}
-
-/* =======================================
-   縦並びモード：通常スクロール
-======================================= */
-
-@media (max-width: 1200px) {
-
-    .view-layout.mode-split > .view-panel {
-        height: auto;
-        overflow: visible;
-    }
-
-}
-/* =======================================
-   タブ切り替えボタンを画面上部に固定
-======================================= */
+/* タブ切り替えボタン */
 
 .view-mode-toolbar {
     position: sticky;
@@ -4191,8 +4157,64 @@ body:has(.view-layout.mode-split) {
 
     border-bottom: 1px solid #ddd;
 }
+
 /* =======================================
-   縦並びモード：上下独立スクロール
+   分割表示中のページ全体
+======================================= */
+
+body:has(.view-layout.mode-split) {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+/* =======================================
+   分割表示の共通設定
+======================================= */
+
+.view-layout.mode-split {
+    height: calc(
+        100dvh - var(--view-layout-top, 90px)
+    );
+
+    min-height: 0;
+    align-items: stretch;
+}
+
+/* 入力・出力それぞれ */
+
+.view-layout.mode-split > .view-panel {
+    height: auto;
+    min-height: 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+}
+
+/* =======================================
+   PC：左右分割
+======================================= */
+
+@media (min-width: 1201px) {
+
+    .view-layout.mode-split {
+        display: grid;
+
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(0, 1fr);
+
+        grid-template-rows: minmax(0, 1fr);
+
+        gap: 24px;
+    }
+
+}
+
+/* =======================================
+   狭い画面：上下分割
 ======================================= */
 
 @media (max-width: 1200px) {
@@ -4207,20 +4229,6 @@ body:has(.view-layout.mode-split) {
             minmax(0, 1fr);
 
         gap: 12px;
-
-        height: calc(100dvh - 90px);
-        min-height: 0;
-    }
-
-    .view-layout.mode-split > .view-panel {
-        height: auto;
-        min-height: 0;
-
-        overflow-y: auto;
-        overflow-x: hidden;
-
-        overscroll-behavior-y: contain;
-        scrollbar-gutter: stable;
     }
 
 }
