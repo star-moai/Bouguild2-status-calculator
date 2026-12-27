@@ -3833,3 +3833,6 @@ button:not(.character-manage-delete) {
 #cloudAutoSyncIndicator.sync-off {
     color: #dc2626;
 }
+#cloudAutoSyncIndicator[hidden] {
+    display: none;
+}
