@@ -11572,16 +11572,16 @@ if(slots === null)
 }
 
 // =======================================
-// ゴーレム改造の装備枠増減
+// ゴーレム改造の装備枠増減（共通計算）
 // =======================================
 
-function getGolemSlotBonus()
+function calculateGolemSlotBonusFromMods(golemMods)
 {
     let total = 0;
 
     const acquiredMods =
         new Set(
-            state.golemMods.map(Number)
+            (golemMods ?? []).map(Number)
         );
 
     golemModData.forEach(
@@ -11603,16 +11603,27 @@ function getGolemSlotBonus()
 }
 
 // =======================================
-// スキルによる装備枠増減
+// 現在のゴーレム改造による装備枠増減
 // =======================================
 
-function getSkillSlotBonus()
+function getGolemSlotBonus()
+{
+    return calculateGolemSlotBonusFromMods(
+        state.golemMods
+    );
+}
+
+// =======================================
+// スキルによる装備枠増減（共通計算）
+// =======================================
+
+function calculateSkillSlotBonusFromIds(activeSkillIds)
 {
     let total = 0;
 
     const activeIds =
         new Set(
-            state.activeSkillIds.map(Number)
+            (activeSkillIds ?? []).map(Number)
         );
 
     skillData.forEach(
@@ -11652,6 +11663,17 @@ function getSkillSlotBonus()
     );
 
     return total;
+}
+
+// =======================================
+// 現在のスキルによる装備枠増減
+// =======================================
+
+function getSkillSlotBonus()
+{
+    return calculateSkillSlotBonusFromIds(
+        state.activeSkillIds
+    );
 }
 
 // =======================================
