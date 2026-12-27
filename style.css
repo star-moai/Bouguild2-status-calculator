@@ -3910,3 +3910,25 @@ button:not(.character-manage-delete) {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
 }
+/* 新規作成・ロードボタン */
+.load-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#newCharacterButton {
+    padding: 6px 12px;
+    font-size: 13px;
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+#newCharacterButton:hover {
+    background: #e2e8f0;
+}
