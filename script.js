@@ -13544,6 +13544,37 @@ function getEquipmentCharacterFromData(data)
     };
 }
 // =======================================
+// 保存データの通常装備有効判定
+// =======================================
+
+function isSavedEquipmentEffective(
+    index,
+    savedData,
+    equipmentSlots
+)
+{
+    if(!savedData)
+    {
+        return false;
+    }
+
+    return isNormalEquipmentEffectiveForContext(
+        index,
+        {
+            equipment:
+                savedData.equipment,
+
+            equipmentSlots,
+
+            character:
+                getEquipmentCharacterFromData(
+                    savedData
+                )
+        }
+    );
+}
+
+// =======================================
 // 装備条件判定用キャラクター情報
 // =======================================
 
