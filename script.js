@@ -17478,8 +17478,10 @@ function updateCharacterBasicOutput()
 {
     updateOutputActionRates();
     updateOutputBaseStats();
-}
 
+    // 戦闘能力値
+    updateAdditionalDamageOutput();
+}
 // =======================================
 // 行動率の表示
 // =======================================
