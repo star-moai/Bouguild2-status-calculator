@@ -1388,6 +1388,28 @@ function canContinueCloudSyncAfterRecovery()
     return false;
 }
 // =======================================
+// 保存復旧によるクラウド同期停止表示
+// =======================================
+function updateCloudRecoveryStoppedStatus()
+{
+    if(!isSaveRecoveryStopped())
+    {
+        return false;
+    }
+
+    const message =
+        "⚠ 保存復旧または保存競合が未解決です。\n" +
+        "クラウド自動同期を停止しています。\n" +
+        "保存状態を確認してください。";
+
+    setCloudAutoSyncStatus(
+        message,
+        "error"
+    );
+
+    return true;
+}
+// =======================================
 // 保存復旧後の再開条件テスト
 // 本番の保存データは変更しない
 // =======================================
@@ -27355,6 +27377,8 @@ if(!canWriteWithoutPendingRecovery())
 
 if(!canContinueCloudSyncAfterRecovery())
 {
+    updateCloudRecoveryStoppedStatus();
+
     return {
         status: "recovery-stopped"
     };
@@ -27413,6 +27437,8 @@ if(
 
 if(!canContinueCloudSyncAfterRecovery())
 {
+    updateCloudRecoveryStoppedStatus();
+
     return {
         status: "recovery-stopped"
     };
