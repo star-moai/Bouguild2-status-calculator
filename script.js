@@ -19047,7 +19047,7 @@ function normalizeCharacterSelectionsForSave(data)
 function createNewCharacterData()
 {
     return {
-        npc: "ユーザーメイク",
+        npc: "",
         npcPeriod: "",
         race: "",
         previousJob: "",
