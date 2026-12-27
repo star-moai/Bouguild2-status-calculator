@@ -30006,3 +30006,112 @@ function initializeScrollToTopButton()
         }
     );
 }
+// =======================================
+// 入力・出力画面の表示切り替え
+// =======================================
+
+function initializeViewModeSwitching()
+{
+    const layout =
+        document.getElementById("viewLayout");
+
+    const inputView =
+        document.getElementById("inputView");
+
+    const outputView =
+        document.getElementById("outputView");
+
+    const buttons = {
+        input: document.getElementById(
+            "showInputViewButton"
+        ),
+        output: document.getElementById(
+            "showOutputViewButton"
+        ),
+        split: document.getElementById(
+            "showSplitViewButton"
+        )
+    };
+
+    if(
+        !layout ||
+        !inputView ||
+        !outputView ||
+        Object.values(buttons).some(
+            button => !button
+        )
+    )
+    {
+        return;
+    }
+
+    function setViewMode(mode)
+    {
+        layout.classList.remove(
+            "mode-input",
+            "mode-output",
+            "mode-split"
+        );
+
+        layout.classList.add(
+            `mode-${mode}`
+        );
+
+        // hidden属性とCSSの表示状態を一致させる
+        inputView.hidden =
+            mode === "output";
+
+        outputView.hidden =
+            mode === "input";
+
+        for(const [key, button] of Object.entries(buttons))
+        {
+            const active = key === mode;
+
+            button.classList.toggle(
+                "active",
+                active
+            );
+
+            button.setAttribute(
+                "aria-pressed",
+                String(active)
+            );
+        }
+    }
+
+    buttons.input.addEventListener(
+        "click",
+        () => setViewMode("input")
+    );
+
+    buttons.output.addEventListener(
+        "click",
+        () => setViewMode("output")
+    );
+
+    buttons.split.addEventListener(
+        "click",
+        () => setViewMode("split")
+    );
+
+    // 初期状態
+    setViewMode("input");
+}
+
+// =======================================
+// 表示切り替え機能の初期化
+// =======================================
+
+if(document.readyState === "loading")
+{
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeViewModeSwitching,
+        { once: true }
+    );
+}
+else
+{
+    initializeViewModeSwitching();
+}
