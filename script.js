@@ -12613,8 +12613,8 @@ function createSavedCharacterBaseContext(savedData)
         return null;
     }
 
-    return {
-        // 保存データのコピー
+const context = {
+    // 保存データのコピー
         data:
             structuredClone(savedData),
 
@@ -12655,6 +12655,14 @@ equipmentSlots: 0,
         activeSkillIds: [],
         inactiveSkillIds: []
     };
+
+    // 通常装備を独立計算
+    context.equipmentCalculated =
+        calculateEquipmentFromContext(
+            context
+        );
+
+    return context;
 }
 // =======================================
 // 現在のキャラクターの獲得スキルを更新
@@ -14494,6 +14502,28 @@ result.baseStats[statName] =
     // 宝石のスキルは追加しない
 
     return result;
+}
+// =======================================
+// 通常装備全体を独立計算
+// =======================================
+
+function calculateEquipmentFromContext(context)
+{
+    if(
+        !context ||
+        !Array.isArray(context.equipment)
+    )
+    {
+        return [];
+    }
+
+    return context.equipment.map(
+        (equipment, index) =>
+            calculateSingleEquipment(
+                index,
+                equipment
+            )
+    );
 }
 // =======================================
 // 魔造素材の能力値計算
