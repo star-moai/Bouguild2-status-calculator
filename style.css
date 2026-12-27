@@ -4127,13 +4127,14 @@ body:has(.view-layout.mode-split) {
 
 /* スマートフォン */
 
-@media (max-width: 600px) {
+/* =======================================
+   横並びモードのレスポンシブ対応
+======================================= */
 
-    body:has(.view-layout.mode-split) {
-        max-width: 800px;
-    }
+@media (max-width: 1200px) {
 
     .view-layout.mode-split {
         grid-template-columns: minmax(0, 1fr);
     }
+
 }
