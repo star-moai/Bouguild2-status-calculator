@@ -4232,3 +4232,62 @@ body:has(.view-layout.mode-split) {
     }
 
 }
+/* =======================================
+   分割表示専用レイアウト
+======================================= */
+
+/* 分割表示中はタイトルを非表示 */
+
+body.split-view-active > h1,
+body.split-view-active > hr {
+    display: none;
+}
+
+/* 新規キャラクター作成・ロードを非表示 */
+
+body.split-view-active .load-toolbar {
+    display: none;
+}
+
+/* 保存ツールバーを非表示 */
+
+body.split-view-active #saveToolbar {
+    display: none;
+}
+
+/* ページ先頭へ戻るボタンを非表示 */
+
+body.split-view-active #scrollToTopButton {
+    display: none;
+}
+
+/* 分割表示中は画面全体のスクロールを禁止 */
+
+body.split-view-active {
+    height: 100dvh;
+    overflow: hidden;
+
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* タブ切り替えボタン */
+
+body.split-view-active .view-mode-toolbar {
+    position: sticky;
+    top: 0;
+
+    margin: 0;
+    padding: 8px 0;
+
+    background: white;
+    z-index: 8000;
+}
+
+/* 分割表示の高さ */
+
+body.split-view-active .view-layout.mode-split {
+    height: calc(
+        100dvh - var(--view-layout-top, 60px)
+    );
+}
