@@ -16782,6 +16782,9 @@ updateBaseStatBonusDisplays();
 
 // 装備戦闘能力値と格闘状態を更新
 updateEquipmentBattleStats();
+
+// 出力タブの基本情報を更新
+updateCharacterBasicOutput();
 }
 // =======================================
 // 小数を最低1桁表示
@@ -17455,6 +17458,230 @@ function updateBaseStatBonusDisplays()
                     actualSpan
                 );
             }
+        }
+    );
+}
+// =======================================
+// 出力タブ：行動率・基本能力値
+// =======================================
+
+function updateCharacterBasicOutput()
+{
+    updateOutputActionRates();
+    updateOutputBaseStats();
+}
+
+// =======================================
+// 行動率の表示
+// =======================================
+
+function updateOutputActionRates()
+{
+    const area =
+        document.getElementById(
+            "outputActionRates"
+        );
+
+    if(!area) return;
+
+    const settings = [
+        ["attackActionRate", "攻撃行動率", 0, 100],
+        ["priestMagicRate", "僧侶魔法使用率", 0, 100],
+        ["mageMagicRate", "魔法使い魔法使用率", 0, 100],
+        ["dragonBreathRate", "ドラゴンブレス使用率", 30, 70]
+    ];
+
+    area.replaceChildren();
+
+    settings.forEach(
+        ([key, label, min, max]) =>
+        {
+            const value =
+                Number(state[key]) || 0;
+
+            const percent =
+                Math.max(
+                    0,
+                    Math.min(
+                        100,
+                        (value - min) /
+                        (max - min) * 100
+                    )
+                );
+
+            const row =
+                document.createElement("div");
+
+            row.className =
+                "output-action-row";
+
+            const name =
+                document.createElement("span");
+
+            name.className =
+                "output-action-label";
+
+            name.textContent = label;
+
+            const bar =
+                document.createElement("div");
+
+            bar.className =
+                "output-action-bar";
+
+            const fill =
+                document.createElement("div");
+
+            fill.className =
+                "output-action-fill";
+
+            fill.style.width =
+                `${percent}%`;
+
+            bar.appendChild(fill);
+
+            const number =
+                document.createElement("span");
+
+            number.className =
+                "output-action-value";
+
+            number.textContent =
+                `${value}%`;
+
+            row.append(
+                name,
+                bar,
+                number
+            );
+
+            area.appendChild(row);
+        }
+    );
+}
+
+// =======================================
+// 基本能力値の表示
+// =======================================
+
+function updateOutputBaseStats()
+{
+    const area =
+        document.getElementById(
+            "outputBaseStats"
+        );
+
+    if(!area) return;
+
+    const settings = [
+        ["strength", "力"],
+        ["intelligence", "知恵"],
+        ["spirit", "精神"],
+        ["vitality", "体力"],
+        ["agility", "敏捷"],
+        ["luck", "運"]
+    ];
+
+    area.replaceChildren();
+
+    settings.forEach(
+        ([key, name]) =>
+        {
+            const input =
+                Number(state[key]) || 0;
+
+            const bonus =
+                state.equipmentBaseStatBonuses?.[
+                    name
+                ] ?? {
+                    total: 0,
+                    applied: 0
+                };
+
+            const applied =
+                Number(bonus.applied) || 0;
+
+            const actual =
+                Number(bonus.total) || 0;
+
+            const total =
+                input + applied;
+
+            const row =
+                document.createElement("div");
+
+            row.className =
+                "output-base-stat-row";
+
+            const label =
+                document.createElement("span");
+
+            label.className =
+                "output-base-stat-name";
+
+            label.textContent = name;
+
+            const values =
+                document.createElement("div");
+
+            values.className =
+                "output-base-stat-values";
+
+            const totalSpan =
+                document.createElement("span");
+
+            totalSpan.className =
+                "output-base-stat-total";
+
+            totalSpan.textContent =
+                String(total);
+
+            const detail =
+                document.createElement("span");
+
+            detail.className =
+                "output-base-stat-detail";
+
+            const appliedText =
+                applied >= 0
+                    ? `+${applied}`
+                    : String(applied);
+
+            detail.textContent =
+                `(${input}${appliedText})`;
+
+            values.append(
+                totalSpan,
+                detail
+            );
+
+            if(actual !== applied)
+            {
+                const actualSpan =
+                    document.createElement("span");
+
+                actualSpan.className =
+                    "output-base-stat-actual";
+
+                const actualText =
+                    actual >= 0
+                        ? `+${actual}`
+                        : String(actual);
+
+                actualSpan.textContent =
+                    `(${actualText})`;
+
+                values.appendChild(
+                    actualSpan
+                );
+            }
+
+            row.append(
+                label,
+                values
+            );
+
+            area.appendChild(row);
         }
     );
 }
@@ -30373,4 +30600,47 @@ if(document.readyState === "loading")
 else
 {
     initializeSplitOverwriteButton();
+}
+// =======================================
+// 出力タブ：入力変更の監視
+// =======================================
+
+function initializeCharacterBasicOutput()
+{
+    const inputView =
+        document.getElementById("inputView");
+
+    if(!inputView) return;
+
+    const refresh = () =>
+    {
+        requestAnimationFrame(
+            updateCharacterBasicOutput
+        );
+    };
+
+    inputView.addEventListener(
+        "input",
+        refresh
+    );
+
+    inputView.addEventListener(
+        "change",
+        refresh
+    );
+
+    updateCharacterBasicOutput();
+}
+
+if(document.readyState === "loading")
+{
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeCharacterBasicOutput,
+        { once: true }
+    );
+}
+else
+{
+    initializeCharacterBasicOutput();
 }
