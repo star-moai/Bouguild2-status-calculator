@@ -16161,16 +16161,6 @@ function createEquipmentMultiplierArea()
     area.className =
         "equipment-multiplier-area";
 
-    // -----------------------------------
-    // 見出し
-    // -----------------------------------
-
-    const heading =
-        document.createElement("h4");
-
-    heading.textContent = "装備倍率";
-
-    area.appendChild(heading);
 
     // -----------------------------------
     // 倍率一覧
