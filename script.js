@@ -227,6 +227,63 @@ partySettings: {
 },
 };
 
+// =======================================
+// キャラクター保存対象の定義
+// =======================================
+
+const CHARACTER_SAVE_FIELDS = [
+    "npc",
+    "npcPeriod",
+    "race",
+    "job",
+    "jobs",
+    "material",
+    "personalities",
+    "level",
+    "maxLevel",
+
+    // 行動率設定
+    "actionRates",
+
+    // 基本能力値
+    "baseStats",
+
+    // ゴーレム改造
+    "golemMods",
+
+    // 装備
+    "equipment",
+    "materialEquipment",
+
+    // パーティ設定
+    "partySettings"
+];
+
+// =======================================
+// 保存対象の項目だけを取り出す
+// =======================================
+
+function pickCharacterSaveFields(source)
+{
+    const result = {};
+
+    for(const key of CHARACTER_SAVE_FIELDS)
+    {
+        if(
+            Object.prototype.hasOwnProperty.call(
+                source,
+                key
+            )
+        )
+        {
+            result[key] =
+                structuredClone(source[key]);
+        }
+    }
+
+    return result;
+}
+
 const GOLEM_MATERIAL_IDS = [
     250001,
     250002,
