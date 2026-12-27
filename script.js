@@ -1416,6 +1416,23 @@ function updateCloudRecoveryStoppedStatus()
     return true;
 }
 // =======================================
+// 保存復旧による停止表示の解除判定
+// =======================================
+function canClearRecoveryStoppedDisplay()
+{
+    if(isSaveRecoveryStopped())
+    {
+        return false;
+    }
+
+    if(!canResumeSavingAfterRecovery())
+    {
+        return false;
+    }
+
+    return true;
+}
+// =======================================
 // 保存復旧後の再開条件テスト
 // 本番の保存データは変更しない
 // =======================================
@@ -1647,6 +1664,32 @@ function updateAllSaveWarnings()
     if(isSaveRecoveryStopped())
     {
         updateCloudRecoveryStoppedStatus();
+        return;
+    }
+
+    // ===================================
+    // 停止状態が解消された場合
+    // ===================================
+
+    if(canClearRecoveryStoppedDisplay())
+    {
+        const statusElement =
+            document.getElementById(
+                "cloudAutoSyncStatus"
+            );
+
+        if(
+            statusElement &&
+            statusElement.textContent.includes(
+                "保存復旧のためクラウド同期停止中"
+            )
+        )
+        {
+            setCloudAutoSyncStatus(
+                "クラウド自動同期：停止",
+                "idle"
+            );
+        }
     }
 }
 // =======================================
