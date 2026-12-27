@@ -1502,52 +1502,45 @@ function updateSaveRecoveryStopWarning()
 
     warning.hidden = false;
 
-    // ===================================
-    // 警告本文
-    // ===================================
-
     warning.textContent =
         "⚠ 保存・同期を停止しています。\n" +
         "保存復旧処理が正常に完了しませんでした。\n" +
         "復旧情報とバックアップを確認してください。";
 
-    // ===================================
-    // 復旧画面を開くボタン
-    // ===================================
-
-    const button =
-        document.createElement("button");
-
-    button.type = "button";
-    button.textContent = "復旧画面を開く";
-
-    button.style.display = "block";
-    button.style.marginTop = "10px";
-    button.style.padding = "8px 12px";
-
-    button.addEventListener(
-        "click",
-        () =>
-        {
-            showSaveRecoveryDialog();
-        }
-    );
-
-// 復旧情報がある場合だけボタンを表示
-try
-{
-    if(hasPendingSaveRecovery())
+    // 復旧情報がある場合のみボタンを表示
+    try
     {
-        warning.appendChild(button);
+        if(hasPendingSaveRecovery())
+        {
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+            button.textContent =
+                "復旧画面を開く";
+
+            button.style.display = "block";
+            button.style.marginTop = "10px";
+            button.style.padding = "8px 12px";
+
+            button.addEventListener(
+                "click",
+                () =>
+                {
+                    showSaveRecoveryDialog();
+                }
+            );
+
+            warning.appendChild(button);
+        }
     }
-}
-catch(error)
-{
-    console.error(
-        "[保存復旧] 復旧情報の確認失敗:",
-        error
-    );
-}
+    catch(error)
+    {
+        console.error(
+            "[保存復旧] 復旧情報の確認失敗:",
+            error
+        );
+    }
 }
 // =======================================
 // 保存復旧情報の変更監視
