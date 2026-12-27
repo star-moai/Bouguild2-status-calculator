@@ -13535,37 +13535,70 @@ function getCurrentEquipmentCharacter()
     };
 }
 // =======================================
-// 通常装備の有効判定
+// 通常装備の有効判定（計算コンテキスト対応）
 // =======================================
 
-function isNormalEquipmentEffective(index)
+function isNormalEquipmentEffectiveForContext(
+    index,
+    context
+)
 {
-    // 装備枠の範囲外
-    if(
-        index < 0 ||
-        index >= getActiveEquipmentSlotCount()
-    )
+    if(!context)
     {
         return false;
     }
 
     const equipment =
-        state.equipment[index];
+        context.equipment;
 
-    // 装備未設定
+    const slots =
+        Number(context.equipmentSlots);
+
+    const character =
+        context.character;
+
+    // ===================================
+    // 有効装備枠の確認
+    // ===================================
+
     if(
-        !equipment ||
-        equipment.itemId == null
+        !Array.isArray(equipment) ||
+        !Number.isFinite(slots) ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= Math.max(
+            0,
+            Math.min(60, Math.floor(slots))
+        )
     )
     {
         return false;
     }
 
+    // ===================================
+    // 装備本体の確認
+    // ===================================
+
+    const setting =
+        equipment[index];
+
+    if(
+        !setting ||
+        setting.itemId == null
+    )
+    {
+        return false;
+    }
+
+    // ===================================
+    // 装備データを取得
+    // ===================================
+
     const item =
         itemData.find(
             x =>
                 String(x.id) ===
-                String(equipment.itemId)
+                String(setting.itemId)
         );
 
     if(!item)
@@ -13573,9 +13606,33 @@ function isNormalEquipmentEffective(index)
         return false;
     }
 
+    // ===================================
+    // 装備条件を判定
+    // ===================================
+
     return canEquipItem(
         item,
-        getCurrentEquipmentCharacter()
+        character
+    );
+}
+// =======================================
+// 現在のキャラクターの通常装備有効判定
+// =======================================
+
+function isNormalEquipmentEffective(index)
+{
+    return isNormalEquipmentEffectiveForContext(
+        index,
+        {
+            equipment:
+                state.equipment,
+
+            equipmentSlots:
+                state.equipmentSlots,
+
+            character:
+                getCurrentEquipmentCharacter()
+        }
     );
 }
 // =======================================
