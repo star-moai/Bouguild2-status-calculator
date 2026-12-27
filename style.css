@@ -3823,7 +3823,6 @@ button:not(.character-manage-delete) {
 /* 自動同期ON/OFF表示 */
 #cloudAutoSyncIndicator {
     font-size: 10px;
-    font-weight: 500;
     white-space: nowrap;
 }
 
