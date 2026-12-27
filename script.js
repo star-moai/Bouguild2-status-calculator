@@ -205,6 +205,13 @@ const state = {
     calculatedBaseStats: {},
 // 装備による戦闘能力値合計
     equipmentBattleStats: {},
+// 追加ダメージの計算結果
+additionalDamageCalculated: {
+    base: 0,
+    multiplier: 0,
+    value: 0,
+    shiftChange: false
+},
 // 格闘状態
     isUnarmed: true,
 // =======================================
@@ -17603,6 +17610,191 @@ function updateCalculatedBaseStats()
     state.calculatedBaseStats = result;
 }
 // =======================================
+// 追加ダメージ：力依存倍率
+// =======================================
+
+function calculateStrengthAdditionalDamageFactor(value)
+{
+    const strength = Math.max(1, Number(value) || 1);
+
+    if(strength <= 10)
+    {
+        return 0.04;
+    }
+
+    if(strength <= 20)
+    {
+        return 0.004 * strength;
+    }
+
+    if(strength <= 25)
+    {
+        return 0.008 * (strength - 10);
+    }
+
+    if(strength <= 30)
+    {
+        return 0.024 * (strength - 20);
+    }
+
+    if(strength <= 33)
+    {
+        return 0.040 * (strength - 24);
+    }
+
+    return 0.060 * (strength - 27);
+}
+
+// =======================================
+// 追加ダメージ：敏捷依存倍率
+// =======================================
+
+function calculateAgilityAdditionalDamageFactor(value)
+{
+    const agility = Math.max(1, Number(value) || 1);
+
+    if(agility <= 10)
+    {
+        return 0.04;
+    }
+
+    if(agility <= 15)
+    {
+        return 0.008 * (agility - 5);
+    }
+
+    if(agility <= 25)
+    {
+        return (
+            0.008 * (agility - 5) +
+            0.004 * (agility - 15)
+        );
+    }
+
+    if(agility <= 30)
+    {
+        return (
+            0.008 * (agility - 5) +
+            0.004 * (agility - 15) +
+            0.004 * (agility - 25)
+        );
+    }
+
+    return (
+        0.008 * (agility - 5) +
+        0.004 * (agility - 15) +
+        0.004 * (agility - 25) +
+        0.008 * (agility - 30)
+    );
+}
+// =======================================
+// 追加ダメージの計算
+// =======================================
+
+function updateAdditionalDamageCalculated()
+{
+    // 基本能力値を最新化
+    updateCalculatedBaseStats();
+
+    // ===================================
+    // ① 装備による基本値
+    // ===================================
+
+    let base =
+        Number(
+            state.equipmentBattleStats?.["追加ダメージ"]
+        ) || 0;
+
+    // ===================================
+    // ② 有効スキル
+    // ===================================
+
+    const activeIds = new Set(
+        (state.activeSkillIds ?? []).map(Number)
+    );
+
+    let skillMultiplier = 1;
+
+    const shiftChange =
+        activeIds.has(11000);
+
+    for(const skill of skillData)
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            continue;
+        }
+
+        for(const effect of skill["効果詳細"] ?? [])
+        {
+            const target = effect["対象"];
+            const modifier = effect["修飾タイプ"];
+            const value = Number(effect["効果"]);
+
+            if(!Number.isFinite(value))
+            {
+                continue;
+            }
+
+            // 追加ダメージ基本値
+            if(
+                target === "追加ダメージ" &&
+                modifier === "加算"
+            )
+            {
+                base += value;
+            }
+
+            // 追加ダメージ倍率
+            if(
+                target === "追加ダメージ倍率" &&
+                modifier === "乗算"
+            )
+            {
+                skillMultiplier *= value;
+            }
+        }
+    }
+
+    // ===================================
+    // ③ 力・敏捷依存倍率
+    // ===================================
+
+    const statFactor = shiftChange
+        ? calculateAgilityAdditionalDamageFactor(
+            state.calculatedBaseStats["敏捷"]
+        )
+        : calculateStrengthAdditionalDamageFactor(
+            state.calculatedBaseStats["力"]
+        );
+
+    // ===================================
+    // ④ 最終倍率
+    // ===================================
+
+    const level =
+        Number(state.level) || 1;
+
+    const multiplier =
+        (level + 40) *
+        statFactor *
+        skillMultiplier;
+
+    // ===================================
+    // ⑤ 最終値
+    // ===================================
+
+    const value =
+        Math.round(base * multiplier);
+
+    state.additionalDamageCalculated = {
+        base,
+        multiplier,
+        value,
+        shiftChange
+    };
+}
+// =======================================
 // 基本能力値の表示
 // =======================================
 
@@ -30688,4 +30880,73 @@ if(document.readyState === "loading")
 else
 {
     initializeCharacterBasicOutput();
+}
+// =======================================
+// 追加ダメージの出力表示
+// =======================================
+
+function updateAdditionalDamageOutput()
+{
+    const area =
+        document.getElementById(
+            "outputAdditionalDamage"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    updateAdditionalDamageCalculated();
+
+    const result =
+        state.additionalDamageCalculated;
+
+    // 表示用倍率のみ四捨五入
+    const multiplierText =
+        (Math.round(
+            (result.multiplier + Number.EPSILON) * 100
+        ) / 100).toFixed(2);
+
+    const baseText =
+        result.base >= 0
+            ? `+${result.base}`
+            : String(result.base);
+
+    area.replaceChildren();
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent =
+        "追加ダメージ";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const detail =
+        document.createElement("span");
+
+    detail.className =
+        "output-battle-stat-detail";
+
+    detail.textContent =
+        `(${baseText} × ${multiplierText}倍)`;
+
+    row.append(
+        label,
+        value,
+        detail
+    );
+
+    area.appendChild(row);
 }
