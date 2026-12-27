@@ -1570,6 +1570,141 @@ function updateAllSaveWarnings()
     updateLocalSaveConflictWarning();
 }
 // =======================================
+// 保存警告の表示優先順位テスト
+// 本番の保存データは変更しない
+// =======================================
+function testSaveWarningPriority()
+{
+    const originalStopped =
+        saveRecoveryStopState.stopped;
+
+    const originalReason =
+        saveRecoveryStopState.reason;
+
+    const originalConflict =
+        localSaveConflictState.detected;
+
+    const results = [];
+
+    try
+    {
+        const cases = [
+            {
+                name: "normal",
+                stopped: false,
+                conflict: false,
+                expected: "normal"
+            },
+            {
+                name: "local-conflict",
+                stopped: false,
+                conflict: true,
+                expected: "local-conflict"
+            },
+            {
+                name: "recovery",
+                stopped: true,
+                conflict: false,
+                expected: "recovery"
+            },
+            {
+                name: "recovery-and-conflict",
+                stopped: true,
+                conflict: true,
+                expected: "recovery"
+            }
+        ];
+
+        for(const test of cases)
+        {
+            saveRecoveryStopState.stopped =
+                test.stopped;
+
+            saveRecoveryStopState.reason =
+                test.stopped
+                    ? "test"
+                    : null;
+
+            localSaveConflictState.detected =
+                test.conflict;
+
+            updateAllSaveWarnings();
+
+            const actual =
+                getSaveWarningPriority();
+
+            const recoveryWarning =
+                document.getElementById(
+                    "saveRecoveryStopWarning"
+                );
+
+            const conflictWarning =
+                document.getElementById(
+                    "localSaveConflictWarning"
+                );
+
+            const recoveryVisible =
+                recoveryWarning !== null &&
+                !recoveryWarning.hidden;
+
+            const conflictVisible =
+                conflictWarning !== null &&
+                !conflictWarning.hidden;
+
+            let displayCorrect = false;
+
+            if(test.expected === "normal")
+            {
+                displayCorrect =
+                    !recoveryVisible &&
+                    !conflictVisible;
+            }
+            else if(
+                test.expected === "local-conflict"
+            )
+            {
+                displayCorrect =
+                    !recoveryVisible &&
+                    conflictVisible;
+            }
+            else
+            {
+                displayCorrect =
+                    recoveryVisible &&
+                    !conflictVisible;
+            }
+
+            results.push({
+                test: test.name,
+                success:
+                    actual === test.expected &&
+                    displayCorrect,
+                actual,
+                recoveryVisible,
+                conflictVisible
+            });
+        }
+    }
+    finally
+    {
+        // 元の状態へ戻す
+        saveRecoveryStopState.stopped =
+            originalStopped;
+
+        saveRecoveryStopState.reason =
+            originalReason;
+
+        localSaveConflictState.detected =
+            originalConflict;
+
+        updateAllSaveWarnings();
+    }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // 保存復旧の停止警告を表示
 // =======================================
 function updateSaveRecoveryStopWarning()
