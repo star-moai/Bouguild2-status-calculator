@@ -11619,6 +11619,25 @@ function updateEquipmentSlots()
     console.log("装備枠数:", state.equipmentSlots);
 }
 // =======================================
+// 倍率の表示用フォーマット
+// 小数点以下第3位で四捨五入
+// =======================================
+function formatMultiplierDisplay(value)
+{
+    const number = Number(value);
+
+    if(!Number.isFinite(number))
+    {
+        return String(value);
+    }
+
+    return String(
+        Math.round(
+            (number + Number.EPSILON) * 100
+        ) / 100
+    );
+}
+// =======================================
 // スキルから装備倍率を計算
 // =======================================
 
@@ -16174,7 +16193,7 @@ displayTargets.forEach(
                 "equipment-multiplier-value";
 
             value.textContent =
-                `${multiplier}倍`;
+                `${formatMultiplierDisplay(multiplier)}倍`;
 
             // 1倍以外を強調
             if(multiplier !== 1)
