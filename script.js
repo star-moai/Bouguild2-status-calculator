@@ -16419,7 +16419,14 @@ area.append(
 return area;
 }
 // =======================================
-// 動的生成した倍率欄の折り畳み
+// 倍率欄の折り畳み状態
+// =======================================
+const multiplierCollapseState = {
+    equipmentMultiplierContent: false,
+    itemStatMultiplierContent: false
+};
+// =======================================
+// 倍率欄の折り畳み状態を維持
 // =======================================
 function initializeMultiplierCollapsing()
 {
@@ -16457,26 +16464,61 @@ function initializeMultiplierCollapsing()
             return;
         }
 
+        // ===================================
+        // 前回の開閉状態を復元
+        // ===================================
+        const collapsed =
+            multiplierCollapseState[id];
+
+        content.classList.toggle(
+            "section-collapsed",
+            collapsed
+        );
+
+        button.textContent =
+            collapsed ? "▶" : "▼";
+
+        button.setAttribute(
+            "aria-expanded",
+            String(!collapsed)
+        );
+
+        button.setAttribute(
+            "aria-label",
+            collapsed
+                ? `${label}を展開する`
+                : `${label}を折り畳む`
+        );
+
+        // ===================================
+        // 開閉時に状態を保存
+        // ===================================
         button.addEventListener(
             "click",
             () =>
             {
-                const collapsed =
-                    content.classList.toggle(
-                        "section-collapsed"
-                    );
+                const nextCollapsed =
+                    !multiplierCollapseState[id];
+
+                multiplierCollapseState[id] =
+                    nextCollapsed;
+
+                content.classList.toggle(
+                    "section-collapsed",
+                    nextCollapsed
+                );
 
                 button.textContent =
-                    collapsed ? "▶" : "▼";
+                    nextCollapsed ? "▶" : "▼";
 
                 button.setAttribute(
                     "aria-expanded",
-                    String(!collapsed)
+                    String(!nextCollapsed)
                 );
 
                 button.setAttribute(
                     "aria-label",
-                    collapsed
+                    nextCollapsed
                         ? `${label}を展開する`
                         : `${label}を折り畳む`
                 );
