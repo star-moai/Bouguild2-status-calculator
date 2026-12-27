@@ -30078,6 +30078,8 @@ function initializeViewModeSwitching()
                 String(active)
             );
         }
+        // 分割表示時の表示領域の高さを更新
+        updateSplitViewHeight();
     }
 
     buttons.input.addEventListener(
@@ -30115,3 +30117,45 @@ else
 {
     initializeViewModeSwitching();
 }
+
+// =======================================
+// 分割表示の高さを調整
+// =======================================
+
+function updateSplitViewHeight()
+{
+    const layout =
+        document.getElementById("viewLayout");
+
+    if(
+        !layout ||
+        !layout.classList.contains("mode-split")
+    )
+    {
+        return;
+    }
+
+    const toolbar =
+        document.querySelector(".view-mode-toolbar");
+
+    if(!toolbar)
+    {
+        return;
+    }
+
+    const rect =
+        toolbar.getBoundingClientRect();
+
+    const bottom =
+        rect.bottom;
+
+    layout.style.setProperty(
+        "--view-layout-top",
+        `${bottom}px`
+    );
+}
+
+window.addEventListener(
+    "resize",
+    updateSplitViewHeight
+);
