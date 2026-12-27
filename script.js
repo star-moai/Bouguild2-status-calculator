@@ -8571,7 +8571,10 @@ items.forEach(
 // 固有装備一覧のツールチップ
 // =======================================
 
-if(item.type !== "untransferred")
+if(
+    item.type !== "untransferred" &&
+    item.group !== "material"
+)
 {
     label.classList.add(
         "fixed-equipment-hover"
@@ -8802,21 +8805,34 @@ gemButton.addEventListener(
         "魔造素材の能力値詳細"
     );
 
-    infoButton.addEventListener(
-        "click",
-        event =>
-        {
-            updateMaterialCalculated();
+infoButton.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
 
-            openEquipmentDetail(
-                -1,
-                event.currentTarget,
+        // 魔造素材の基本能力値を再計算
+        updateMaterialCalculated();
+
+        // 装備倍率・アイテムステータス倍率を反映
+        if(state.materialCalculated)
+        {
+            calculateCorrectedBattleStats(
                 state.materialCalculated,
-                "☆"
+                1
             );
         }
-    );
 
+        // 補正後の情報を表示
+        openEquipmentDetail(
+            -1,
+            event.currentTarget,
+            state.materialCalculated,
+            "☆"
+        );
+    }
+);
+    
     row.appendChild(infoButton);
 }
 
