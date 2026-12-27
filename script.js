@@ -12817,6 +12817,7 @@ titleSelect.addEventListener(
         );
 
         updateEquipmentCalculated();
+        updateCorrectedEquipmentStats();
     }
 );
 
@@ -12950,6 +12951,7 @@ pandoraButton.addEventListener(
 
         updatePandoraButton();
         updateEquipmentCalculated();
+        updateCorrectedEquipmentStats();
     }
 );
 
