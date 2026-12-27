@@ -1458,7 +1458,6 @@ let saveRecoveryStorageMonitorReady = false;
 
 function initializeSaveRecoveryStorageMonitor()
 {
-    // 二重登録防止
     if(saveRecoveryStorageMonitorReady)
     {
         return;
@@ -1470,63 +1469,25 @@ function initializeSaveRecoveryStorageMonitor()
         "storage",
         event =>
         {
-            // 復旧情報以外は対象外
             if(event.key !== SAVE_RECOVERY_KEY)
             {
                 return;
             }
 
-            // 復旧情報が発生した場合
-            if(event.newValue !== null)
-            {
-                saveRecoveryStopState.stopped = true;
-                saveRecoveryStopState.reason =
-                    "pending-recovery";
+            // ===================================
+            // 復旧情報の変更を検出
+            // ===================================
 
-                characterAutoSaveReady = false;
+            // 正常な保存処理中の一時的な
+            // 復旧情報を異常扱いしないため、
+            // ここでは停止状態を変更しない。
 
-                updateSaveRecoveryStopWarning();
+            console.debug(
+                "[保存復旧] 復旧情報の変更を検出"
+            );
 
-                const message =
-                    "⚠ 別タブで保存復旧情報が作成されました。\n" +
-                    "安全のため保存・同期を停止しました。";
-
-                if(
-                    cloudAutoSyncState.enabled ||
-                    cloudAutoSyncState.starting ||
-                    cloudAutoSyncState.busy
-                )
-                {
-                    stopCloudAutoSync(
-                        message,
-                        true
-                    );
-                }
-
-                if(
-                    cloudAutoUploadState.enabled ||
-                    cloudAutoUploadState.starting ||
-                    cloudAutoUploadState.busy
-                )
-                {
-                    stopCloudAutoUpload(message);
-                }
-
-                if(
-                    cloudAutoDownloadState.enabled ||
-                    cloudAutoDownloadState.starting ||
-                    cloudAutoDownloadState.busy
-                )
-                {
-                    stopCloudAutoDownload(message);
-                }
-
-                return;
-            }
-
-            // 復旧情報が削除された場合
-            // 自動再開はしない
-            updateSaveRecoveryStopWarning();
+            // 復旧画面が開いている場合は更新
+            refreshSaveRecoveryDialog();
         }
     );
 }
