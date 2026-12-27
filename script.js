@@ -12611,7 +12611,7 @@ const multiplierArea =
     createEquipmentMultiplierArea();
 
 area.appendChild(multiplierArea);
-    
+initializeMultiplierCollapsing();
     state.equipment.forEach(
         (equipment, index) =>
         {
@@ -16259,8 +16259,46 @@ row.append(
 // 装備分類別倍率
 // =======================================
 
-area.appendChild(list);
+// =======================================
+// 装備倍率の折り畳み
+// =======================================
 
+const equipmentMultiplierHeading =
+    document.createElement("h4");
+
+equipmentMultiplierHeading.className =
+    "collapsible-heading";
+
+equipmentMultiplierHeading.textContent =
+    "装備倍率";
+
+const equipmentMultiplierButton =
+    document.createElement("button");
+
+equipmentMultiplierButton.type = "button";
+equipmentMultiplierButton.className =
+    "section-toggle-button";
+
+equipmentMultiplierButton.textContent = "▼";
+
+equipmentMultiplierHeading.appendChild(
+    equipmentMultiplierButton
+);
+
+const equipmentMultiplierContent =
+    document.createElement("div");
+
+equipmentMultiplierContent.id =
+    "equipmentMultiplierContent";
+
+equipmentMultiplierContent.appendChild(
+    list
+);
+
+area.append(
+    equipmentMultiplierHeading,
+    equipmentMultiplierContent
+);
 
 // =======================================
 // アイテムステータス倍率
@@ -16275,8 +16313,6 @@ statHeading.textContent =
 
 statHeading.className =
     "item-stat-multiplier-heading";
-
-area.appendChild(statHeading);
 
 
 // =======================================
@@ -16358,9 +16394,105 @@ row.append(
     }
 );
 
-area.appendChild(statList);
+// =======================================
+// アイテムステータス倍率の折り畳み
+// =======================================
+
+statHeading.classList.add(
+    "collapsible-heading"
+);
+
+const statButton =
+    document.createElement("button");
+
+statButton.type = "button";
+statButton.className =
+    "section-toggle-button";
+
+statButton.textContent = "▼";
+
+statHeading.appendChild(statButton);
+
+const statContent =
+    document.createElement("div");
+
+statContent.id =
+    "itemStatMultiplierContent";
+
+statContent.appendChild(statList);
+
+area.append(
+    statHeading,
+    statContent
+);
 
 return area;
+}
+// =======================================
+// 動的生成した倍率欄の折り畳み
+// =======================================
+function initializeMultiplierCollapsing()
+{
+    const settings = [
+        [
+            "equipmentMultiplierContent",
+            "装備倍率"
+        ],
+        [
+            "itemStatMultiplierContent",
+            "アイテムステータス倍率"
+        ]
+    ];
+
+    settings.forEach(([id, label]) =>
+    {
+        const content =
+            document.getElementById(id);
+
+        if(!content)
+        {
+            return;
+        }
+
+        const heading =
+            content.previousElementSibling;
+
+        const button =
+            heading?.querySelector(
+                ".section-toggle-button"
+            );
+
+        if(!button)
+        {
+            return;
+        }
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                const collapsed =
+                    content.classList.toggle(
+                        "section-collapsed"
+                    );
+
+                button.textContent =
+                    collapsed ? "▶" : "▼";
+
+                button.setAttribute(
+                    "aria-expanded",
+                    String(!collapsed)
+                );
+
+                button.setAttribute(
+                    "aria-label",
+                    collapsed
+                        ? `${label}を展開する`
+                        : `${label}を折り畳む`
+                );
+            }
+        );
+    });
 }
 // =======================================
 // 装備の大分類に対応する倍率
