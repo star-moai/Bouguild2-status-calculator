@@ -1433,6 +1433,135 @@ function canClearRecoveryStoppedDisplay()
     return true;
 }
 // =======================================
+// 保存復旧とクラウド同期表示の整合性テスト
+// 本番の保存データは変更しない
+// =======================================
+function testRecoveryCloudDisplayConsistency()
+{
+    const originalStopped =
+        saveRecoveryStopState.stopped;
+
+    const originalReason =
+        saveRecoveryStopState.reason;
+
+    const originalConflict =
+        localSaveConflictState.detected;
+
+    const statusElement =
+        document.getElementById(
+            "cloudAutoSyncStatus"
+        );
+
+    const originalMessage =
+        statusElement?.textContent ?? "";
+
+    const originalType =
+        statusElement?.dataset.status ?? "idle";
+
+    const results = [];
+
+    try
+    {
+        const cases = [
+            {
+                name: "normal",
+                stopped: false,
+                conflict: false,
+                expectedPriority: "normal"
+            },
+            {
+                name: "recovery-stopped",
+                stopped: true,
+                conflict: false,
+                expectedPriority: "recovery"
+            },
+            {
+                name: "recovery-and-conflict",
+                stopped: true,
+                conflict: true,
+                expectedPriority: "recovery"
+            }
+        ];
+
+        for(const test of cases)
+        {
+            saveRecoveryStopState.stopped =
+                test.stopped;
+
+            saveRecoveryStopState.reason =
+                test.stopped
+                    ? "test"
+                    : null;
+
+            localSaveConflictState.detected =
+                test.conflict;
+
+            updateAllSaveWarnings();
+
+            const priority =
+                getSaveWarningPriority();
+
+            const cloudMessage =
+                statusElement?.textContent ?? "";
+
+            const recoveryWarning =
+                document.getElementById(
+                    "saveRecoveryStopWarning"
+                );
+
+            const recoveryVisible =
+                recoveryWarning !== null &&
+                !recoveryWarning.hidden;
+
+            const cloudStopped =
+                cloudMessage.includes(
+                    "保存復旧のためクラウド同期停止中"
+                );
+
+            const success =
+                priority === test.expectedPriority &&
+                (
+                    test.stopped
+                        ? recoveryVisible && cloudStopped
+                        : !recoveryVisible
+                );
+
+            results.push({
+                test: test.name,
+                success,
+                priority,
+                recoveryVisible,
+                cloudStopped
+            });
+        }
+    }
+    finally
+    {
+        saveRecoveryStopState.stopped =
+            originalStopped;
+
+        saveRecoveryStopState.reason =
+            originalReason;
+
+        localSaveConflictState.detected =
+            originalConflict;
+
+        updateAllSaveWarnings();
+
+        if(statusElement)
+        {
+            setCloudAutoSyncStatus(
+                originalMessage,
+                originalType
+            );
+        }
+    }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // 保存復旧後の再開条件テスト
 // 本番の保存データは変更しない
 // =======================================
