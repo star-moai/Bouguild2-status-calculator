@@ -19019,6 +19019,21 @@ catch(error)
 
 function initializeCharacterDraftPersistence()
 {
+// ===================================
+// 保存復旧が未完了なら自動保存を開始しない
+// ===================================
+
+if(isSaveRecoveryStopped())
+{
+    characterAutoSaveReady = false;
+
+    console.warn(
+        "[自動保存]",
+        "保存復旧が未完了のため初期化を中止しました。"
+    );
+
+    return;
+}
     // 二重初期化を防止
     if(characterAutoSaveInitialized)
     {
@@ -26529,6 +26544,19 @@ setCloudAutoSyncStatus(
 
 async function resumeCloudAutoSync()
 {
+// ===================================
+// 保存復旧が未完了なら自動同期を再開しない
+// ===================================
+
+if(isSaveRecoveryStopped())
+{
+    console.warn(
+        "[クラウド同期]",
+        "保存復旧が未完了のため自動再開を中止しました。"
+    );
+
+    return;
+}
     const resume =
         getCloudAutoSyncResume();
     // ===================================
