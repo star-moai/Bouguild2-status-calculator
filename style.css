@@ -4448,3 +4448,27 @@ body.split-view-active #splitOverwriteButton:focus-visible {
         gap: 8px;
     }
 }
+/* =======================================
+   出力：戦闘能力値
+======================================= */
+
+.output-battle-stat-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+}
+
+.output-battle-stat-row > span:first-child {
+    min-width: 110px;
+}
+
+.output-battle-stat-row strong {
+    font-size: 18px;
+}
+
+.output-battle-stat-detail {
+    color: #89929e;
+    font-size: 13px;
+}
