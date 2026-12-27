@@ -109,9 +109,18 @@
     </button>
 
 </div>
-    <h2>キャラメイク</h2>
-<div id="characterCreation">
-        
+<h2 class="collapsible-heading">
+    キャラメイク
+    <button
+        type="button"
+        class="section-toggle-button"
+        data-collapse-target="characterCreation"
+        aria-expanded="true"
+        aria-controls="characterCreation"
+        aria-label="キャラメイクを折り畳む"
+    >▼</button>
+</h2>
+<div id="characterCreation">        
     <label for="npcSelect">NPC</label>
     <select id="npcSelect"></select>
     <br>
@@ -143,7 +152,17 @@
     <label for="personality2Select">個性2</label>
     <select id="personality2Select"></select>
 </div>
-<h2>育成</h2>
+<h2 class="collapsible-heading">
+    育成
+    <button
+        type="button"
+        class="section-toggle-button"
+        data-collapse-target="trainingCreation"
+        aria-expanded="true"
+        aria-controls="trainingCreation"
+        aria-label="育成を折り畳む"
+    >▼</button>
+</h2>
 <div id="trainingCreation">
 <label for="levelInput">レベル</label>
     <input
@@ -182,8 +201,17 @@
 <div id="actionRateMount"></div>
 </div>
 <!-- パーティ設定 -->
-<h2>パーティ設定</h2>
-
+<h2 class="collapsible-heading">
+    パーティ設定
+    <button
+        type="button"
+        class="section-toggle-button"
+        data-collapse-target="partySettings"
+        aria-expanded="true"
+        aria-controls="partySettings"
+        aria-label="パーティ設定を折り畳む"
+    >▼</button>
+</h2>
 <div id="partySettings">
     <div id="partySettingsContent"></div>
 </div>
