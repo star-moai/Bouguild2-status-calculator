@@ -16971,6 +16971,16 @@ function appendCorrectedBattleStatSection(
 
 function updateCorrectedFixedEquipmentStats()
 {
+    // ===================================
+    // 魔造素材の計算結果を最新化
+    // ===================================
+
+    updateMaterialCalculated();
+
+    // ===================================
+    // 固有装備の計算結果を最新化
+    // ===================================
+
     updateFixedEquipmentCalculated();
 
     (state.fixedEquipment ?? []).forEach(
