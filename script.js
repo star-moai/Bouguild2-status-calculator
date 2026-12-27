@@ -12200,48 +12200,52 @@ function collectAdditionalEquipmentSkills(
     );
 }
 // =======================================
-// 固有装備から獲得スキルを集計
+// 固有装備からスキル一覧を収集
 // =======================================
 
-function updateAcquiredSkills()
+function collectSkillsFromFixedEquipment(
+    fixedEquipment
+)
 {
     const skillLists = [];
 
-const addSkills = skills =>
-{
-    // スキルがない場合は何もしない
-    if(!Array.isArray(skills))
+    const addSkills = skills =>
     {
-        return;
-    }
-
-    const ids = [];
-
-    skills.forEach(
-        skill =>
+        if(!Array.isArray(skills))
         {
-            const id =
-                getSkillId(skill);
-
-            if(id !== null)
-            {
-                ids.push(id);
-            }
+            return;
         }
-    );
 
-    if(ids.length > 0)
-    {
-        skillLists.push(ids);
-    }
-};
-(state.fixedEquipment ?? []).forEach(
-    equipment =>
-    {
-        // =========================
+        const ids = [];
+
+        skills.forEach(
+            skill =>
+            {
+                const id =
+                    getSkillId(skill);
+
+                if(id !== null)
+                {
+                    ids.push(id);
+                }
+            }
+        );
+
+        if(ids.length > 0)
+        {
+            skillLists.push(ids);
+        }
+    };
+
+    (fixedEquipment ?? []).forEach(
+        equipment =>
+        {
+            if(!equipment)
+            {
+                return;
+            }
+
             // 種族
-            // =========================
-
             if(equipment.type === "race")
             {
                 const race =
@@ -12259,10 +12263,7 @@ const addSkills = skills =>
                 }
             }
 
-            // =========================
             // 前職
-            // =========================
-
             else if(
                 equipment.type === "previousJob"
             )
@@ -12285,10 +12286,7 @@ const addSkills = skills =>
                 }
             }
 
-            // =========================
             // 現職
-            // =========================
-
             else if(
                 equipment.type === "currentJob"
             )
@@ -12318,10 +12316,7 @@ const addSkills = skills =>
                 }
             }
 
-            // =========================
             // 装備・個性・魔造素材
-            // =========================
-
             else if(equipment.type === "item")
             {
                 const item =
@@ -12338,46 +12333,89 @@ const addSkills = skills =>
                     );
                 }
             }
-// =========================
-// ゴーレム改造
-// =========================
 
-else if(equipment.type === "golem")
-{
-    const modification =
-        golemModData.find(
-            mod =>
-                String(mod.id) ===
-                String(equipment.id)
-        );
+            // ゴーレム改造
+            else if(equipment.type === "golem")
+            {
+                const modification =
+                    golemModData.find(
+                        mod =>
+                            String(mod.id) ===
+                            String(equipment.id)
+                    );
 
-    if(modification)
-    {
-        addSkills(
-            getItemSkills(modification)
-        );
-    }
-}
-
+                if(modification)
+                {
+                    addSkills(
+                        getItemSkills(
+                            modification
+                        )
+                    );
+                }
+            }
         }
     );
 
-// ===================================
-// 追加装備スキルを収集
-// ===================================
+    return skillLists;
+}
+// =======================================
+// 獲得スキル全体を独立計算
+// =======================================
 
-collectAdditionalEquipmentSkills(
-    skillLists
-);
+function calculateAcquiredSkillsFromContext(
+    context
+)
+{
+    // 固有装備スキル
+    const skillLists =
+        collectSkillsFromFixedEquipment(
+            context.fixedEquipment
+        );
 
-// ===================================
-// 重複を排除して保存
-// ===================================
+    // 通常装備・魔造素材の追加スキル
+    collectAdditionalEquipmentSkillsFromContext(
+        skillLists,
+        context
+    );
 
-collectFixedEquipmentSkills(
-    skillLists
-);
-updatePartySettingsUI();
+    // 重複排除
+    return calculateAcquiredSkillIds(
+        skillLists
+    );
+}
+// =======================================
+// 現在のキャラクターの獲得スキルを更新
+// =======================================
+
+function updateAcquiredSkills()
+{
+    state.acquiredSkillIds =
+        calculateAcquiredSkillsFromContext({
+            fixedEquipment:
+                state.fixedEquipment,
+
+            materialCalculated:
+                state.materialCalculated,
+
+            equipment:
+                state.equipment,
+
+            equipmentCalculated:
+                state.equipmentCalculated,
+
+            equipmentSlots:
+                state.equipmentSlots,
+
+            character:
+                getCurrentEquipmentCharacter()
+        });
+
+    console.log(
+        "獲得スキルID:",
+        state.acquiredSkillIds
+    );
+
+    updatePartySettingsUI();
 }
 // =======================================
 // スキル有効条件の判定
