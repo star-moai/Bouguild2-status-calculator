@@ -1452,6 +1452,85 @@ function updateSaveRecoveryStopWarning()
         "問題を解決してからページを再読み込みしてください。";
 }
 // =======================================
+// 保存復旧情報の変更監視
+// =======================================
+let saveRecoveryStorageMonitorReady = false;
+
+function initializeSaveRecoveryStorageMonitor()
+{
+    // 二重登録防止
+    if(saveRecoveryStorageMonitorReady)
+    {
+        return;
+    }
+
+    saveRecoveryStorageMonitorReady = true;
+
+    window.addEventListener(
+        "storage",
+        event =>
+        {
+            // 復旧情報以外は対象外
+            if(event.key !== SAVE_RECOVERY_KEY)
+            {
+                return;
+            }
+
+            // 復旧情報が発生した場合
+            if(event.newValue !== null)
+            {
+                saveRecoveryStopState.stopped = true;
+                saveRecoveryStopState.reason =
+                    "pending-recovery";
+
+                characterAutoSaveReady = false;
+
+                updateSaveRecoveryStopWarning();
+
+                const message =
+                    "⚠ 別タブで保存復旧情報が作成されました。\n" +
+                    "安全のため保存・同期を停止しました。";
+
+                if(
+                    cloudAutoSyncState.enabled ||
+                    cloudAutoSyncState.starting ||
+                    cloudAutoSyncState.busy
+                )
+                {
+                    stopCloudAutoSync(
+                        message,
+                        true
+                    );
+                }
+
+                if(
+                    cloudAutoUploadState.enabled ||
+                    cloudAutoUploadState.starting ||
+                    cloudAutoUploadState.busy
+                )
+                {
+                    stopCloudAutoUpload(message);
+                }
+
+                if(
+                    cloudAutoDownloadState.enabled ||
+                    cloudAutoDownloadState.starting ||
+                    cloudAutoDownloadState.busy
+                )
+                {
+                    stopCloudAutoDownload(message);
+                }
+
+                return;
+            }
+
+            // 復旧情報が削除された場合
+            // 自動再開はしない
+            updateSaveRecoveryStopWarning();
+        }
+    );
+}
+// =======================================
 // 復元失敗時の保存・同期停止
 // =======================================
 function stopSavingAfterRecoveryFailure(status)
@@ -4527,6 +4606,9 @@ initializeLocalSaveRevision();
 
 // 別タブによる保存変更を監視
 initializeLocalSaveConflictDetection();
+
+// 保存復旧情報の変更監視
+initializeSaveRecoveryStorageMonitor();
 
 // 複数タブ検出
 initializeMultipleTabDetection();
