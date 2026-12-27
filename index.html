@@ -115,7 +115,45 @@
         ロード
     </button>
 
-</div><!-- ===================================
+</div>
+<!-- ===================================
+     入力・出力画面の切り替え
+=================================== -->
+<div class="view-mode-toolbar" role="group" aria-label="画面表示モード">
+    <button
+        id="showInputViewButton"
+        type="button"
+        class="view-mode-button active"
+        aria-pressed="true"
+    >
+        入力
+    </button>
+
+    <button
+        id="showOutputViewButton"
+        type="button"
+        class="view-mode-button"
+        aria-pressed="false"
+    >
+        出力
+    </button>
+
+    <button
+        id="showSplitViewButton"
+        type="button"
+        class="view-mode-button"
+        aria-pressed="false"
+    >
+        横並び
+    </button>
+</div>
+
+<!-- 入力・出力を配置する共通領域 -->
+<div id="viewLayout" class="view-layout mode-input">
+
+    <!-- 入力画面 -->
+    <div id="inputView" class="view-panel">
+<!-- ===================================
      領域の一括開閉
 =================================== -->
 <div class="section-collapse-toolbar">
@@ -284,6 +322,22 @@
 
 
 </div>
+
+    <!-- 入力画面ここまで -->
+    </div>
+
+    <!-- 出力画面 -->
+    <div id="outputView" class="view-panel" hidden>
+        <h2>ステータス計算結果</h2>
+
+        <div id="characterStatsOutput">
+            <p>ここにキャラクターのステータス計算結果を表示します。</p>
+        </div>
+    </div>
+
+</div>
+<!-- 入力・出力共通領域ここまで -->
+    
 <div id="tooltip" class="tooltip">
 </div>    
 <div id="skillTooltip" class="skill-tooltip">
