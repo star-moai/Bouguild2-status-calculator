@@ -13448,6 +13448,102 @@ function canEquipItem(item, character)
     return true;
 }
 // =======================================
+// 保存データから装備条件判定用情報を生成
+// =======================================
+
+function getEquipmentCharacterFromData(data)
+{
+    if(!data || typeof data !== "object")
+    {
+        return null;
+    }
+
+    // ===================================
+    // NPC情報
+    // ===================================
+
+    const isNPC =
+        data.npc !== "" &&
+        data.npc !== "ユーザーメイク";
+
+    let npc = null;
+
+    if(isNPC)
+    {
+        const versions =
+            npcData.filter(
+                x => x.名前 === data.npc
+            );
+
+        if(versions.length === 1)
+        {
+            npc = versions[0];
+        }
+        else
+        {
+            npc = versions.find(
+                x =>
+                    String(x.id) ===
+                    String(data.npcPeriod)
+            ) ?? null;
+        }
+    }
+
+    // ===================================
+    // 種族
+    // ===================================
+
+    const race =
+        raceData.find(
+            x =>
+                String(x.id) ===
+                String(data.race)
+        );
+
+    const raceName =
+        race?.種族名 ?? null;
+
+    // ===================================
+    // 性別
+    // ===================================
+
+    let gender = isNPC
+        ? npc?.性別 ?? null
+        : race?.性別 ?? null;
+
+    if(gender === "不明")
+    {
+        gender = "性別不明";
+    }
+
+    // ===================================
+    // 現職
+    // ===================================
+
+    let currentJobId =
+        data.currentJob ?? null;
+
+    // 職業名で保存されている場合も対応
+    const job =
+        jobData.find(
+            x =>
+                String(x.id) ===
+                    String(currentJobId) ||
+                x.職業名 === currentJobId
+        );
+
+    if(job)
+    {
+        currentJobId = job.id;
+    }
+
+    return {
+        raceName,
+        gender,
+        currentJobId
+    };
+}
+// =======================================
 // 装備条件判定用キャラクター情報
 // =======================================
 
