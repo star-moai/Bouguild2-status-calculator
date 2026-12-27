@@ -29412,3 +29412,81 @@ function updateCloudAutoSyncIndicator()
         !enabled
     );
 }
+// =======================================
+// 領域の折り畳み機能
+// =======================================
+function initializeSectionCollapsing()
+{
+    const buttons =
+        document.querySelectorAll(
+            ".section-toggle-button"
+        );
+
+    buttons.forEach(button =>
+    {
+        const targetId =
+            button.dataset.collapseTarget;
+
+        const target =
+            document.getElementById(
+                targetId
+            );
+
+        if(!target)
+        {
+            return;
+        }
+
+        // 初期状態は展開
+        target.classList.remove(
+            "section-collapsed"
+        );
+
+        button.textContent = "▼";
+        button.setAttribute(
+            "aria-expanded",
+            "true"
+        );
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                const collapsed =
+                    target.classList.toggle(
+                        "section-collapsed"
+                    );
+
+                button.textContent =
+                    collapsed ? "▶" : "▼";
+
+                button.setAttribute(
+                    "aria-expanded",
+                    String(!collapsed)
+                );
+
+                button.setAttribute(
+                    "aria-label",
+                    collapsed
+                        ? "領域を展開する"
+                        : "領域を折り畳む"
+                );
+            }
+        );
+    });
+}
+// =======================================
+// 折り畳み機能の初期化
+// =======================================
+if(document.readyState === "loading")
+{
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeSectionCollapsing,
+        { once: true }
+    );
+}
+else
+{
+    initializeSectionCollapsing();
+}
