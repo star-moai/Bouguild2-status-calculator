@@ -1214,6 +1214,90 @@ function isSaveRecoveryStopped()
     }
 }
 // =======================================
+// Web Locksを使った復旧状態の再確認
+// =======================================
+async function inspectSaveRecoveryAfterLock()
+{
+    if(!isLocalSaveWebLocksAvailable())
+    {
+        return {
+            status: "unsupported"
+        };
+    }
+
+    try
+    {
+        return await navigator.locks.request(
+            LOCAL_SAVE_LOCK_NAME,
+            {
+                mode: "exclusive"
+            },
+            () =>
+            {
+                const inspection =
+                    inspectPendingSaveRecovery();
+
+                if(inspection.status === "none")
+                {
+                    return {
+                        status: "clear"
+                    };
+                }
+
+                return {
+                    status: "pending",
+                    inspection
+                };
+            }
+        );
+    }
+    catch(error)
+    {
+        console.error(
+            "[保存復旧] ロック後の状態確認失敗:",
+            error
+        );
+
+        return {
+            status: "error"
+        };
+    }
+}
+// =======================================
+// 復旧状態を安全に再確認
+// =======================================
+async function recheckSaveRecoveryState()
+{
+    const result =
+        await inspectSaveRecoveryAfterLock();
+
+    if(result.status === "clear")
+    {
+        return {
+            status: "clear"
+        };
+    }
+
+    if(result.status === "pending")
+    {
+        saveRecoveryStopState.stopped = true;
+        saveRecoveryStopState.reason =
+            "pending-recovery";
+
+        characterAutoSaveReady = false;
+
+        updateSaveRecoveryStopWarning();
+
+        return {
+            status: "pending"
+        };
+    }
+
+    return {
+        status: result.status
+    };
+}
+// =======================================
 // 保存復旧後の再開可能条件
 // =======================================
 function canResumeSavingAfterRecovery()
