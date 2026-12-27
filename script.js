@@ -30056,7 +30056,22 @@ function initializeViewModeSwitching()
         layout.classList.add(
             `mode-${mode}`
         );
+// 分割表示専用レイアウトの切り替え
+const isSplit = mode === "split";
 
+document.body.classList.toggle(
+    "split-view-active",
+    isSplit
+);
+
+// 分割表示へ切り替えたときはページ先頭へ
+if(isSplit)
+{
+    window.scrollTo({
+        top: 0,
+        behavior: "instant"
+    });
+}
         // hidden属性とCSSの表示状態を一致させる
         inputView.hidden =
             mode === "output";
@@ -30079,7 +30094,9 @@ function initializeViewModeSwitching()
             );
         }
         // 分割表示時の表示領域の高さを更新
-        updateSplitViewHeight();
+requestAnimationFrame(() => {
+    updateSplitViewHeight();
+});
     }
 
     buttons.input.addEventListener(
