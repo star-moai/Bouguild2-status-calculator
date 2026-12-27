@@ -11991,12 +11991,10 @@ function updateItemStatMultipliers()
         calculateItemStatMultipliers();
 }
 // =======================================
-// 固有装備のスキル集計
+// スキル一覧を統合して重複排除
 // =======================================
 
-function collectFixedEquipmentSkills(
-    skillLists
-)
+function calculateAcquiredSkillIds(skillLists)
 {
     const skillIds = new Set();
 
@@ -12028,9 +12026,20 @@ function collectFixedEquipmentSkills(
         }
     );
 
-    // 集計結果を保存
+    return [...skillIds];
+}
+// =======================================
+// 現在のキャラクターの獲得スキルを保存
+// =======================================
+
+function collectFixedEquipmentSkills(
+    skillLists
+)
+{
     state.acquiredSkillIds =
-        [...skillIds];
+        calculateAcquiredSkillIds(
+            skillLists
+        );
 
     console.log(
         "獲得スキルID:",
