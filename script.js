@@ -232,21 +232,39 @@ partySettings: {
 // =======================================
 
 const CHARACTER_SAVE_FIELDS = [
+    // キャラクター
     "npc",
     "npcPeriod",
     "race",
-    "job",
-    "jobs",
+
+    // 職業
+    "previousJob",
+    "currentJob",
+
+    // 素材
     "material",
-    "personalities",
+
+    // 個性
+    "personality1",
+    "personality2",
+
+    // レベル
     "level",
     "maxLevel",
 
-    // 行動率設定
-    "actionRates",
+    // 行動率
+    "attackActionRate",
+    "priestMagicRate",
+    "mageMagicRate",
+    "dragonBreathRate",
 
     // 基本能力値
-    "baseStats",
+    "strength",
+    "intelligence",
+    "spirit",
+    "vitality",
+    "agility",
+    "luck",
 
     // ゴーレム改造
     "golemMods",
