@@ -3432,6 +3432,48 @@ async function updateCharacterSaveSlotsWithLock(
     }
 }
 // =======================================
+// 差分表示：比較元の保存データを取得
+// =======================================
+
+function getComparisonCharacterData()
+{
+    // 保存スロットに紐づいていない
+    if(currentSaveSlot === null)
+    {
+        return null;
+    }
+
+    const slots =
+        getCharacterSaveSlots();
+
+    const index =
+        currentSaveSlot - 1;
+
+    // スロット番号の確認
+    if(
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= slots.length
+    )
+    {
+        return null;
+    }
+
+    const saved =
+        slots[index];
+
+    // 保存データが存在しない
+    if(!saved?.data)
+    {
+        return null;
+    }
+
+    // 元の保存データを変更しない
+    return structuredClone(
+        saved.data
+    );
+}
+// =======================================
 // 保存トランザクション共通処理
 // =======================================
 
