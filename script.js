@@ -19301,6 +19301,208 @@ function calculateCriticalRateFromValues({
     };
 }
 // =======================================
+// 罠解除能力の独立計算
+// =======================================
+
+function calculateTrapDisarmFromValues({
+    level,
+    raceName,
+    agility,
+    luck,
+    jobMultiplier,
+    equipmentTrapDisarm,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        agility,
+        luck,
+        jobMultiplier,
+        equipmentTrapDisarm
+    ].map(Number);
+
+    if(numbers.some(x => !Number.isFinite(x)))
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        agi,
+        luk,
+        jobFactor,
+        equipmentValue
+    ] = numbers;
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let overwriteValue = null;
+    let talentBonus = 0;
+    let statMultiplier = 1;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            return;
+        }
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            if(effect.対象 !== "罠解除能力")
+            {
+                return;
+            }
+
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // 上書きスキル
+            if(effect.修飾タイプ === "上書き")
+            {
+                overwriteValue = effectValue;
+            }
+
+            // 才能・無能補正
+            else if(categories.includes("才能スキル"))
+            {
+                talentBonus += effectValue;
+            }
+
+            // ステータス倍率
+            else if(categories.includes("ステータス倍率"))
+            {
+                if(effect.修飾タイプ === "乗算")
+                {
+                    statMultiplier *= effectValue;
+                }
+                else if(
+                    effect.修飾タイプ === "除算" &&
+                    effectValue !== 0
+                )
+                {
+                    statMultiplier /= effectValue;
+                }
+            }
+        });
+    });
+
+    // ===================================
+    // 上書きスキルがある場合
+    // ===================================
+
+    if(overwriteValue !== null)
+    {
+        const rawValue =
+            Math.floor(overwriteValue);
+
+        return {
+            value: Math.max(1, rawValue),
+            rawValue,
+            overwritten: true,
+            overwriteValue
+        };
+    }
+
+    // ===================================
+    // 通常計算
+    // ===================================
+
+    const abilityBase =
+        (agi + luk) / 2;
+
+    const levelFactor =
+        1 +
+        levelBase *
+        0.5 *
+        jobFactor *
+        growthMultiplier;
+
+    const levelPart =
+        levelFactor * abilityBase;
+
+    const beforeTalent =
+        levelPart +
+        abilityBase +
+        jobFactor * 50;
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const afterTalent =
+        beforeTalent * talentFactor;
+
+    const beforeMultiplier =
+        afterTalent +
+        equipmentValue +
+        50;
+
+    const beforeFloor =
+        beforeMultiplier *
+        statMultiplier;
+
+    const rawValue =
+        Math.floor(beforeFloor);
+
+    const value =
+        Math.max(1, rawValue);
+
+    return {
+        value,
+        rawValue,
+        overwritten: false,
+
+        // 途中結果
+        abilityBase,
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+        levelPart,
+        talentBonus,
+        talentFactor,
+        beforeTalent,
+        afterTalent,
+        equipmentValue,
+        statMultiplier,
+        beforeMultiplier,
+        beforeFloor
+    };
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
