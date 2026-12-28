@@ -12787,6 +12787,31 @@ calculateCorrectedFixedEquipmentFromContext(
     context
 );
 
+// 基本能力値の装備補正
+context.equipmentBaseStatBonuses =
+    calculateEquipmentBaseStatBonusesFromContext(
+        context
+    );
+
+// 最終基本能力値（下限1）
+context.calculatedBaseStats =
+    calculateBaseStatsFromValues(
+        context.data,
+        context.equipmentBaseStatBonuses
+    );
+
+// 装備戦闘能力値
+const battleResult =
+    calculateEquipmentBattleStatsFromContext(
+        context
+    );
+
+context.equipmentBattleStats =
+    battleResult.battleStats;
+
+context.isUnarmed =
+    battleResult.isUnarmed;
+
 return context;
 }
 // =======================================
@@ -17967,14 +17992,15 @@ function updateCorrectedFixedEquipmentStats()
     );
 }
 // =======================================
-// 装備の戦闘能力値を集計
+// 装備戦闘能力値を独立集計
 // =======================================
 
-function calculateEquipmentBattleStats()
+function calculateEquipmentBattleStatsFromContext(
+    context
+)
 {
     const totals = {};
 
-    // 戦闘能力値12種類を0で初期化
     BATTLE_STATS.forEach(
         statName =>
         {
@@ -17982,12 +18008,7 @@ function calculateEquipmentBattleStats()
         }
     );
 
-    // 格闘状態の初期値
     let isUnarmed = true;
-
-    // ===================================
-    // 装備1件分を集計
-    // ===================================
 
     function addEquipment(calculated)
     {
@@ -17996,23 +18017,17 @@ function calculateEquipmentBattleStats()
             return;
         }
 
-        // -------------------------------
-        // 格闘判定
-        // -------------------------------
-
         const attack =
             Number(
-                calculated.battleStats?.["攻撃力"]
+                calculated.battleStats?.[
+                    "攻撃力"
+                ]
             ) || 0;
 
         if(attack !== 0)
         {
             isUnarmed = false;
         }
-
-        // -------------------------------
-        // 補正後戦闘能力値を加算
-        // -------------------------------
 
         BATTLE_STATS.forEach(
             statName =>
@@ -18034,32 +18049,33 @@ function calculateEquipmentBattleStats()
         );
     }
 
-    // ===================================
-    // ① 固有装備
-    // ===================================
-
-    (state.fixedEquipment ?? []).forEach(
+    // 固有装備
+    (context.fixedEquipment ?? []).forEach(
         equipment =>
         {
             const key =
-                getFixedEquipmentKey(equipment);
+                getFixedEquipmentKey(
+                    equipment
+                );
 
-            const calculated =
-                state.fixedEquipmentCalculated?.[key];
-
-            addEquipment(calculated);
+            addEquipment(
+                context.fixedEquipmentCalculated?.[
+                    key
+                ]
+            );
         }
     );
 
-    // ===================================
-    // ② 通常装備
-    // ===================================
-
-    (state.equipmentCalculated ?? []).forEach(
+    // 通常装備
+    (context.equipmentCalculated ?? []).forEach(
         (calculated, index) =>
         {
-            // 有効な装備だけ集計
-            if(!isNormalEquipmentEffective(index))
+            if(
+                !isNormalEquipmentEffectiveForContext(
+                    index,
+                    context
+                )
+            )
             {
                 return;
             }
@@ -18067,10 +18083,6 @@ function calculateEquipmentBattleStats()
             addEquipment(calculated);
         }
     );
-
-    // ===================================
-    // 浮動小数点誤差を軽減
-    // ===================================
 
     BATTLE_STATS.forEach(
         statName =>
@@ -18086,6 +18098,33 @@ function calculateEquipmentBattleStats()
         battleStats: totals,
         isUnarmed
     };
+}
+
+// =======================================
+// 現在の装備戦闘能力値を集計
+// =======================================
+
+function calculateEquipmentBattleStats()
+{
+    return calculateEquipmentBattleStatsFromContext({
+        fixedEquipment:
+            state.fixedEquipment,
+
+        fixedEquipmentCalculated:
+            state.fixedEquipmentCalculated,
+
+        equipment:
+            state.equipment,
+
+        equipmentCalculated:
+            state.equipmentCalculated,
+
+        equipmentSlots:
+            state.equipmentSlots,
+
+        character:
+            getCurrentEquipmentCharacter()
+    });
 }
 // =======================================
 // 装備戦闘能力値の集計結果を更新
@@ -18103,24 +18142,21 @@ function updateEquipmentBattleStats()
         result.isUnarmed;
 }
 // =======================================
-// 装備による基本能力値補正を集計
+// 装備による基本能力値補正を独立集計
 // =======================================
 
-function calculateEquipmentBaseStatBonuses()
+function calculateEquipmentBaseStatBonusesFromContext(
+    context
+)
 {
     const totals = {};
 
-    // すべて0で初期化
     BASE_STATS.forEach(
         statName =>
         {
             totals[statName] = 0;
         }
     );
-
-    // ===================================
-    // 装備1件分を加算
-    // ===================================
 
     function addEquipment(calculated)
     {
@@ -18132,9 +18168,12 @@ function calculateEquipmentBaseStatBonuses()
         BASE_STATS.forEach(
             statName =>
             {
-                const value = Number(
-                    calculated.baseStats[statName]
-                );
+                const value =
+                    Number(
+                        calculated.baseStats[
+                            statName
+                        ]
+                    );
 
                 if(!Number.isFinite(value))
                 {
@@ -18146,32 +18185,33 @@ function calculateEquipmentBaseStatBonuses()
         );
     }
 
-    // ===================================
-    // ① 固有装備
-    // ===================================
-
-    (state.fixedEquipment ?? []).forEach(
+    // 固有装備
+    (context.fixedEquipment ?? []).forEach(
         equipment =>
         {
             const key =
-                getFixedEquipmentKey(equipment);
+                getFixedEquipmentKey(
+                    equipment
+                );
 
-            const calculated =
-                state.fixedEquipmentCalculated?.[key];
-
-            addEquipment(calculated);
+            addEquipment(
+                context.fixedEquipmentCalculated?.[
+                    key
+                ]
+            );
         }
     );
 
-    // ===================================
-    // ② 通常装備
-    // ===================================
-
-    (state.equipmentCalculated ?? []).forEach(
+    // 通常装備
+    (context.equipmentCalculated ?? []).forEach(
         (calculated, index) =>
         {
-            // 有効な装備だけを加算
-            if(!isNormalEquipmentEffective(index))
+            if(
+                !isNormalEquipmentEffectiveForContext(
+                    index,
+                    context
+                )
+            )
             {
                 return;
             }
@@ -18179,10 +18219,6 @@ function calculateEquipmentBaseStatBonuses()
             addEquipment(calculated);
         }
     );
-
-    // ===================================
-    // 合計値と適用値を保存
-    // ===================================
 
     const result = {};
 
@@ -18208,6 +18244,33 @@ function calculateEquipmentBaseStatBonuses()
     );
 
     return result;
+}
+
+// =======================================
+// 現在の装備による基本能力値補正
+// =======================================
+
+function calculateEquipmentBaseStatBonuses()
+{
+    return calculateEquipmentBaseStatBonusesFromContext({
+        fixedEquipment:
+            state.fixedEquipment,
+
+        fixedEquipmentCalculated:
+            state.fixedEquipmentCalculated,
+
+        equipment:
+            state.equipment,
+
+        equipmentCalculated:
+            state.equipmentCalculated,
+
+        equipmentSlots:
+            state.equipmentSlots,
+
+        character:
+            getCurrentEquipmentCharacter()
+    });
 }
 // =======================================
 // 基本能力値補正を更新
