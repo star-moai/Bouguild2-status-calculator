@@ -18566,6 +18566,7 @@ function updateCharacterBasicOutput()
     updateOutputBaseStats();
     updateAttackCountOutput();
     updateCriticalRateOutput();
+    updateDefenseOutput();
     updateTrapDisarmOutput();
     updateAdditionalDamageOutput();
 }
@@ -22723,6 +22724,12 @@ if(
 )
 {
     updateCriticalRateOutput();
+}
+if(
+    document.getElementById("outputDefense")
+)
+{
+    updateDefenseOutput();
 }
 if(
     document.getElementById("outputTrapDisarm")
@@ -34165,6 +34172,40 @@ function getTrapDisarmSkills()
     );
 }
 // =======================================
+// 防御力の関連スキル
+// =======================================
+
+function getDefenseSkills()
+{
+    return skillData.filter(
+        skill =>
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            // 共通の成長スキル
+            if(categories.includes("成長スキル"))
+            {
+                return true;
+            }
+
+            // 防御への変換
+            if(categories.includes("防御への変換"))
+            {
+                return true;
+            }
+
+            // 防御力を対象とするスキル
+            return (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "防御力"
+            );
+        }
+    );
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -34420,6 +34461,23 @@ function formatTrapDisarmRawValue(result)
     return ` (${result.rawValue})`;
 }
 // =======================================
+// 防御力：下限補正前の参考値
+// =======================================
+
+function formatDefenseRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
+// =======================================
 // 必殺率の出力表示
 // =======================================
 
@@ -34623,6 +34681,115 @@ function updateTrapDisarmOutput()
             formatTrapDisarmRawValue(savedResult) +
             ` [${formatStatDifference(
                 difference?.difference
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 防御力の出力表示
+// =======================================
+
+function updateDefenseOutput()
+{
+    const area =
+        document.getElementById(
+            "outputDefense"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentDefense();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "防御力";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    // 下限補正前の参考値
+    const rawText =
+        formatDefenseRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    // 関連スキル
+    const skillButton =
+        createSkillReverseButton(
+            "防御力",
+            getDefenseSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // ===================================
+    // 保存値との比較
+    // ===================================
+
+    const savedResult =
+        calculateSavedDefense();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatDefenseRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
             )}]`;
 
         row.appendChild(comparison);
