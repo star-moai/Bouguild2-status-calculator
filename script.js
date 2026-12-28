@@ -19504,6 +19504,212 @@ function calculateTrapDisarmFromValues({
     };
 }
 // =======================================
+// 防御力の独立計算
+// =======================================
+
+function calculateDefenseFromValues({
+    level,
+    raceName,
+    vitality,
+    jobMultiplier,
+    equipmentDefense,
+    attackCount,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        vitality,
+        jobMultiplier,
+        equipmentDefense,
+        attackCount
+    ].map(Number);
+
+    if(numbers.some(x => !Number.isFinite(x)))
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        vit,
+        jobFactor,
+        equipmentValue,
+        attackCountValue
+    ] = numbers;
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let talentBonus = 0;
+    let skillAddition = 0;
+    let conversionAddition = 0;
+    let statMultiplier = 1;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            return;
+        }
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // 才能・無能補正
+            if(
+                effect.対象 === "防御力" &&
+                categories.includes("才能スキル")
+            )
+            {
+                talentBonus += effectValue;
+            }
+
+            // ステータス加算
+            else if(
+                effect.対象 === "防御力" &&
+                categories.includes("ステータス加算")
+            )
+            {
+                skillAddition += effectValue;
+            }
+
+            // 攻撃回数から防御力への変換
+            else if(
+                categories.includes("防御への変換") &&
+                effect.対象 === "攻撃回数変換"
+            )
+            {
+                conversionAddition +=
+                    attackCountValue * effectValue;
+            }
+
+            // ステータス倍率
+            else if(
+                effect.対象 === "防御力" &&
+                categories.includes("ステータス倍率")
+            )
+            {
+                if(effect.修飾タイプ === "乗算")
+                {
+                    statMultiplier *= effectValue;
+                }
+                else if(
+                    effect.修飾タイプ === "除算" &&
+                    effectValue !== 0
+                )
+                {
+                    statMultiplier /= effectValue;
+                }
+            }
+        });
+    });
+
+    // ===================================
+    // 基本値
+    // ===================================
+
+    const levelFactor =
+        1 +
+        levelBase *
+        jobFactor *
+        growthMultiplier;
+
+    const base =
+        levelFactor * vit;
+
+    // ===================================
+    // 才能・無能補正
+    // ===================================
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const afterTalent =
+        base * talentFactor;
+
+    // ===================================
+    // 装備・スキル・変換
+    // ===================================
+
+    const beforeMultiplier =
+        afterTalent +
+        equipmentValue +
+        skillAddition +
+        conversionAddition;
+
+    // ===================================
+    // ステータス倍率
+    // ===================================
+
+    const beforeFloor =
+        beforeMultiplier *
+        statMultiplier;
+
+    // 小数点以下切り捨て
+    const rawValue =
+        Math.floor(beforeFloor);
+
+    // 下限1
+    const value =
+        Math.max(1, rawValue);
+
+    return {
+        value,
+        rawValue,
+
+        // 計算途中
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+        vitality: vit,
+        base,
+        talentBonus,
+        talentFactor,
+        afterTalent,
+        equipmentValue,
+        skillAddition,
+        conversionAddition,
+        statMultiplier,
+        beforeMultiplier,
+        beforeFloor
+    };
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
