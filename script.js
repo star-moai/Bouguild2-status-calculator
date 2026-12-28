@@ -18569,6 +18569,7 @@ function updateCharacterBasicOutput()
     updateDefenseOutput();
     updateEvasionOutput();
     updateMagicHealingOutput();
+    updateMagicDefenseOutput();
     updateTrapDisarmOutput();
     updateAdditionalDamageOutput();
 }
@@ -20975,6 +20976,77 @@ function calculateCurrentMagicHealing()
     });
 }
 // =======================================
+// 現在キャラクターの魔法防御力
+// =======================================
+
+function calculateCurrentMagicDefense()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "魔法防御力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateCurrentAttackCount();
+
+    const magicHealingResult =
+        calculateCurrentMagicHealing();
+
+    if(
+        !attackCountResult ||
+        !magicHealingResult
+    )
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateMagicDefenseFromValues({
+        level:
+            state.level,
+
+        raceName:
+            character.raceName,
+
+        spirit:
+            state.calculatedBaseStats["精神"],
+
+        jobMultiplier,
+
+        equipmentMagicDefense:
+            state.equipmentBattleStats?.[
+                "魔法防御力"
+            ] ?? 0,
+
+        attackCount:
+            attackCountResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
+
+        activeSkillIds:
+            state.activeSkillIds
+    });
+}
+// =======================================
 // 現在の攻撃回数を更新
 // =======================================
 
@@ -21352,6 +21424,82 @@ function calculateSavedMagicHealing()
 
         attackCount:
             attackCountResult.value,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+// =======================================
+// 保存キャラクターの魔法防御力
+// =======================================
+
+function calculateSavedMagicDefense()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "魔法防御力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateSavedAttackCount();
+
+    const magicHealingResult =
+        calculateSavedMagicHealing();
+
+    if(
+        !attackCountResult ||
+        !magicHealingResult
+    )
+    {
+        return null;
+    }
+
+    return calculateMagicDefenseFromValues({
+        level:
+            context.level,
+
+        raceName:
+            context.character.raceName,
+
+        spirit:
+            context.calculatedBaseStats["精神"],
+
+        jobMultiplier,
+
+        equipmentMagicDefense:
+            context.equipmentBattleStats?.[
+                "魔法防御力"
+            ] ?? 0,
+
+        attackCount:
+            attackCountResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
 
         activeSkillIds:
             context.activeSkillIds
@@ -23644,6 +23792,12 @@ if(
 )
 {
     updateMagicHealingOutput();
+}
+if(
+    document.getElementById("outputMagicDefense")
+)
+{
+    updateMagicDefenseOutput();
 }
 if(
     document.getElementById("outputTrapDisarm")
@@ -35168,6 +35322,29 @@ function getMagicHealingSkills()
     });
 }
 // =======================================
+// 魔法防御力の関連スキル
+// =======================================
+
+function getMagicDefenseSkills()
+{
+    return skillData.filter(skill =>
+    {
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        return (
+            categories.includes("成長スキル") ||
+            categories.includes("魔防への変換") ||
+            (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "魔法防御力"
+            )
+        );
+    });
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -35457,6 +35634,23 @@ function formatEvasionRawValue(result)
     return ` (${result.rawValue})`;
 }
 function formatMagicHealingRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
+// =======================================
+// 魔法防御力：下限補正前の参考値
+// =======================================
+
+function formatMagicDefenseRawValue(result)
 {
     if(
         !result ||
@@ -35981,6 +36175,113 @@ function updateMagicHealingOutput()
         comparison.textContent =
             `← ${savedResult.value}` +
             formatMagicHealingRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 魔法防御力の出力表示
+// =======================================
+
+function updateMagicDefenseOutput()
+{
+    const area =
+        document.getElementById(
+            "outputMagicDefense"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentMagicDefense();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "魔法防御力";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const rawText =
+        formatMagicDefenseRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    const skillButton =
+        createSkillReverseButton(
+            "魔法防御力",
+            getMagicDefenseSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // ===================================
+    // 保存値との比較
+    // ===================================
+
+    const savedResult =
+        calculateSavedMagicDefense();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatMagicDefenseRawValue(savedResult) +
             ` [${formatStatDifference(
                 difference?.difference
             )} / ${formatStatRatio(
