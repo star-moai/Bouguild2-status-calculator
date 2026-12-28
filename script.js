@@ -20136,6 +20136,69 @@ function calculateCurrentTrapDisarm()
     });
 }
 // =======================================
+// 現在キャラクターの防御力
+// =======================================
+
+function calculateCurrentDefense()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "防御力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateCurrentAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateDefenseFromValues({
+        level:
+            state.level,
+
+        raceName:
+            character.raceName,
+
+        vitality:
+            state.calculatedBaseStats["体力"],
+
+        jobMultiplier,
+
+        equipmentDefense:
+            state.equipmentBattleStats?.[
+                "防御力"
+            ] ?? 0,
+
+        // 下限適用後の攻撃回数
+        attackCount:
+            attackCountResult.value,
+
+        activeSkillIds:
+            state.activeSkillIds
+    });
+}
+// =======================================
 // 現在の攻撃回数を更新
 // =======================================
 
@@ -20318,6 +20381,74 @@ function calculateSavedTrapDisarm()
             context.equipmentBattleStats?.[
                 "罠解除能力"
             ] ?? 0,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+// =======================================
+// 保存キャラクターの防御力
+// =======================================
+
+function calculateSavedDefense()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "防御力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateSavedAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    return calculateDefenseFromValues({
+        level:
+            context.level,
+
+        raceName:
+            context.character.raceName,
+
+        vitality:
+            context.calculatedBaseStats["体力"],
+
+        jobMultiplier,
+
+        equipmentDefense:
+            context.equipmentBattleStats?.[
+                "防御力"
+            ] ?? 0,
+
+        // 保存時の攻撃回数（下限適用後）
+        attackCount:
+            attackCountResult.value,
 
         activeSkillIds:
             context.activeSkillIds
