@@ -19039,6 +19039,206 @@ function calculateBattleStatGrowthMultiplier(
     return multiplier;
 }
 // =======================================
+// 必殺率の独立計算
+// =======================================
+
+function calculateCriticalRateFromValues({
+    level,
+    raceName,
+    agility,
+    luck,
+    jobMultiplier,
+    equipmentCriticalRate,
+    attackCount,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        agility,
+        luck,
+        jobMultiplier,
+        equipmentCriticalRate,
+        attackCount
+    ].map(Number);
+
+    if(
+        numbers.some(value => !Number.isFinite(value))
+    )
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        agi,
+        luk,
+        jobFactor,
+        equipmentValue,
+        attackCountValue
+    ] = numbers;
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const maximumResult =
+        calculateCriticalRateMaximum(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let talentBonus = 0;
+    let skillAddition = 0;
+    let conversionAddition = 0;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            return;
+        }
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // 才能・無能による百分率補正
+            if(
+                categories.includes("才能スキル") &&
+                effect.対象 === "必殺率"
+            )
+            {
+                talentBonus += effectValue;
+            }
+
+            // 必殺率への直接加算
+            else if(
+                categories.includes("必殺率") &&
+                effect.対象 === "必殺率"
+            )
+            {
+                skillAddition += effectValue;
+            }
+
+            // 攻撃回数から必殺率への変換
+            else if(
+                categories.includes("必殺率への変換") &&
+                effect.対象 === "攻撃回数変換"
+            )
+            {
+                conversionAddition +=
+                    attackCountValue * effectValue;
+            }
+        });
+    });
+
+    // ===================================
+    // 素のステータス
+    // ===================================
+
+    const abilityBase =
+        Math.max(
+            0,
+            agi + luk * 2 - 45
+        );
+
+    const levelFactor =
+        1 +
+        levelBase *
+        growthMultiplier *
+        16 *
+        jobFactor;
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const base =
+        abilityBase *
+        levelFactor *
+        talentFactor;
+
+    // ===================================
+    // 装備・スキル・変換を加算
+    // ===================================
+
+    const beforeRound =
+        base +
+        equipmentValue +
+        skillAddition +
+        conversionAddition;
+
+    // 小数点以下四捨五入
+    const rawValue =
+        Math.round(beforeRound);
+
+    // 最小1、最大値はスキルで変動
+    const maximum =
+        maximumResult.value;
+
+    const value =
+        Math.max(
+            1,
+            Math.min(
+                maximum,
+                rawValue
+            )
+        );
+
+    return {
+        value,
+        rawValue,
+        maximum,
+
+        // 途中結果
+        abilityBase,
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+        talentBonus,
+        talentFactor,
+        base,
+        equipmentValue,
+        skillAddition,
+        conversionAddition,
+        beforeRound,
+
+        // 最大値の内訳
+        maximumResult
+    };
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
