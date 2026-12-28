@@ -18781,6 +18781,49 @@ function calculateAdditionalDamageFromValues({
     };
 }
 // =======================================
+// 保存データの追加ダメージを独立計算
+// =======================================
+
+function calculateSavedAdditionalDamage()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    return calculateAdditionalDamageFromValues({
+        level:
+            context.level,
+
+        strength:
+            context.calculatedBaseStats["力"],
+
+        agility:
+            context.calculatedBaseStats["敏捷"],
+
+        equipmentDamage:
+            context.equipmentBattleStats[
+                "追加ダメージ"
+            ] ?? 0,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+// =======================================
 // 現在の追加ダメージを更新
 // =======================================
 
@@ -31995,6 +32038,34 @@ row.append(
     detail,
     skillButton
 );
+
+// ===================================
+// 保存データとの比較表示
+// ===================================
+
+const savedResult =
+    calculateSavedAdditionalDamage();
+
+if(savedResult)
+{
+    const comparison =
+        document.createElement("span");
+
+    comparison.className =
+        "output-battle-stat-comparison";
+
+    const savedBaseText =
+        savedResult.base >= 0
+            ? `+${savedResult.base}`
+            : String(savedResult.base);
+
+    comparison.textContent =
+        `← ${savedResult.value} (${savedBaseText})`;
+
+    row.appendChild(
+        comparison
+    );
+}
 
 area.appendChild(row);
 }
