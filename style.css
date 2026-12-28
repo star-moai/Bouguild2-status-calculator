@@ -4483,3 +4483,9 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     font-weight: normal;
     white-space: nowrap;
 }
+/* 攻撃回数：下限適用前の参考値 */
+.output-attack-count-raw {
+    color: #89929e;
+    font-size: 12px;
+    font-weight: normal;
+}
