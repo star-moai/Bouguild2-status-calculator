@@ -17324,24 +17324,38 @@ function initializeMultiplierCollapsing()
     });
 }
 // =======================================
-// 装備の大分類に対応する倍率
+// 装備の大分類に対応する倍率（共通計算）
 // =======================================
 
-function getEquipmentCategoryMultiplier(item)
+function getEquipmentCategoryMultiplierFromValues(
+    item,
+    equipmentMultipliers
+)
 {
     if(!item)
     {
         return 1;
     }
 
-    // 種族専用はその他倍率を使用
     const target =
         item.大分類 === "種族専用"
             ? "その他倍率"
             : `${item.大分類}倍率`;
 
     return (
-        state.equipmentMultipliers?.[target] ?? 1
+        equipmentMultipliers?.[target] ?? 1
+    );
+}
+
+// =======================================
+// 現在の装備種別倍率
+// =======================================
+
+function getEquipmentCategoryMultiplier(item)
+{
+    return getEquipmentCategoryMultiplierFromValues(
+        item,
+        state.equipmentMultipliers
     );
 }
 // =======================================
@@ -17351,7 +17365,8 @@ function getEquipmentCategoryMultiplier(item)
 function calculateCorrectedBattleStats(
     calculated,
     penaltyMultiplier = 1,
-    sourceItem = null
+    sourceItem = null,
+    context = null
 )
 {
     if(!calculated)
@@ -17376,8 +17391,12 @@ const item =
     // 装備倍率
     // -----------------------------------
 
-    const equipmentMultiplier =
-        getEquipmentCategoryMultiplier(item);
+const equipmentMultiplier =
+    getEquipmentCategoryMultiplierFromValues(
+        item,
+        context?.equipmentMultipliers ??
+            state.equipmentMultipliers
+    );
 
     // -----------------------------------
     // 保存先
@@ -17396,11 +17415,12 @@ const item =
             const before =
                 calculated.battleStats[statName] ?? 0;
 
-            const statMultiplier =
-                state.itemStatMultipliers?.[
-                    statName
-                ] ?? 1;
-
+const statMultiplier =
+    (
+        context?.itemStatMultipliers ??
+        state.itemStatMultipliers
+    )?.[statName] ?? 1;
+            
             let factor = 1;
             let after = before;
 
