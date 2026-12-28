@@ -32705,9 +32705,27 @@ function updateAttackCountOutput()
     const value =
         document.createElement("strong");
 
+// 現在の攻撃回数
 value.textContent =
-    `${result.value}回` +
-    formatAttackCountRawValue(result);    
+    `${result.value}回`;
+
+// 下限適用前の値は控えめに表示
+const rawText =
+    formatAttackCountRawValue(result);
+
+if(rawText)
+{
+    const raw =
+        document.createElement("span");
+
+    raw.className =
+        "output-attack-count-raw";
+
+    raw.textContent =
+        rawText;
+
+    value.appendChild(raw);
+}    
     const skillButton =
         createSkillReverseButton(
             "攻撃回数",
