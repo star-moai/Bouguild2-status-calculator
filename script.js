@@ -21113,7 +21113,29 @@ let skillListScrollTop = 0;
 let previewedSkillId = null;
 // スマホで詳細確認中の取得元
 let previewedSourceElement = null;
-    
+// 逆引き取得元のツールチップ固定状態
+let sourceTooltipPinned = false;
+
+// 取得元ツールチップを閉じる
+function closeSourceTooltip()
+{
+    sourceTooltipPinned = false;
+    previewedSourceElement = null;
+
+    clearTimeout(tooltipHideTimer);
+    clearTimeout(skillTooltipHideTimer);
+
+    const tooltip =
+        document.getElementById("tooltip");
+
+    const skillTooltip =
+        document.getElementById("skillTooltip");
+
+    tooltip.style.display = "none";
+    skillTooltip.style.display = "none";
+
+    tooltipVisible = false;
+}
     const actions =
         document.createElement("div");
 
@@ -21152,7 +21174,30 @@ let previewedSourceElement = null;
     document.body.appendChild(panel);
 
     skillReversePanel = panel;
+const tooltip =
+    document.getElementById("tooltip");
 
+const skillTooltip =
+    document.getElementById("skillTooltip");
+
+// ツールチップ内のクリックを外側クリックとして扱わない
+function protectTooltipClick(event)
+{
+    if(sourceTooltipPinned)
+    {
+        event.stopPropagation();
+    }
+}
+
+tooltip.addEventListener(
+    "pointerdown",
+    protectTooltipClick
+);
+
+skillTooltip.addEventListener(
+    "pointerdown",
+    protectTooltipClick
+);
     // ===================================
     // スキル一覧
     // ===================================
@@ -21472,26 +21517,28 @@ row.addEventListener(
     {
         event.stopPropagation();
 
-        // 同じ取得元を再クリックしたら閉じる
-        if(previewedSourceElement === row)
+        // 同じ取得元をクリックした場合は閉じる
+        if(
+            sourceTooltipPinned &&
+            previewedSourceElement === row
+        )
         {
-            previewedSourceElement = null;
-
-            document.getElementById(
-                "tooltip"
-            ).style.display = "none";
-
+            closeSourceTooltip();
             return;
         }
 
-        // 別の取得元を選択
-        previewedSourceElement = row;
+        // 別の取得元をクリック
+        closeSourceTooltip();
 
+        previewedSourceElement = row;
+        sourceTooltipPinned = true;
+clearTimeout(tooltipHideTimer);
+clearTimeout(skillTooltipHideTimer);
         showTooltip(
             tooltipItem,
             event.clientX,
             event.clientY,
-            event.currentTarget
+            row
         );
     }
 );
@@ -21500,28 +21547,23 @@ row.addEventListener(
     // キーボード操作
     // ===================================
 
-    row.addEventListener(
-        "keydown",
-        event =>
+row.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.key !== "Enter" &&
+            event.key !== " "
+        )
         {
-            if(
-                event.key !== "Enter" &&
-                event.key !== " "
-            )
-            {
-                return;
-            }
-
-            event.preventDefault();
-
-            showTooltip(
-                tooltipItem,
-                0,
-                0,
-                event.currentTarget
-            );
+            return;
         }
-    );
+
+        event.preventDefault();
+
+        row.click();
+    }
+);
 }
 // 装備条件NGの表示
                         if(category === "装備")
@@ -21616,18 +21658,28 @@ backButton.addEventListener(
     // 枠外クリック
     // ===================================
 
-    function handleOutside(event)
-    {
-        if(
-            panel.contains(event.target) ||
-            anchor.contains(event.target)
-        )
-        {
-            return;
-        }
+function handleOutside(event)
+{
+    const tooltip =
+        document.getElementById("tooltip");
 
-        closeSkillReversePanel();
+    const skillTooltip =
+        document.getElementById("skillTooltip");
+
+    // 逆引きパネル内・ツールチップ内は閉じない
+    if(
+        panel.contains(event.target) ||
+        anchor.contains(event.target) ||
+        tooltip?.contains(event.target) ||
+        skillTooltip?.contains(event.target)
+    )
+    {
+        return;
     }
+
+    closeSourceTooltip();
+    closeSkillReversePanel();
+}
 
     // ===================================
     // Escapeキー
@@ -21691,6 +21743,17 @@ backButton.addEventListener(
             "keydown",
             handleKeydown
         );
+        tooltip.removeEventListener(
+            "pointerdown",
+            protectTooltipClick
+        );
+
+        skillTooltip.removeEventListener(
+            "pointerdown",
+            protectTooltipClick
+        );
+
+        closeSourceTooltip();
     };
 
     showSkillList();
