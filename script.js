@@ -144,6 +144,8 @@ let golemModData = [];
 let skillData = [];
 let tooltipVisible = false;
 let tooltipHideTimer = null;
+// スキル逆引き取得元のツールチップ固定状態
+let sourceTooltipPinned = false;
 let skillTooltipHideTimer = null;
 
 const state = {
@@ -9554,13 +9556,24 @@ function positionMobileTooltip(
 }
 function hideTooltip()
 {
+// 逆引き取得元のクリック固定中は閉じない
+if(sourceTooltipPinned)
+{
+    return;
+}
     clearTimeout(tooltipHideTimer);
 
-    tooltipHideTimer = setTimeout(
-        () =>
+tooltipHideTimer = setTimeout(
+    () =>
+    {
+        // タイマー実行時にも固定状態を確認
+        if(sourceTooltipPinned)
         {
-            const tooltip =
-                document.getElementById(
+            return;
+        }
+
+        const tooltip =
+            document.getElementById(
                     "tooltip"
                 );
 
@@ -10731,11 +10744,19 @@ function showSkillTooltip(
 }
 function scheduleHideSkillTooltip()
 {
+if(sourceTooltipPinned)
+{
+    return;
+}
     clearTimeout(skillTooltipHideTimer);
 
     skillTooltipHideTimer = setTimeout(
         () =>
         {
+if(sourceTooltipPinned)
+{
+    return;
+}
             const skillTooltip =
                 document.getElementById(
                     "skillTooltip"
@@ -21113,8 +21134,6 @@ let skillListScrollTop = 0;
 let previewedSkillId = null;
 // スマホで詳細確認中の取得元
 let previewedSourceElement = null;
-// 逆引き取得元のツールチップ固定状態
-let sourceTooltipPinned = false;
 
 // 取得元ツールチップを閉じる
 function closeSourceTooltip()
