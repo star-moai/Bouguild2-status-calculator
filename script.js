@@ -31966,6 +31966,102 @@ function getAdditionalDamageSkills()
     );
 }
 // =======================================
+// 戦闘能力値の差分計算
+// =======================================
+
+function calculateStatDifference(
+    currentValue,
+    savedValue
+)
+{
+    const current = Number(currentValue);
+    const saved = Number(savedValue);
+
+    if(
+        !Number.isFinite(current) ||
+        !Number.isFinite(saved)
+    )
+    {
+        return null;
+    }
+
+    const difference =
+        normalizeCalculatedNumber(
+            current - saved
+        );
+
+    const ratio =
+        saved === 0
+            ? null
+            : current / saved;
+
+    return {
+        difference,
+        ratio
+    };
+}
+
+// =======================================
+// 差分値の表示文字列
+// =======================================
+
+function formatStatDifference(value)
+{
+    if(!Number.isFinite(value))
+    {
+        return "―";
+    }
+
+    const text =
+        String(
+            normalizeCalculatedNumber(value)
+        );
+
+    return value > 0
+        ? `+${text}`
+        : text;
+}
+
+// =======================================
+// 比差分値の表示文字列
+// =======================================
+
+function formatStatRatio(ratio)
+{
+    if(
+        ratio === null ||
+        !Number.isFinite(ratio)
+    )
+    {
+        return "―";
+    }
+
+    // 保存値と現在値が同じ
+    if(ratio === 1)
+    {
+        return "0.00%";
+    }
+
+    // 極端な増加・減少は倍率表示
+    if(
+        ratio >= 100 ||
+        (ratio > 0 && ratio <= 0.01)
+    )
+    {
+        return `×${normalizeCalculatedNumber(ratio)}`;
+    }
+
+    // 通常範囲は百分率
+    const percent =
+        (ratio - 1) * 100;
+
+    return (
+        (percent > 0 ? "+" : "") +
+        percent.toFixed(2) +
+        "%"
+    );
+}
+// =======================================
 // 追加ダメージの出力表示
 // =======================================
 
@@ -32062,13 +32158,53 @@ if(savedResult)
     comparison.className =
         "output-battle-stat-comparison";
 
-    const savedBaseText =
-        savedResult.base >= 0
-            ? `+${savedResult.base}`
-            : String(savedResult.base);
+// ===================================
+// 最終値の差分
+// ===================================
 
-    comparison.textContent =
-        `← ${savedResult.value} (${savedBaseText})`;
+const finalDifference =
+    calculateStatDifference(
+        result.value,
+        savedResult.value
+    );
+
+// ===================================
+// 基本値の差分
+// ===================================
+
+const baseDifference =
+    calculateStatDifference(
+        result.base,
+        savedResult.base
+    );
+
+// ===================================
+// 比較表示
+// ===================================
+
+const savedBaseText =
+    savedResult.base >= 0
+        ? `+${savedResult.base}`
+        : String(savedResult.base);
+
+const finalDiffText =
+    formatStatDifference(
+        finalDifference?.difference
+    );
+
+const ratioText =
+    formatStatRatio(
+        finalDifference?.ratio
+    );
+
+const baseDiffText =
+    formatStatDifference(
+        baseDifference?.difference
+    );
+
+comparison.textContent =
+    `← ${savedResult.value} (${savedBaseText}) ` +
+    `[${finalDiffText} / ${ratioText} / 基本${baseDiffText}]`;
 
     row.appendChild(
         comparison
