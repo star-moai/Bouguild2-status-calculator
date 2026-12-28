@@ -19547,6 +19547,71 @@ const jobMultiplier =
     });
 }
 // =======================================
+// 現在キャラクターの必殺率を計算
+// =======================================
+
+function calculateCurrentCriticalRate()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "必殺率"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    // 攻撃回数は下限適用後の値
+    const attackCountResult =
+        calculateCurrentAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateCriticalRateFromValues({
+        level:
+            state.level,
+
+        raceName:
+            character.raceName,
+
+        agility:
+            state.calculatedBaseStats["敏捷"],
+
+        luck:
+            state.calculatedBaseStats["運"],
+
+        jobMultiplier,
+
+        equipmentCriticalRate:
+            state.equipmentBattleStats?.["必殺率"] ?? 0,
+
+        attackCount:
+            attackCountResult.value,
+
+        activeSkillIds:
+            state.activeSkillIds
+    });
+}
+
+// =======================================
 // 現在の攻撃回数を更新
 // =======================================
 
@@ -19601,6 +19666,75 @@ function calculateSavedAttackCount()
 
         equipmentAttackCount:
             context.equipmentBattleStats["攻撃回数"] ?? 0,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+// =======================================
+// 保存キャラクターの必殺率を独立計算
+// =======================================
+
+function calculateSavedCriticalRate()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "必殺率"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    // 保存キャラクターの攻撃回数を使用
+    const attackCountResult =
+        calculateSavedAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    return calculateCriticalRateFromValues({
+        level:
+            context.level,
+
+        raceName:
+            context.character.raceName,
+
+        agility:
+            context.calculatedBaseStats["敏捷"],
+
+        luck:
+            context.calculatedBaseStats["運"],
+
+        jobMultiplier,
+
+        equipmentCriticalRate:
+            context.equipmentBattleStats?.["必殺率"] ?? 0,
+
+        attackCount:
+            attackCountResult.value,
 
         activeSkillIds:
             context.activeSkillIds
