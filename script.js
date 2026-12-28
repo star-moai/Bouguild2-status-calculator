@@ -18698,6 +18698,74 @@ function calculateAgilityAdditionalDamageFactor(value)
     );
 }
 // =======================================
+// 攻撃回数：敏捷基本式
+// =======================================
+
+function calculateAttackCountAgilityBase(agility)
+{
+    const value = Math.max(
+        1,
+        Number(agility) || 1
+    );
+
+    if(value <= 20)
+    {
+        return 20;
+    }
+
+    const values = {
+        21: 20.84,
+        22: 21.74,
+        23: 22.72,
+        24: 23.80,
+        25: 25.00,
+        26: 26.34,
+        27: 27.82,
+        28: 29.46,
+        29: 31.26,
+        30: 33.33,
+        31: 35.70,
+        32: 38.48,
+        33: 41.68,
+        34: 45.52,
+        35: 50.00
+    };
+
+    return values[value] ?? null;
+}
+// =======================================
+// 攻撃回数：Lv依存式
+// =======================================
+
+function calculateAttackCountLevelBase(level)
+{
+    const value =
+        Number(level);
+
+    if(
+        !Number.isFinite(value) ||
+        value < 1
+    )
+    {
+        return null;
+    }
+
+    if(value <= 100)
+    {
+        return value * 2 / 9;
+    }
+
+    if(value <= 171)
+    {
+        return (
+            value * 2 / 13 +
+            800 / 117
+        );
+    }
+
+    return value / 10 + 15;
+}
+// =======================================
 // 追加ダメージ：計算本体
 // =======================================
 
