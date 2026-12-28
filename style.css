@@ -61,7 +61,11 @@ input:disabled {
 
 }
 #characterCreation,
-#trainingCreation{
+#trainingCreation,
+#equipmentCreation,
+#outputActionRates,
+#outputBaseStats,
+#outputBattleStats{
 
     border: 1px solid #cccccc;
 
@@ -70,13 +74,6 @@ input:disabled {
     border-radius: 8px;
 
 }
-#equipmentCreation {
-
-    border: 1px solid #cccccc;
-
-    padding: 20px;
-
-    border-radius: 8px;
 
 }
 #golemContainer {
