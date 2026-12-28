@@ -4477,3 +4477,13 @@ body.split-view-active #splitOverwriteButton:focus-visible {
 
     border-radius: 6px;
 }
+/* スキル逆引き：現在使用中の取得元 */
+.skill-reverse-source-current {
+    background: #e4f5e9;
+    border-left: 4px solid #35a66a;
+
+    padding-left: 8px;
+
+    color: #17643b;
+    font-weight: 600;
+}
