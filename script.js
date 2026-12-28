@@ -18500,10 +18500,13 @@ function updateOutputActionRates()
     );
 }
 // =======================================
-// 補正後の基本能力値を計算
+// 補正後の基本能力値を独立計算
 // =======================================
 
-function updateCalculatedBaseStats()
+function calculateBaseStatsFromValues(
+    characterData,
+    equipmentBaseStatBonuses
+)
 {
     const settings = [
         ["strength", "力"],
@@ -18520,16 +18523,17 @@ function updateCalculatedBaseStats()
         ([key, name]) =>
         {
             const input =
-                Number(state[key]) || 0;
+                Number(
+                    characterData?.[key]
+                ) || 0;
 
             const applied =
                 Number(
-                    state.equipmentBaseStatBonuses?.[
+                    equipmentBaseStatBonuses?.[
                         name
                     ]?.applied
                 ) || 0;
 
-            // 下限1
             result[name] =
                 Math.max(
                     1,
@@ -18538,7 +18542,19 @@ function updateCalculatedBaseStats()
         }
     );
 
-    state.calculatedBaseStats = result;
+    return result;
+}
+// =======================================
+// 現在の補正後基本能力値を更新
+// =======================================
+
+function updateCalculatedBaseStats()
+{
+    state.calculatedBaseStats =
+        calculateBaseStatsFromValues(
+            state,
+            state.equipmentBaseStatBonuses
+        );
 }
 // =======================================
 // 追加ダメージ：力依存倍率
