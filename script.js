@@ -18703,11 +18703,13 @@ function calculateAgilityAdditionalDamageFactor(value)
 
 function calculateAttackCountAgilityBase(agility)
 {
-    const value = Math.max(
-        1,
+const value = Math.max(
+    1,
+    Math.min(
+        35,
         Number(agility) || 1
-    );
-
+    )
+);
     if(value <= 20)
     {
         return 20;
