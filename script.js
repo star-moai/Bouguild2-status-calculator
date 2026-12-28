@@ -18567,6 +18567,7 @@ function updateCharacterBasicOutput()
     updateAttackCountOutput();
     updateCriticalRateOutput();
     updateDefenseOutput();
+    updateEvasionOutput();
     updateTrapDisarmOutput();
     updateAdditionalDamageOutput();
 }
@@ -20412,6 +20413,68 @@ function calculateCurrentDefense()
     });
 }
 // =======================================
+// 現在キャラクターの回避能力
+// =======================================
+
+function calculateCurrentEvasion()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "回避能力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateCurrentAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateEvasionFromValues({
+        level: state.level,
+        raceName: character.raceName,
+
+        agility:
+            state.calculatedBaseStats["敏捷"],
+
+        luck:
+            state.calculatedBaseStats["運"],
+
+        jobMultiplier,
+
+        equipmentEvasion:
+            state.equipmentBattleStats?.[
+                "回避能力"
+            ] ?? 0,
+
+        attackCount:
+            attackCountResult.value,
+
+        activeSkillIds:
+            state.activeSkillIds
+    });
+}
+// =======================================
 // 現在の攻撃回数を更新
 // =======================================
 
@@ -20660,6 +20723,73 @@ function calculateSavedDefense()
             ] ?? 0,
 
         // 保存時の攻撃回数（下限適用後）
+        attackCount:
+            attackCountResult.value,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+// =======================================
+// 保存キャラクターの回避能力
+// =======================================
+
+function calculateSavedEvasion()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "回避能力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateSavedAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    return calculateEvasionFromValues({
+        level: context.level,
+        raceName: context.character.raceName,
+
+        agility:
+            context.calculatedBaseStats["敏捷"],
+
+        luck:
+            context.calculatedBaseStats["運"],
+
+        jobMultiplier,
+
+        equipmentEvasion:
+            context.equipmentBattleStats?.[
+                "回避能力"
+            ] ?? 0,
+
         attackCount:
             attackCountResult.value,
 
@@ -22944,19 +23074,23 @@ if(
     updateDefenseOutput();
 }
 if(
+    document.getElementById("outputEvasion")
+)
+{
+    updateEvasionOutput();
+}
+if(
     document.getElementById("outputTrapDisarm")
 )
 {
     updateTrapDisarmOutput();
 }
-    if(
-        document.getElementById(
-            "outputAdditionalDamage"
-        )
-    )
-    {
-        updateAdditionalDamageOutput();
-    }
+if(
+    document.getElementById("outputAdditionalDamage")
+)
+{
+    updateAdditionalDamageOutput();
+}
 }
 // =======================================
 // キャラクター選択値を保存用に統一
@@ -34690,6 +34824,23 @@ function formatDefenseRawValue(result)
     return ` (${result.rawValue})`;
 }
 // =======================================
+// 回避能力：下限補正前の参考値
+// =======================================
+
+function formatEvasionRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
+// =======================================
 // 必殺率の出力表示
 // =======================================
 
@@ -34998,6 +35149,110 @@ function updateDefenseOutput()
         comparison.textContent =
             `← ${savedResult.value}` +
             formatDefenseRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 回避能力の出力表示
+// =======================================
+
+function updateEvasionOutput()
+{
+    const area =
+        document.getElementById(
+            "outputEvasion"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentEvasion();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "回避能力";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const rawText =
+        formatEvasionRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    const skillButton =
+        createSkillReverseButton(
+            "回避能力",
+            getEvasionSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // 保存値との比較
+    const savedResult =
+        calculateSavedEvasion();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatEvasionRawValue(savedResult) +
             ` [${formatStatDifference(
                 difference?.difference
             )} / ${formatStatRatio(
