@@ -22553,18 +22553,24 @@ value =>
         }
     );
 
-    createNumberSelect(
-        "partyOppositeGenderSelect",
-        "異性の味方の数",
-        0,
-        party.partySize - 1,
-        party.oppositeGenderCount,
-        value =>
-        {
-            party.oppositeGenderCount = value;
-        }
-    );
+createNumberSelect(
+    "partyOppositeGenderSelect",
+    "異性の味方の数",
+    0,
+    party.partySize - 1,
+    party.oppositeGenderCount,
+    value =>
+    {
+        party.oppositeGenderCount = value;
 
+        // 異性人数条件をスキルに反映
+        updateActiveSkills();
+
+        // 出力表示を更新
+        updateCharacterBasicOutput();
+    }
+);
+    
     updatePartySettingsUI();
 }
 // =======================================
