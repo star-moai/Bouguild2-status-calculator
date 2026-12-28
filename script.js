@@ -212,6 +212,8 @@ additionalDamageCalculated: {
     value: 0,
     shiftChange: false
 },
+// 攻撃回数の計算結果
+    attackCountCalculated: null,
 // 格闘状態
     isUnarmed: true,
 // =======================================
@@ -19097,6 +19099,66 @@ const jobMultiplier =
     });
 }
 // =======================================
+// 現在の攻撃回数を更新
+// =======================================
+
+function updateAttackCountCalculated()
+{
+    state.attackCountCalculated =
+        calculateCurrentAttackCount();
+}
+// =======================================
+// 保存データの攻撃回数を独立計算
+// =======================================
+
+function calculateSavedAttackCount()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "攻撃回数"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    return calculateAttackCountFromValues({
+        level:
+            context.level,
+
+        agility:
+            context.calculatedBaseStats["敏捷"],
+
+        jobMultiplier,
+
+        equipmentAttackCount:
+            context.equipmentBattleStats["攻撃回数"] ?? 0,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+// =======================================
 // 追加ダメージ：計算本体
 // =======================================
 
@@ -32365,6 +32427,38 @@ function getAdditionalDamageSkills()
     );
 }
 // =======================================
+// 攻撃回数の関連スキル
+// =======================================
+
+function getAttackCountSkills()
+{
+    const targets = new Set([
+        "攻撃回数変換",
+        "回数才能",
+        "ステータスLv依存式[回数含む]"
+    ]);
+
+    return skillData.filter(
+        skill =>
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            if(categories.includes("攻撃回数"))
+            {
+                return true;
+            }
+
+            return (skill.効果詳細 ?? []).some(
+                effect =>
+                    targets.has(effect.対象)
+            );
+        }
+    );
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -32459,6 +32553,94 @@ function formatStatRatio(ratio)
         percent.toFixed(2) +
         "%"
     );
+}
+// =======================================
+// 攻撃回数の出力表示
+// =======================================
+
+function updateAttackCountOutput()
+{
+    const area =
+        document.getElementById(
+            "outputAttackCount"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    updateAttackCountCalculated();
+
+    const result =
+        state.attackCountCalculated;
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "攻撃回数";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const skillButton =
+        createSkillReverseButton(
+            "攻撃回数",
+            getAttackCountSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // 保存値との比較
+    const savedResult =
+        calculateSavedAttackCount();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value} ` +
+            `[${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
 }
 // =======================================
 // 追加ダメージの出力表示
