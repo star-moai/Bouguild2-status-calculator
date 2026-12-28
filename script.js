@@ -18995,9 +18995,15 @@ function calculateBattleStatGrowthMultiplier(
     skillData.forEach(
         skill =>
         {
+            // スキル分類は配列
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
             if(
                 !activeIds.has(Number(skill.id)) ||
-                skill.スキル分類 !== "成長スキル"
+                !categories.includes("成長スキル")
             )
             {
                 return;
@@ -19006,6 +19012,15 @@ function calculateBattleStatGrowthMultiplier(
             (skill.効果詳細 ?? []).forEach(
                 effect =>
                 {
+                    // 共通Lv依存式に対する補正のみ
+                    if(
+                        effect.対象 !==
+                        "ステータスLv依存式"
+                    )
+                    {
+                        return;
+                    }
+
                     const value =
                         Number(effect.効果);
 
