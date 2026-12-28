@@ -20781,13 +20781,13 @@ function isCurrentSkillSource(source)
         // 魔造素材
         // ===================================
 
-        case "魔造":
-            return fixedEquipment.some(
-                item =>
-                    item.type === "material" &&
-                    String(item.id) === sourceId
-            );
-
+case "魔造":
+    return (
+        state.materialCalculated?.itemId != null &&
+        String(state.materialCalculated.itemId) ===
+            sourceId
+    );
+            
         default:
             return false;
     }
