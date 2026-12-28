@@ -20912,6 +20912,35 @@ case "ゴーレム改造":
     );
 }
             
+// ===================================
+// NPC固有装備
+// ===================================
+
+case "NPC":
+{
+    // ユーザーメイクではNPC取得元を強調しない
+    if(
+        !state.npc ||
+        state.npc === "ユーザーメイク"
+    )
+    {
+        return false;
+    }
+
+    // NPC名の一致
+    if(source.name !== state.npc)
+    {
+        return false;
+    }
+
+    // 現在の固有装備に存在するか
+    return (state.fixedEquipment ?? []).some(
+        item =>
+            item.type === "item" &&
+            String(item.id) ===
+                String(source.itemId)
+    );
+}
             
         }
 
