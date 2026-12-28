@@ -20128,6 +20128,247 @@ function calculateMagicHealingFromValues({
     };
 }
 // =======================================
+// 魔法防御力の独立計算
+// =======================================
+
+function calculateMagicDefenseFromValues({
+    level,
+    raceName,
+    spirit,
+    jobMultiplier,
+    equipmentMagicDefense,
+    attackCount,
+    magicHealing,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        spirit,
+        jobMultiplier,
+        equipmentMagicDefense,
+        attackCount,
+        magicHealing
+    ].map(Number);
+
+    if(numbers.some(x => !Number.isFinite(x)))
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        spr,
+        jobFactor,
+        equipmentValue,
+        attackCountValue,
+        magicHealingValue
+    ] = numbers;
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let talentBonus = 0;
+    let skillAddition = 0;
+    let attackCountConversion = 0;
+    let healingConversionRate = 0;
+    let statMultiplier = 1;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            return;
+        }
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // 才能・無能補正
+            if(
+                effect.対象 === "魔法防御力" &&
+                categories.includes("才能スキル")
+            )
+            {
+                talentBonus += effectValue;
+            }
+
+            // ステータス加算
+            else if(
+                effect.対象 === "魔法防御力" &&
+                categories.includes("ステータス加算")
+            )
+            {
+                skillAddition += effectValue;
+            }
+
+            // 攻撃回数からの変換
+            else if(
+                categories.includes("魔防への変換") &&
+                effect.対象 === "攻撃回数変換"
+            )
+            {
+                attackCountConversion +=
+                    attackCountValue * effectValue;
+            }
+
+            // 魔法回復量からの変換率
+            else if(
+                categories.includes("魔防への変換") &&
+                effect.対象 === "回復変換"
+            )
+            {
+                healingConversionRate +=
+                    effectValue;
+            }
+
+            // ステータス倍率
+            else if(
+                effect.対象 === "魔法防御力" &&
+                categories.includes("ステータス倍率")
+            )
+            {
+                if(effect.修飾タイプ === "乗算")
+                {
+                    statMultiplier *= effectValue;
+                }
+                else if(
+                    effect.修飾タイプ === "除算" &&
+                    effectValue !== 0
+                )
+                {
+                    statMultiplier /= effectValue;
+                }
+            }
+        });
+    });
+
+    // ===================================
+    // 基本値
+    // ===================================
+
+    const levelFactor =
+        1 +
+        levelBase *
+        jobFactor *
+        growthMultiplier;
+
+    const base =
+        levelFactor * spr;
+
+    // ===================================
+    // 才能・無能補正
+    // ===================================
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const afterTalent =
+        base * talentFactor;
+
+    // ===================================
+    // 魔法回復量からの変換
+    // ===================================
+
+    const healingConversion =
+        magicHealingValue *
+        healingConversionRate / 100;
+
+    // ===================================
+    // 装備・スキル・変換を加算
+    // ===================================
+
+    const conversionAddition =
+        attackCountConversion +
+        healingConversion;
+
+    const beforeMultiplier =
+        afterTalent +
+        equipmentValue +
+        skillAddition +
+        conversionAddition;
+
+    // ===================================
+    // ステータス倍率
+    // ===================================
+
+    const beforeFloor =
+        beforeMultiplier *
+        statMultiplier;
+
+    const rawValue =
+        Math.floor(beforeFloor);
+
+    const value =
+        Math.max(1, rawValue);
+
+    return {
+        value,
+        rawValue,
+
+        // 基本計算
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+        spirit: spr,
+        base,
+
+        // 才能・無能
+        talentBonus,
+        talentFactor,
+        afterTalent,
+
+        // 装備・加算
+        equipmentValue,
+        skillAddition,
+
+        // 変換
+        attackCountConversion,
+        healingConversionRate,
+        healingConversion,
+        conversionAddition,
+
+        // 最終倍率
+        statMultiplier,
+        beforeMultiplier,
+        beforeFloor
+    };
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
