@@ -19177,7 +19177,7 @@ function calculateCriticalRateFromValues({
         1 +
         levelBase *
         growthMultiplier *
-        16 *
+        0.16 *
         jobFactor;
 
     const talentFactor =
