@@ -19012,15 +19012,6 @@ function calculateBattleStatGrowthMultiplier(
             (skill.効果詳細 ?? []).forEach(
                 effect =>
                 {
-                    // 共通Lv依存式に対する補正のみ
-                    if(
-                        effect.対象 !==
-                        "ステータスLv依存式"
-                    )
-                    {
-                        return;
-                    }
-
                     const value =
                         Number(effect.効果);
 
