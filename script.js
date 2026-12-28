@@ -20857,6 +20857,20 @@ case "超レア":
     {
         return true;
     }
+// ===================================
+// 魔造素材の超レア称号
+// ===================================
+
+const materialSuperRareId =
+    state.materialCalculated?.superRareId;
+
+if(
+    materialSuperRareId != null &&
+    String(materialSuperRareId) === sourceId
+)
+{
+    return true;
+}
 
     // 通常装備
     return (state.equipment ?? []).some(
