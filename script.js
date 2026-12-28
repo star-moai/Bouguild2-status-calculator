@@ -18502,7 +18502,7 @@ function updateCharacterBasicOutput()
 {
     updateOutputActionRates();
     updateOutputBaseStats();
-
+    updateAttackCountOutput();
     // 戦闘能力値
     updateAdditionalDamageOutput();
 }
@@ -21106,6 +21106,12 @@ function updateCurrentSaveSlotDisplay()
     }
 
     // 紐づきスロットの変更を比較表示に反映
+if(
+    document.getElementById("outputAttackCount")
+)
+{
+    updateAttackCountOutput();
+}
     if(
         document.getElementById(
             "outputAdditionalDamage"
