@@ -20626,7 +20626,7 @@ characterSlotSaveState.busy = true;
     }
 }
 // =======================================
-// 現在の保存スロットを表示
+// 現在の保存スロット表示を更新
 // =======================================
 
 function updateCurrentSaveSlotDisplay()
@@ -20636,15 +20636,23 @@ function updateCurrentSaveSlotDisplay()
             "currentSaveSlotLabel"
         );
 
-    if(!label)
+    if(label)
     {
-        return;
+        label.textContent =
+            currentSaveSlot === null
+                ? "保存スロット：なし"
+                : `保存スロット：${currentSaveSlot}`;
     }
 
-    label.textContent =
-        currentSaveSlot === null
-            ? "保存スロット：なし"
-            : `保存スロット：${currentSaveSlot}`;
+    // 紐づきスロットの変更を比較表示に反映
+    if(
+        document.getElementById(
+            "outputAdditionalDamage"
+        )
+    )
+    {
+        updateAdditionalDamageOutput();
+    }
 }
 // =======================================
 // キャラクター選択値を保存用に統一
