@@ -18996,9 +18996,13 @@ function calculateAttackCountFromValues({
     // ⑦ 回数減算
     // ===================================
 
-    const value =
-        afterConversion + reduction;
-
+// 攻撃回数の下限は1回
+const value =
+    Math.max(
+        1,
+        afterConversion + reduction
+    );
+    
     return {
         value,
 
@@ -32602,9 +32606,9 @@ function updateAttackCountOutput()
     const value =
         document.createElement("strong");
 
-    value.textContent =
-        String(result.value);
-
+value.textContent =
+    `${result.value}回`;
+    
     const skillButton =
         createSkillReverseButton(
             "攻撃回数",
@@ -32635,14 +32639,12 @@ function updateAttackCountOutput()
         comparison.className =
             "output-battle-stat-comparison";
 
-        comparison.textContent =
-            `← ${savedResult.value} ` +
-            `[${formatStatDifference(
-                difference?.difference
-            )} / ${formatStatRatio(
-                difference?.ratio
-            )}]`;
-
+comparison.textContent =
+    `← ${savedResult.value}回 ` +
+    `[${formatStatDifference(
+        difference?.difference
+    )}回]`;
+        
         row.appendChild(comparison);
     }
 
