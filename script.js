@@ -18568,6 +18568,7 @@ function updateCharacterBasicOutput()
     updateCriticalRateOutput();
     updateDefenseOutput();
     updateEvasionOutput();
+    updateMagicHealingOutput();
     updateTrapDisarmOutput();
     updateAdditionalDamageOutput();
 }
@@ -19924,6 +19925,209 @@ function calculateEvasionFromValues({
     };
 }
 // =======================================
+// 魔法回復量の独立計算
+// =======================================
+
+function calculateMagicHealingFromValues({
+    level,
+    raceName,
+    spirit,
+    jobMultiplier,
+    equipmentMagicHealing,
+    attackCount,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        spirit,
+        jobMultiplier,
+        equipmentMagicHealing,
+        attackCount
+    ].map(Number);
+
+    if(numbers.some(x => !Number.isFinite(x)))
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        spr,
+        jobFactor,
+        equipmentValue,
+        attackCountValue
+    ] = numbers;
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let talentBonus = 0;
+    let skillAddition = 0;
+    let conversionAddition = 0;
+    let statMultiplier = 1;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            return;
+        }
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // 才能・無能補正
+            if(
+                effect.対象 === "魔法回復量" &&
+                categories.includes("才能スキル")
+            )
+            {
+                talentBonus += effectValue;
+            }
+
+            // ステータス加算
+            else if(
+                effect.対象 === "魔法回復量" &&
+                categories.includes("ステータス加算")
+            )
+            {
+                skillAddition += effectValue;
+            }
+
+            // 攻撃回数から魔法回復量への変換
+            else if(
+                categories.includes("回復への変換") &&
+                effect.対象 === "攻撃回数変換"
+            )
+            {
+                conversionAddition +=
+                    attackCountValue * effectValue;
+            }
+
+            // ステータス倍率
+            else if(
+                effect.対象 === "魔法回復量" &&
+                categories.includes("ステータス倍率")
+            )
+            {
+                if(effect.修飾タイプ === "乗算")
+                {
+                    statMultiplier *= effectValue;
+                }
+                else if(
+                    effect.修飾タイプ === "除算" &&
+                    effectValue !== 0
+                )
+                {
+                    statMultiplier /= effectValue;
+                }
+            }
+        });
+    });
+
+    // ===================================
+    // 基本値
+    // ===================================
+
+    const levelFactor =
+        1 +
+        levelBase *
+        jobFactor *
+        2 *
+        growthMultiplier;
+
+    const base =
+        levelFactor * spr;
+
+    // ===================================
+    // 才能・無能補正
+    // ===================================
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const afterTalent =
+        base * talentFactor;
+
+    // ===================================
+    // 装備・スキル・変換
+    // ===================================
+
+    const beforeMultiplier =
+        afterTalent +
+        equipmentValue +
+        skillAddition +
+        conversionAddition;
+
+    // ===================================
+    // ステータス倍率
+    // ===================================
+
+    const beforeFloor =
+        beforeMultiplier *
+        statMultiplier;
+
+    const rawValue =
+        Math.floor(beforeFloor);
+
+    const value =
+        Math.max(1, rawValue);
+
+    return {
+        value,
+        rawValue,
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+        spirit: spr,
+        base,
+        talentBonus,
+        talentFactor,
+        afterTalent,
+        equipmentValue,
+        skillAddition,
+        conversionAddition,
+        statMultiplier,
+        beforeMultiplier,
+        beforeFloor
+    };
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
@@ -20474,6 +20678,61 @@ function calculateCurrentEvasion()
             state.activeSkillIds
     });
 }
+function calculateCurrentMagicHealing()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "魔法回復量"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateCurrentAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateMagicHealingFromValues({
+        level: state.level,
+        raceName: character.raceName,
+
+        spirit:
+            state.calculatedBaseStats["精神"],
+
+        jobMultiplier,
+
+        equipmentMagicHealing:
+            state.equipmentBattleStats?.[
+                "魔法回復量"
+            ] ?? 0,
+
+        attackCount:
+            attackCountResult.value,
+
+        activeSkillIds:
+            state.activeSkillIds
+    });
+}
 // =======================================
 // 現在の攻撃回数を更新
 // =======================================
@@ -20788,6 +21047,66 @@ function calculateSavedEvasion()
         equipmentEvasion:
             context.equipmentBattleStats?.[
                 "回避能力"
+            ] ?? 0,
+
+        attackCount:
+            attackCountResult.value,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+function calculateSavedMagicHealing()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "魔法回復量"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const attackCountResult =
+        calculateSavedAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    return calculateMagicHealingFromValues({
+        level: context.level,
+        raceName: context.character.raceName,
+
+        spirit:
+            context.calculatedBaseStats["精神"],
+
+        jobMultiplier,
+
+        equipmentMagicHealing:
+            context.equipmentBattleStats?.[
+                "魔法回復量"
             ] ?? 0,
 
         attackCount:
@@ -23078,6 +23397,12 @@ if(
 )
 {
     updateEvasionOutput();
+}
+if(
+    document.getElementById("outputMagicHealing")
+)
+{
+    updateMagicHealingOutput();
 }
 if(
     document.getElementById("outputTrapDisarm")
@@ -34582,6 +34907,25 @@ function getEvasionSkills()
         }
     );
 }
+function getMagicHealingSkills()
+{
+    return skillData.filter(skill =>
+    {
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        return (
+            categories.includes("成長スキル") ||
+            categories.includes("回復への変換") ||
+            (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "魔法回復量"
+            )
+        );
+    });
+}
 // =======================================
 // 戦闘能力値の差分計算
 // =======================================
@@ -34859,6 +35203,19 @@ function formatDefenseRawValue(result)
 // =======================================
 
 function formatEvasionRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
+function formatMagicHealingRawValue(result)
 {
     if(
         !result ||
@@ -35284,6 +35641,105 @@ function updateEvasionOutput()
         comparison.textContent =
             `← ${savedResult.value}` +
             formatEvasionRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+function updateMagicHealingOutput()
+{
+    const area =
+        document.getElementById(
+            "outputMagicHealing"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentMagicHealing();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "魔法回復量";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const rawText =
+        formatMagicHealingRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    const skillButton =
+        createSkillReverseButton(
+            "魔法回復量",
+            getMagicHealingSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    const savedResult =
+        calculateSavedMagicHealing();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatMagicHealingRawValue(savedResult) +
             ` [${formatStatDifference(
                 difference?.difference
             )} / ${formatStatRatio(
