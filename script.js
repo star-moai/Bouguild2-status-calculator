@@ -9600,19 +9600,22 @@ tooltipHideTimer = setTimeout(
         180
     );
 }
+// =======================================
+// ツールチップ内のスキル表示
+// クリック・タップで詳細を開閉
+// =======================================
+
 function createTooltipSkill(
     skillName,
     description
 )
 {
-    // スキル全体の領域
     const wrapper =
         document.createElement("div");
 
     wrapper.className =
         "tooltip-skill-wrapper";
 
-    // スキル名
     const skill =
         document.createElement("span");
 
@@ -9624,34 +9627,72 @@ function createTooltipSkill(
 
     skill.tabIndex = 0;
 
-    // カーソルが乗ったとき
-    wrapper.addEventListener(
-        "mouseenter",
-        () =>
-        {
-            showSkillTooltip(
-                description,
-                wrapper
+    // ===================================
+    // 詳細の開閉
+    // ===================================
+
+    function toggleDetail()
+    {
+        const tooltip =
+            document.getElementById(
+                "skillTooltip"
             );
+
+        const isSame =
+            tooltip.style.display !== "none" &&
+            tooltip.dataset.sourceSkill ===
+                skillName;
+
+        if(isSame)
+        {
+            tooltip.style.display = "none";
+            delete tooltip.dataset.sourceSkill;
+            return;
+        }
+
+        showSkillTooltip(
+            description,
+            wrapper
+        );
+
+        tooltip.dataset.sourceSkill =
+            skillName;
+    }
+
+    // ===================================
+    // クリック・タップ
+    // ===================================
+
+    wrapper.addEventListener(
+        "click",
+        event =>
+        {
+            event.stopPropagation();
+            toggleDetail();
         }
     );
 
-    // キーボード操作にも対応
+    // ===================================
+    // キーボード操作
+    // ===================================
+
     skill.addEventListener(
-        "focus",
-        () =>
+        "keydown",
+        event =>
         {
-            showSkillTooltip(
-                description,
-                wrapper
-            );
-        }
-    );
+            if(
+                event.key !== "Enter" &&
+                event.key !== " "
+            )
+            {
+                return;
+            }
 
-    // カーソルが離れたとき
-    wrapper.addEventListener(
-        "mouseleave",
-        scheduleHideSkillTooltip
+            event.preventDefault();
+            event.stopPropagation();
+
+            toggleDetail();
+        }
     );
 
     wrapper.appendChild(skill);
