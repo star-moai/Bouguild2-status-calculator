@@ -12776,6 +12776,12 @@ calculateCorrectedEquipmentFromContext(
     context
 );
 
+// 固有装備の計算結果を生成
+context.fixedEquipmentCalculated =
+    calculateFixedEquipmentCalculatedFromContext(
+        context
+    );
+
 return context;
 }
 // =======================================
@@ -14714,14 +14720,16 @@ function getFixedEquipmentKey(equipment)
     ].join(":");
 }
 // =======================================
-// 固有装備の能力値を計算
+// 固有装備の能力値を独立計算
 // =======================================
 
-function updateFixedEquipmentCalculated()
+function calculateFixedEquipmentCalculatedFromContext(
+    context
+)
 {
     const results = {};
 
-    (state.fixedEquipment ?? []).forEach(
+    (context.fixedEquipment ?? []).forEach(
         equipment =>
         {
             let calculated = null;
@@ -14732,15 +14740,13 @@ function updateFixedEquipmentCalculated()
 
             if(equipment.type === "item")
             {
-                // 魔造素材は既存の計算結果を利用
                 if(equipment.group === "material")
                 {
                     calculated =
-                        state.materialCalculated;
+                        context.materialCalculated;
                 }
                 else
                 {
-                    // 通常の固有装備
                     calculated =
                         calculateSingleEquipment(
                             -1,
@@ -14755,64 +14761,56 @@ function updateFixedEquipmentCalculated()
                 }
             }
 
-// ===================================
-// ゴーレム改造
-// ===================================
+            // ===================================
+            // ゴーレム改造
+            // ===================================
 
-else if(equipment.type === "golem")
-{
-    const mod =
-        golemModData.find(
-            x =>
-                String(x.id) ===
-                String(equipment.id)
-        );
-
-    if(mod)
-    {
-        // ---------------------------
-        // 戦闘能力値
-        // ---------------------------
-
-        const battleStats = {};
-
-        BATTLE_STATS.forEach(
-            statName =>
+            else if(equipment.type === "golem")
             {
-                battleStats[statName] =
-                    Number(mod[statName]) || 0;
+                const mod =
+                    golemModData.find(
+                        x =>
+                            String(x.id) ===
+                            String(equipment.id)
+                    );
+
+                if(mod)
+                {
+                    const battleStats = {};
+
+                    BATTLE_STATS.forEach(
+                        statName =>
+                        {
+                            battleStats[statName] =
+                                Number(
+                                    mod[statName]
+                                ) || 0;
+                        }
+                    );
+
+                    const baseStats = {};
+
+                    BASE_STATS.forEach(
+                        statName =>
+                        {
+                            baseStats[statName] =
+                                Number(
+                                    mod[statName]
+                                ) || 0;
+                        }
+                    );
+
+                    calculated = {
+                        itemId: mod.id,
+
+                        battleStats,
+                        baseStats,
+
+                        correctedBattleStats: {},
+                        battleStatFactors: {}
+                    };
+                }
             }
-        );
-
-        // ---------------------------
-        // 基本能力値
-        // ---------------------------
-
-        const baseStats = {};
-
-        BASE_STATS.forEach(
-            statName =>
-            {
-                baseStats[statName] =
-                    Number(mod[statName]) || 0;
-            }
-        );
-
-        // ---------------------------
-        // 計算結果
-        // ---------------------------
-
-        calculated = {
-            itemId: mod.id,
-
-            battleStats,
-            baseStats,
-
-            correctedBattleStats: {},
-            battleStatFactors: {}
-        };
-    }
-}
 
             if(!calculated)
             {
@@ -14820,13 +14818,30 @@ else if(equipment.type === "golem")
             }
 
             const key =
-                getFixedEquipmentKey(equipment);
+                getFixedEquipmentKey(
+                    equipment
+                );
 
             results[key] = calculated;
         }
     );
 
-    state.fixedEquipmentCalculated = results;
+    return results;
+}
+// =======================================
+// 現在の固有装備の能力値を更新
+// =======================================
+
+function updateFixedEquipmentCalculated()
+{
+    state.fixedEquipmentCalculated =
+        calculateFixedEquipmentCalculatedFromContext({
+            fixedEquipment:
+                state.fixedEquipment,
+
+            materialCalculated:
+                state.materialCalculated
+        });
 }
 // =======================================
 // 装備合計値の表示用数値
