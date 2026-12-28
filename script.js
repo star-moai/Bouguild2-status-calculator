@@ -20666,22 +20666,50 @@ function closeSkillReversePanel()
 // 関連スキルの所持状態
 // =======================================
 
-function getReverseSkillStatus(skillId)
+function getReverseSkillStatus(
+    skillId,
+    statName = null
+)
 {
     const id = Number(skillId);
 
-    if(
+    const isActive =
         (state.activeSkillIds ?? [])
-            .some(x => Number(x) === id)
+            .some(x => Number(x) === id);
+
+    const isAcquired =
+        (state.acquiredSkillIds ?? [])
+            .some(x => Number(x) === id);
+
+    // ===================================
+    // 必殺率最大値の上書き優先順位
+    // ===================================
+
+    if(
+        statName === "必殺率" &&
+        isActive
     )
+    {
+        const maximumResult =
+            calculateCriticalRateMaximum(
+                state.activeSkillIds
+            );
+
+        if(
+            maximumResult.overwrittenSkillIds
+                .includes(id)
+        )
+        {
+            return "inactive";
+        }
+    }
+
+    if(isActive)
     {
         return "active";
     }
 
-    if(
-        (state.acquiredSkillIds ?? [])
-            .some(x => Number(x) === id)
-    )
+    if(isAcquired)
     {
         return "inactive";
     }
@@ -20919,7 +20947,38 @@ document.getElementById(
         backButton.hidden = true;
 
         content.replaceChildren();
+// ===================================
+// 必殺率：成長スキルの注釈
+// ===================================
 
+if(title === "必殺率")
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const jobMultiplier =
+        currentJob
+            ? getJobBattleStatMultiplier(
+                currentJob.id,
+                "必殺率"
+            )
+            : null;
+
+    if(jobMultiplier === 0)
+    {
+        const note =
+            document.createElement("div");
+
+        note.className =
+            "skill-reverse-note";
+
+        note.textContent =
+            "※盗賊・狩人・忍者以外の職業は" +
+            "成長スキルで必殺率が変動しません";
+
+        content.appendChild(note);
+    }
+}
         if(skills.length === 0)
         {
             content.textContent =
@@ -20939,10 +20998,11 @@ document.getElementById(
                 button.className =
                     "skill-reverse-skill";
 
-                const status =
-                    getReverseSkillStatus(
-                        skill.id
-                    );
+const status =
+    getReverseSkillStatus(
+        skill.id,
+        title
+    );
 
                 button.classList.add(
                     `skill-reverse-${status}`
