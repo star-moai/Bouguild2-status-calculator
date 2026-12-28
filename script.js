@@ -18877,6 +18877,162 @@ function calculateBattleStatLevelBase(
     return lv * 0.253125 - 18.375;
 }
 // =======================================
+// 必殺率：最大値の計算
+// =======================================
+
+function calculateCriticalRateMaximum(
+    activeSkillIds
+)
+{
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let baseMaximum = 40;
+    let selectedOverwriteSkill = null;
+    let addition = 0;
+
+    const overwrittenSkillIds = [];
+
+    // 最大値上書きスキルを抽出
+    const overwriteSkills = skillData.filter(
+        skill =>
+            activeIds.has(Number(skill.id)) &&
+            (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "必殺率最大値" &&
+                    effect.修飾タイプ === "上書き"
+            )
+    );
+
+    // 優先度の高い順に並べる
+    overwriteSkills.sort(
+        (a, b) =>
+            Number(b.優先度) -
+            Number(a.優先度)
+    );
+
+    if(overwriteSkills.length > 0)
+    {
+        selectedOverwriteSkill =
+            overwriteSkills[0];
+
+        const effect =
+            selectedOverwriteSkill.効果詳細.find(
+                item =>
+                    item.対象 === "必殺率最大値" &&
+                    item.修飾タイプ === "上書き"
+            );
+
+        baseMaximum =
+            Number(effect.効果);
+
+        // 採用されなかった上書きスキル
+        overwrittenSkillIds.push(
+            ...overwriteSkills
+                .slice(1)
+                .map(skill => Number(skill.id))
+        );
+    }
+
+    // 加算スキル
+    skillData.forEach(
+        skill =>
+        {
+            if(!activeIds.has(Number(skill.id)))
+            {
+                return;
+            }
+
+            (skill.効果詳細 ?? []).forEach(
+                effect =>
+                {
+                    if(
+                        effect.対象 === "必殺率最大値" &&
+                        effect.修飾タイプ === "加算"
+                    )
+                    {
+                        const value =
+                            Number(effect.効果);
+
+                        if(Number.isFinite(value))
+                        {
+                            addition += value;
+                        }
+                    }
+                }
+            );
+        }
+    );
+
+    return {
+        value: baseMaximum + addition,
+        baseMaximum,
+        addition,
+
+        selectedOverwriteSkillId:
+            selectedOverwriteSkill
+                ? Number(selectedOverwriteSkill.id)
+                : null,
+
+        overwrittenSkillIds
+    };
+}
+// =======================================
+// 戦闘能力値共通：成長スキル倍率
+// =======================================
+
+function calculateBattleStatGrowthMultiplier(
+    activeSkillIds
+)
+{
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let multiplier = 1;
+
+    skillData.forEach(
+        skill =>
+        {
+            if(
+                !activeIds.has(Number(skill.id)) ||
+                skill.スキル分類 !== "成長スキル"
+            )
+            {
+                return;
+            }
+
+            (skill.効果詳細 ?? []).forEach(
+                effect =>
+                {
+                    const value =
+                        Number(effect.効果);
+
+                    if(!Number.isFinite(value))
+                    {
+                        return;
+                    }
+
+                    if(effect.修飾タイプ === "乗算")
+                    {
+                        multiplier *= value;
+                    }
+                    else if(
+                        effect.修飾タイプ === "除算" &&
+                        value !== 0
+                    )
+                    {
+                        multiplier /= value;
+                    }
+                }
+            );
+        }
+    );
+
+    return multiplier;
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
