@@ -20791,6 +20791,53 @@ case "魔造":
         default:
             return false;
     }
+// ===================================
+// 通常装備・固有装備
+// ===================================
+
+case "装備":
+{
+    const itemId =
+        String(source.itemId ?? "");
+
+    // 固有装備
+    const fixedMatch =
+        fixedEquipment.some(
+            item =>
+                item.type === "item" &&
+                String(item.id) === itemId
+        );
+
+    if(fixedMatch)
+    {
+        return true;
+    }
+
+    // 通常装備
+    return (state.equipment ?? []).some(
+        (equipment, index) =>
+        {
+            // 装備枠外は除外
+            if(index >= state.equipmentSlots)
+            {
+                return false;
+            }
+
+            // 装備条件未達成は除外
+            if(!isNormalEquipmentEffective(index))
+            {
+                return false;
+            }
+
+            return (
+                String(equipment.itemId) ===
+                itemId
+            );
+        }
+    );
+}
+    
+    
 }
 // =======================================
 // スキル取得元のツールチップ情報
