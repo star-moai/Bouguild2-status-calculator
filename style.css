@@ -4472,3 +4472,14 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     color: #89929e;
     font-size: 13px;
 }
+/* =======================================
+   出力：保存データとの比較表示
+======================================= */
+
+.output-battle-stat-comparison {
+    margin-left: 12px;
+    color: #8a929e;
+    font-size: 13px;
+    font-weight: normal;
+    white-space: nowrap;
+}
