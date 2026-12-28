@@ -19030,12 +19030,17 @@ function getJobBattleStatMultiplier(
 
 function calculateCurrentAttackCount()
 {
-    const jobMultiplier =
-        getJobBattleStatMultiplier(
-            state.currentJob,
-            "攻撃回数"
-        );
+const currentJob =
+    getSelectedJob(
+        "currentJobSelect"
+    );
 
+const jobMultiplier =
+    getJobBattleStatMultiplier(
+        currentJob?.id,
+        "攻撃回数"
+    );
+    
     if(jobMultiplier === null)
     {
         return null;
