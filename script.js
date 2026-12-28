@@ -18566,6 +18566,7 @@ function updateCharacterBasicOutput()
     updateOutputBaseStats();
     updateAttackCountOutput();
     updateCriticalRateOutput();
+    updateCharacterBasicOutput(
     updateAdditionalDamageOutput();
 }
 // =======================================
@@ -22385,6 +22386,12 @@ if(
 )
 {
     updateCriticalRateOutput();
+}
+if(
+    document.getElementById("outputTrapDisarm")
+)
+{
+    updateTrapDisarmOutput();
 }
     if(
         document.getElementById(
@@ -33793,6 +33800,34 @@ function getCriticalRateSkills()
     );
 }
 // =======================================
+// 罠解除能力の関連スキル
+// =======================================
+
+function getTrapDisarmSkills()
+{
+    return skillData.filter(
+        skill =>
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            // 共通の成長スキル
+            if(categories.includes("成長スキル"))
+            {
+                return true;
+            }
+
+            // 罠解除能力を対象とするスキル
+            return (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "罠解除能力"
+            );
+        }
+    );
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -34030,7 +34065,23 @@ function formatCriticalRateRawValue(result)
 
     return ` (${result.rawValue}%)`;
 }
+// =======================================
+// 罠解除能力：下限補正前の参考値
+// =======================================
 
+function formatTrapDisarmRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
 // =======================================
 // 必殺率の出力表示
 // =======================================
@@ -34129,6 +34180,113 @@ function updateCriticalRateOutput()
             ` [${formatStatDifference(
                 difference?.difference
             )}%]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 罠解除能力の出力表示
+// =======================================
+
+function updateTrapDisarmOutput()
+{
+    const area =
+        document.getElementById(
+            "outputTrapDisarm"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentTrapDisarm();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "罠解除能力";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    // 下限補正前の参考値
+    const rawText =
+        formatTrapDisarmRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    // 関連スキル
+    const skillButton =
+        createSkillReverseButton(
+            "罠解除能力",
+            getTrapDisarmSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // ===================================
+    // 保存値との比較
+    // ===================================
+
+    const savedResult =
+        calculateSavedTrapDisarm();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatTrapDisarmRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )}]`;
 
         row.appendChild(comparison);
     }
