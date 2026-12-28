@@ -18768,6 +18768,300 @@ function calculateAttackCountLevelBase(level)
     return value / 10 + 15;
 }
 // =======================================
+// 攻撃回数の独立計算
+// =======================================
+
+function calculateAttackCountFromValues({
+    level,
+    agility,
+    jobMultiplier,
+    equipmentAttackCount,
+    activeSkillIds
+})
+{
+    // ===================================
+    // ① 基本値
+    // ===================================
+
+    const agilityBase =
+        calculateAttackCountAgilityBase(
+            agility
+        );
+
+    const levelBase =
+        calculateAttackCountLevelBase(
+            level
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let levelSkillMultiplier = 1;
+    let talentMultiplier = 1;
+
+    let baseMultiplier = 1;
+    let addition = 0;
+    let attackMultiplier = 1;
+    let conversionCount = 0;
+    let reduction = 0;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(
+        skill =>
+        {
+            if(
+                !activeIds.has(
+                    Number(skill.id)
+                )
+            )
+            {
+                return;
+            }
+
+            (skill.効果詳細 ?? []).forEach(
+                effect =>
+                {
+                    const target =
+                        effect.対象;
+
+                    const modifier =
+                        effect.修飾タイプ;
+
+                    const value =
+                        Number(effect.効果);
+
+                    if(!Number.isFinite(value))
+                    {
+                        return;
+                    }
+
+                    // Lv依存式の倍率
+                    if(
+                        target ===
+                        "ステータスLv依存式[回数含む]"
+                    )
+                    {
+                        levelSkillMultiplier *= value;
+                    }
+
+                    // 回数才能
+                    else if(target === "回数才能")
+                    {
+                        if(modifier === "乗算")
+                        {
+                            talentMultiplier *= value;
+                        }
+                        else if(
+                            modifier === "除算" &&
+                            value !== 0
+                        )
+                        {
+                            talentMultiplier /= value;
+                        }
+                    }
+
+                    // 回数基本値
+                    else if(target === "回数基本値")
+                    {
+                        baseMultiplier *= value;
+                    }
+
+                    // 回数加算
+                    else if(target === "回数加算")
+                    {
+                        addition += value;
+                    }
+
+                    // 攻撃回数倍率
+                    else if(target === "攻撃回数")
+                    {
+                        attackMultiplier *= value;
+                    }
+
+                    // 攻撃回数変換
+                    else if(target === "攻撃回数変換")
+                    {
+                        conversionCount++;
+                    }
+
+                    // 回数減算
+                    else if(target === "回数減算")
+                    {
+                        reduction += value;
+                    }
+                }
+            );
+        }
+    );
+
+    const base =
+        agilityBase *
+        levelBase *
+        Number(jobMultiplier) *
+        0.0125 *
+        levelSkillMultiplier *
+        talentMultiplier;
+
+    // ===================================
+    // ② 個別に四捨五入して合算
+    // ===================================
+
+    const roundedPositive =
+        Math.round(base + 0.1);
+
+    const roundedNegative =
+        Math.round(base - 0.3);
+
+    const roundedBase =
+        roundedPositive + roundedNegative;
+
+    // ===================================
+    // ③ 回数基本値倍率
+    // ===================================
+
+    const afterBaseMultiplier =
+        roundedBase * baseMultiplier;
+
+    // ===================================
+    // ④ 回数加算・装備値
+    // ===================================
+
+    const afterAddition =
+        afterBaseMultiplier +
+        addition +
+        (Number(equipmentAttackCount) || 0);
+
+    // ===================================
+    // ⑤ 攻撃回数倍率
+    // ===================================
+
+    const afterAttackMultiplier =
+        Math.round(
+            afterAddition * attackMultiplier
+        );
+
+    // ===================================
+    // ⑥ 攻撃回数変換
+    // ===================================
+
+    const conversionMultiplier =
+        Math.pow(
+            0.5,
+            conversionCount
+        );
+
+    const afterConversion =
+        Math.round(
+            afterAttackMultiplier *
+            conversionMultiplier
+        );
+
+    // ===================================
+    // ⑦ 回数減算
+    // ===================================
+
+    const value =
+        afterConversion + reduction;
+
+    return {
+        value,
+
+        // 計算途中の確認用
+        base,
+        roundedPositive,
+        roundedNegative,
+        roundedBase,
+        afterBaseMultiplier,
+        afterAddition,
+        afterAttackMultiplier,
+        conversionMultiplier,
+        afterConversion,
+
+        // 各種補正
+        agilityBase,
+        levelBase,
+        jobMultiplier,
+        levelSkillMultiplier,
+        talentMultiplier,
+        baseMultiplier,
+        addition,
+        attackMultiplier,
+        conversionCount,
+        reduction,
+        equipmentAttackCount
+    };
+}
+// =======================================
+// 職業別の戦闘能力値係数
+// =======================================
+
+function getJobBattleStatMultiplier(
+    jobValue,
+    statName
+)
+{
+    const job =
+        jobData.find(
+            item =>
+                String(item.id) ===
+                    String(jobValue) ||
+                item.職業名 === jobValue
+        );
+
+    if(!job)
+    {
+        return null;
+    }
+
+    const value =
+        Number(job[statName]);
+
+    return Number.isFinite(value)
+        ? value
+        : null;
+}
+// =======================================
+// 現在の攻撃回数を計算
+// =======================================
+
+function calculateCurrentAttackCount()
+{
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            state.currentJob,
+            "攻撃回数"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateAttackCountFromValues({
+        level:
+            state.level,
+
+        agility:
+            state.calculatedBaseStats["敏捷"],
+
+        jobMultiplier,
+
+        equipmentAttackCount:
+            state.equipmentBattleStats?.[
+                "攻撃回数"
+            ] ?? 0,
+
+        activeSkillIds:
+            state.activeSkillIds
+    });
+}
+// =======================================
 // 追加ダメージ：計算本体
 // =======================================
 
