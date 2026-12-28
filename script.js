@@ -34552,6 +34552,37 @@ function getDefenseSkills()
     );
 }
 // =======================================
+// 回避能力の関連スキル
+// =======================================
+
+function getEvasionSkills()
+{
+    return skillData.filter(
+        skill =>
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            if(categories.includes("成長スキル"))
+            {
+                return true;
+            }
+
+            if(categories.includes("回避への変換"))
+            {
+                return true;
+            }
+
+            return (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "回避能力"
+            );
+        }
+    );
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
