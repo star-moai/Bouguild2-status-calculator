@@ -18503,7 +18503,7 @@ function updateCharacterBasicOutput()
     updateOutputActionRates();
     updateOutputBaseStats();
     updateAttackCountOutput();
-    // 戦闘能力値
+    updateCriticalRateOutput();
     updateAdditionalDamageOutput();
 }
 // =======================================
@@ -21693,6 +21693,12 @@ if(
 )
 {
     updateAttackCountOutput();
+}
+if(
+    document.getElementById("outputCriticalRate")
+)
+{
+    updateCriticalRateOutput();
 }
     if(
         document.getElementById(
