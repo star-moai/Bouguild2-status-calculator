@@ -12916,7 +12916,11 @@ function updateAcquiredSkills()
 // スキル有効条件の判定
 // =======================================
 
-function isSkillActive(skill, level)
+function isSkillActive(
+    skill,
+    level,
+    conditions = {}
+)
 {
     if(!skill)
     {
@@ -12927,44 +12931,69 @@ function isSkillActive(skill, level)
         skill.スキルタイプ ??
         "通常スキル";
 
-    // 条件を分割
-    const conditions =
+    const conditionList =
         skillType.split("|");
 
-    return conditions.every(
-        condition =>
-        {
-            condition =
-                condition.trim();
+    return conditionList.every(condition =>
+    {
+        condition = condition.trim();
 
-            // 通常スキル
-            if(condition === "通常スキル")
+        // 通常スキル
+        if(condition === "通常スキル")
+        {
+            return true;
+        }
+
+        // Lv条件
+        const levelMatch =
+            condition.match(/^Lv(\d+)以上$/);
+
+        if(levelMatch)
+        {
+            const requiredLevel =
+                Number(levelMatch[1]);
+
+            return (
+                Number.isFinite(Number(level)) &&
+                Number(level) >= requiredLevel
+            );
+        }
+
+        // 攻撃回数1回限定
+        if(condition === "1回攻撃時限定スキル")
+        {
+            // 攻撃回数未確定なら判定保留
+            if(conditions.attackCount == null)
             {
                 return true;
             }
 
-            // レベル条件
-            const levelMatch =
-                condition.match(
-                    /^Lv(\d+)以上$/
-                );
+            return (
+                Number(conditions.attackCount) === 1
+            );
+        }
 
-            if(levelMatch)
+        // 異性存在時限定
+        if(condition === "異性存在時限定スキル")
+        {
+            // 異性人数未確定なら判定保留
+            if(
+                conditions.oppositeGenderCount == null
+            )
             {
-                const requiredLevel =
-                    Number(levelMatch[1]);
-
-                return (
-                    Number.isFinite(level) &&
-                    level >= requiredLevel
-                );
+                return true;
             }
 
-            // 未対応の条件は
-            // 安全のため無効扱い
-            return false;
+            return (
+                Number(
+                    conditions.oppositeGenderCount
+                ) > 0
+            );
         }
-    );
+
+        // 未対応条件は無効
+        return false;
+    });
 }
 // =======================================
 // 獲得スキルの有効・無効を独立計算
@@ -12972,7 +13001,8 @@ function isSkillActive(skill, level)
 
 function calculateActiveSkillsFromIds(
     acquiredSkillIds,
-    level
+    level,
+    conditions = {}
 )
 {
     const numericLevel =
@@ -12984,35 +13014,28 @@ function calculateActiveSkillsFromIds(
     const active = [];
     const inactive = [];
 
-    acquired.forEach(
-        id =>
-        {
-            const skill =
-                skillData.find(
-                    s =>
-                        Number(s.id) ===
-                        Number(id)
-                );
+    acquired.forEach(id =>
+    {
+        const skill =
+            skillData.find(
+                s => Number(s.id) === Number(id)
+            );
 
-            if(
-                isSkillActive(
-                    skill,
-                    numericLevel
-                )
+        if(
+            isSkillActive(
+                skill,
+                numericLevel,
+                conditions
             )
-            {
-                active.push(
-                    Number(id)
-                );
-            }
-            else
-            {
-                inactive.push(
-                    Number(id)
-                );
-            }
+        )
+        {
+            active.push(Number(id));
         }
-    );
+        else
+        {
+            inactive.push(Number(id));
+        }
+    });
 
     return {
         active,
