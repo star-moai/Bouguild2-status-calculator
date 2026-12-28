@@ -13051,7 +13051,12 @@ function updateActiveSkills()
     const result =
         calculateActiveSkillsFromIds(
             state.acquiredSkillIds,
-            state.level
+            state.level,
+            {
+                oppositeGenderCount:
+                    state.partySettings
+                        ?.oppositeGenderCount ?? 0
+            }
         );
 
     state.activeSkillIds =
