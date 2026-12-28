@@ -4464,3 +4464,16 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     font-size: 12px;
     font-weight: normal;
 }
+/* スキル逆引き：補足説明 */
+.skill-reverse-note {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    color: #697586;
+    background: #f1f5f9;
+
+    border-radius: 6px;
+}
