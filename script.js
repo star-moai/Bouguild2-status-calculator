@@ -20716,7 +20716,82 @@ function getReverseSkillStatus(
 
     return "missing";
 }
+// =======================================
+// スキル逆引き：現在使用中の取得元判定
+// =======================================
 
+function isCurrentSkillSource(source)
+{
+    const fixedEquipment =
+        state.fixedEquipment ?? [];
+
+    const sourceId =
+        String(
+            source.id ??
+            source.itemId ??
+            ""
+        );
+
+    switch(source.category)
+    {
+        // ===================================
+        // 種族
+        // ===================================
+
+        case "種族":
+            return fixedEquipment.some(
+                item =>
+                    item.type === "race" &&
+                    String(item.id) === sourceId
+            );
+
+        // ===================================
+        // 職業
+        // ===================================
+
+        case "職業":
+            return fixedEquipment.some(
+                item =>
+                    (
+                        item.type === "currentJob" ||
+                        item.type === "previousJob"
+                    ) &&
+                    String(item.id) === sourceId
+            );
+
+        // ===================================
+        // 個性1・個性2
+        // ===================================
+
+        case "個性1":
+            return fixedEquipment.some(
+                item =>
+                    item.type === "personality1" &&
+                    String(item.id) === sourceId
+            );
+
+        case "個性2":
+            return fixedEquipment.some(
+                item =>
+                    item.type === "personality2" &&
+                    String(item.id) === sourceId
+            );
+
+        // ===================================
+        // 魔造素材
+        // ===================================
+
+        case "魔造":
+            return fixedEquipment.some(
+                item =>
+                    item.type === "material" &&
+                    String(item.id) === sourceId
+            );
+
+        default:
+            return false;
+    }
+}
 // =======================================
 // スキル取得元のツールチップ情報
 // =======================================
@@ -21199,7 +21274,13 @@ document.getElementById(
 
                         row.textContent =
                             source.name;
-
+// 現在使用中の取得元を強調
+if(isCurrentSkillSource(source))
+{
+    row.classList.add(
+        "skill-reverse-source-current"
+    );
+}
 // ===================================
 // 取得元のツールチップ
 // ===================================
