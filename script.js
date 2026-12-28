@@ -21461,85 +21461,40 @@ if(tooltipItem)
         `${source.name}の詳細`
     );
 
+
     // ===================================
-    // PC：ホバー
+    // クリック
     // ===================================
 
-    row.addEventListener(
-        "mouseenter",
-        event =>
+row.addEventListener(
+    "click",
+    event =>
+    {
+        event.stopPropagation();
+
+        // 同じ取得元を再クリックしたら閉じる
+        if(previewedSourceElement === row)
         {
-            if(
-                window.matchMedia(
-                    "(hover: none) and (pointer: coarse)"
-                ).matches
-            )
-            {
-                return;
-            }
+            previewedSourceElement = null;
 
-            showTooltip(
-                tooltipItem,
-                event.clientX,
-                event.clientY,
-                event.currentTarget
-            );
+            document.getElementById(
+                "tooltip"
+            ).style.display = "none";
+
+            return;
         }
-    );
 
-    row.addEventListener(
-        "mouseleave",
-        () =>
-        {
-            if(
-                !window.matchMedia(
-                    "(hover: none) and (pointer: coarse)"
-                ).matches
-            )
-            {
-                hideTooltip();
-            }
-        }
-    );
+        // 別の取得元を選択
+        previewedSourceElement = row;
 
-    // ===================================
-    // スマホ：タップ
-    // ===================================
-
-    row.addEventListener(
-        "click",
-        event =>
-        {
-            if(!isSkillReverseTouch(event))
-            {
-                return;
-            }
-
-            event.stopPropagation();
-
-            // 同じ取得元を2回目にタップ
-            if(previewedSourceElement === row)
-            {
-                previewedSourceElement = null;
-
-                document.getElementById(
-                    "tooltip"
-                ).style.display = "none";
-
-                return;
-            }
-
-            // 別の取得元を選んだ場合
-            previewedSourceElement = row;
-
-            showTooltip(
-                tooltipItem,
-                event.clientX,
-                event.clientY,
-                event.currentTarget
-            );
-        }
-    );
+        showTooltip(
+            tooltipItem,
+            event.clientX,
+            event.clientY,
+            event.currentTarget
+        );
+    }
+);
 
     // ===================================
     // キーボード操作
