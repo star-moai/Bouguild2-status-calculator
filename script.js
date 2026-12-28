@@ -12782,6 +12782,11 @@ context.fixedEquipmentCalculated =
         context
     );
 
+// 固有装備の補正後値を計算
+calculateCorrectedFixedEquipmentFromContext(
+    context
+);
+
 return context;
 }
 // =======================================
@@ -17851,6 +17856,60 @@ function appendCorrectedBattleStatSection(
         element =>
         {
             panel.appendChild(element);
+        }
+    );
+}
+// =======================================
+// 固有装備の補正後値を独立計算
+// =======================================
+
+function calculateCorrectedFixedEquipmentFromContext(
+    context
+)
+{
+    if(!context)
+    {
+        return;
+    }
+
+    (context.fixedEquipment ?? []).forEach(
+        equipment =>
+        {
+            const key =
+                getFixedEquipmentKey(
+                    equipment
+                );
+
+            const calculated =
+                context.fixedEquipmentCalculated?.[
+                    key
+                ];
+
+            if(!calculated)
+            {
+                return;
+            }
+
+            let sourceItem = null;
+
+            // ゴーレム改造は専用データを使用
+            if(equipment.type === "golem")
+            {
+                sourceItem =
+                    golemModData.find(
+                        x =>
+                            String(x.id) ===
+                            String(equipment.id)
+                    );
+            }
+
+            // 固有装備には装備数ペナルティなし
+            calculateCorrectedBattleStats(
+                calculated,
+                1,
+                sourceItem,
+                context
+            );
         }
     );
 }
