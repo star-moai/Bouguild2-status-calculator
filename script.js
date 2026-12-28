@@ -12771,6 +12771,11 @@ context.itemStatMultipliers =
         context.activeSkillIds
     );
 
+// 通常装備全体の補正後値を計算
+calculateCorrectedEquipmentFromContext(
+    context
+);
+
 return context;
 }
 // =======================================
@@ -14270,34 +14275,41 @@ function isNormalEquipmentEffective(index)
     );
 }
 // =======================================
-// 装備数ペナルティの計算
+// 装備数ペナルティの独立計算
 // =======================================
 
-function getEquipmentPenalty(index)
+function getEquipmentPenaltyFromContext(
+    index,
+    context
+)
 {
-    // この装備枠自体が無効なら計算しない
-    if(!isNormalEquipmentEffective(index))
+    if(
+        !isNormalEquipmentEffectiveForContext(
+            index,
+            context
+        )
+    )
     {
         return null;
     }
 
     const equipment =
-        state.equipment[index];
+        context.equipment[index];
 
     const targetId =
         String(equipment.itemId);
 
     let count = 0;
 
-    // -----------------------
-    // 同じ装備種の数を集計
-    // -----------------------
-
-    state.equipment.forEach(
+    context.equipment.forEach(
         (other, otherIndex) =>
         {
-            // 有効な装備だけを集計
-            if(!isNormalEquipmentEffective(otherIndex))
+            if(
+                !isNormalEquipmentEffectiveForContext(
+                    otherIndex,
+                    context
+                )
+            )
             {
                 return;
             }
@@ -14311,10 +14323,6 @@ function getEquipmentPenalty(index)
         }
     );
 
-    // -----------------------
-    // ペナルティ倍率
-    // -----------------------
-
     if(count < 3)
     {
         return null;
@@ -14326,6 +14334,27 @@ function getEquipmentPenalty(index)
     }
 
     return 120 - count * 10;
+}
+
+// =======================================
+// 現在の装備数ペナルティ
+// =======================================
+
+function getEquipmentPenalty(index)
+{
+    return getEquipmentPenaltyFromContext(
+        index,
+        {
+            equipment:
+                state.equipment,
+
+            equipmentSlots:
+                state.equipmentSlots,
+
+            character:
+                getCurrentEquipmentCharacter()
+        }
+    );
 }
 // =======================================
 // 装備1枠分の能力値計算
@@ -17524,6 +17553,48 @@ const statMultiplier =
         }
     );
 }
+// =======================================
+// 通常装備全体の補正を独立計算
+// =======================================
+
+function calculateCorrectedEquipmentFromContext(
+    context
+)
+{
+    if(!context)
+    {
+        return;
+    }
+
+    context.equipmentCalculated.forEach(
+        (calculated, index) =>
+        {
+            if(!calculated)
+            {
+                return;
+            }
+
+            const penalty =
+                getEquipmentPenaltyFromContext(
+                    index,
+                    context
+                );
+
+            const penaltyMultiplier =
+                penalty == null
+                    ? 1
+                    : penalty / 100;
+
+            calculateCorrectedBattleStats(
+                calculated,
+                penaltyMultiplier,
+                null,
+                context
+            );
+        }
+    );
+}
+
 // =======================================
 // 全装備の補正後値を更新
 // =======================================
