@@ -19874,7 +19874,60 @@ function calculateCurrentCriticalRate()
             state.activeSkillIds
     });
 }
+// =======================================
+// 現在キャラクターの罠解除能力
+// =======================================
 
+function calculateCurrentTrapDisarm()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "罠解除能力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateTrapDisarmFromValues({
+        level:
+            state.level,
+
+        raceName:
+            character.raceName,
+
+        agility:
+            state.calculatedBaseStats["敏捷"],
+
+        luck:
+            state.calculatedBaseStats["運"],
+
+        jobMultiplier,
+
+        equipmentTrapDisarm:
+            state.equipmentBattleStats?.[
+                "罠解除能力"
+            ] ?? 0,
+
+        activeSkillIds:
+            state.activeSkillIds
+    });
+}
 // =======================================
 // 現在の攻撃回数を更新
 // =======================================
@@ -19999,6 +20052,65 @@ function calculateSavedCriticalRate()
 
         attackCount:
             attackCountResult.value,
+
+        activeSkillIds:
+            context.activeSkillIds
+    });
+}
+// =======================================
+// 保存キャラクターの罠解除能力
+// =======================================
+
+function calculateSavedTrapDisarm()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "罠解除能力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    return calculateTrapDisarmFromValues({
+        level:
+            context.level,
+
+        raceName:
+            context.character.raceName,
+
+        agility:
+            context.calculatedBaseStats["敏捷"],
+
+        luck:
+            context.calculatedBaseStats["運"],
+
+        jobMultiplier,
+
+        equipmentTrapDisarm:
+            context.equipmentBattleStats?.[
+                "罠解除能力"
+            ] ?? 0,
 
         activeSkillIds:
             context.activeSkillIds
