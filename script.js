@@ -17433,6 +17433,37 @@ function getEquipmentCategoryMultiplier(item)
     );
 }
 // =======================================
+// 装備攻撃回数専用の丸め処理
+// =======================================
+
+function roundEquipmentAttackCount(value)
+{
+    if(!Number.isFinite(value))
+    {
+        return 0;
+    }
+
+    // 0以上は従来どおり五捨五超入
+    if(value >= 0)
+    {
+        return roundHalfDown(value, 0);
+    }
+
+    // -0.5だけは0
+    if(
+        Math.abs(value + 0.5) < 1e-9
+    )
+    {
+        return 0;
+    }
+
+    // その他の負数は四捨五入
+    // .5は絶対値が大きくなる方向
+    return -Math.round(
+        Math.abs(value)
+    );
+}
+// =======================================
 // 装備1件の戦闘能力値を補正
 // =======================================
 
@@ -17508,11 +17539,10 @@ const statMultiplier =
                     penaltyMultiplier *
                     equipmentMultiplier;
 
-                after =
-                    roundHalfDown(
-                        before * factor,
-                        0
-                    );
+after =
+    roundEquipmentAttackCount(
+        before * factor
+    );
             }
 
             // ===================================
