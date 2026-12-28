@@ -33047,6 +33047,60 @@ function getAttackCountSkills()
     );
 }
 // =======================================
+// 必殺率の関連スキル
+// =======================================
+
+function getCriticalRateSkills()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const jobMultiplier =
+        currentJob
+            ? getJobBattleStatMultiplier(
+                currentJob.id,
+                "必殺率"
+            )
+            : 0;
+
+    const growthEffective =
+        jobMultiplier !== null &&
+        jobMultiplier !== 0;
+
+    return skillData.filter(
+        skill =>
+        {
+            const categories =
+                Array.isArray(skill.スキル分類)
+                    ? skill.スキル分類
+                    : [skill.スキル分類];
+
+            // 成長スキル
+            if(categories.includes("成長スキル"))
+            {
+                return growthEffective;
+            }
+
+            // 必殺率への変換
+            if(
+                categories.includes(
+                    "必殺率への変換"
+                )
+            )
+            {
+                return true;
+            }
+
+            // 必殺率・最大値
+            return (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "必殺率" ||
+                    effect.対象 === "必殺率最大値"
+            );
+        }
+    );
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -33259,6 +33313,131 @@ comparison.textContent =
         difference?.difference
     )}回]`;
         
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 必殺率：範囲外の参考値
+// =======================================
+
+function formatCriticalRateRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        (
+            result.rawValue >= 1 &&
+            result.rawValue <= result.maximum
+        )
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue}%)`;
+}
+
+// =======================================
+// 必殺率の出力表示
+// =======================================
+
+function updateCriticalRateOutput()
+{
+    const area =
+        document.getElementById(
+            "outputCriticalRate"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentCriticalRate();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "必殺率";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        `${result.value}%`;
+
+    // 上限・下限適用前の値
+    const rawText =
+        formatCriticalRateRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    // 関連スキル
+    const skillButton =
+        createSkillReverseButton(
+            "必殺率",
+            getCriticalRateSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // 保存値との比較
+    const savedResult =
+        calculateSavedCriticalRate();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}%` +
+            formatCriticalRateRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )}%]`;
+
         row.appendChild(comparison);
     }
 
