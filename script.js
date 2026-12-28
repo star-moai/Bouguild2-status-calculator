@@ -20835,7 +20835,70 @@ case "装備":
         }
     );
 }
-    
+
+// ===================================
+// 超レア称号
+// ===================================
+
+case "超レア":
+{
+    const sourceId =
+        String(source.id ?? "");
+
+    // 固有装備
+    const fixedMatch =
+        (state.fixedEquipment ?? []).some(
+            item =>
+                item.superRareId != null &&
+                String(item.superRareId) === sourceId
+        );
+
+    if(fixedMatch)
+    {
+        return true;
+    }
+
+    // 通常装備
+    return (state.equipment ?? []).some(
+        (equipment, index) =>
+        {
+            if(index >= state.equipmentSlots)
+            {
+                return false;
+            }
+
+            if(!isNormalEquipmentEffective(index))
+            {
+                return false;
+            }
+
+            return (
+                equipment.superRareId != null &&
+                String(equipment.superRareId) === sourceId
+            );
+        }
+    );
+}
+// ===================================
+// ゴーレム改造
+// ===================================
+
+case "ゴーレム改造":
+{
+    const sourceId =
+        String(source.id ?? "");
+
+    return (state.golemMods ?? []).some(
+        mod =>
+            String(
+                typeof mod === "object"
+                    ? mod.id
+                    : mod
+            ) === sourceId
+    );
+}
+            
+            
         }
 
 }
