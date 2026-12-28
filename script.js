@@ -17592,12 +17592,42 @@ const statMultiplier =
             
             let factor = 1;
             let after = before;
+// ===================================
+// 命中精度：[戦術]斧銃技師
+// ===================================
 
+if(statName === "命中精度")
+{
+    factor =
+        penaltyMultiplier *
+        equipmentMultiplier *
+        statMultiplier;
+
+    const activeIds =
+        context?.activeSkillIds ??
+        state.activeSkillIds;
+
+    const hasAxeGunEngineer =
+        (activeIds ?? []).some(
+            id => Number(id) === 11109
+        );
+
+    // スキル有効時は負の命中精度を反転
+    const adjustedBefore =
+        hasAxeGunEngineer
+            ? Math.abs(before)
+            : before;
+
+    after =
+        normalizeCalculatedNumber(
+            adjustedBefore * factor
+        );
+}
             // ===================================
             // 攻撃回数
             // ===================================
 
-            if(statName === "攻撃回数")
+else if(statName === "攻撃回数")
             {
                 factor =
                     penaltyMultiplier *
