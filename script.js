@@ -18566,7 +18566,7 @@ function updateCharacterBasicOutput()
     updateOutputBaseStats();
     updateAttackCountOutput();
     updateCriticalRateOutput();
-    updateCharacterBasicOutput(
+    updateTrapDisarmOutput();
     updateAdditionalDamageOutput();
 }
 // =======================================
