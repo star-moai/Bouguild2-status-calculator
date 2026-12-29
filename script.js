@@ -15525,6 +15525,17 @@ function searchNormalEquipment(keyword)
 // 装備検索画面のイベント解除用
 let equipmentSearchCleanup = null;
 
+// =======================================
+// PCで検索欄を自動選択するか判定
+// =======================================
+
+function shouldAutoFocusSearch()
+{
+    return window.matchMedia(
+        "(hover: hover) and (pointer: fine)"
+    ).matches;
+}
+
 function openEquipmentSearch(index, anchor)
 {
     // 既存の画面を閉じる
@@ -16177,8 +16188,16 @@ equipmentSearchCleanup = function()
         }
     );
 
-    // 初期表示
-    setMode("search");
+// 初期表示
+setMode("search");
+
+// PCのみ検索欄へフォーカス
+if(shouldAutoFocusSearch())
+{
+    input.focus({
+        preventScroll: true
+    });
+}
 }
 
 
