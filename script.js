@@ -13491,55 +13491,205 @@ function getActiveEquipmentSlotCount()
     );
 }
 // =======================================
-// 通常装備の入れ替え
+// 通常装備：ドラッグ並べ替え
 // =======================================
 
-function selectEquipmentForSwap(index)
+function initializeEquipmentDrag(handle, row, area)
 {
-    const firstIndex =
-        state.selectedEquipmentIndex;
-
-    // 1個目の選択
-    if(firstIndex === null)
+    handle.addEventListener("pointerdown", event =>
     {
-        state.selectedEquipmentIndex =
-            index;
+        if(
+            !event.isPrimary ||
+            (event.pointerType === "mouse" && event.button !== 0)
+        )
+        {
+            return;
+        }
 
-        updateNormalEquipmentArea();
+        event.preventDefault();
 
-        return;
-    }
+        const rows = [
+            ...area.querySelectorAll(".normal-equipment-row")
+        ];
 
-    // 同じ枠なら選択解除
-    if(firstIndex === index)
-    {
-        state.selectedEquipmentIndex =
-            null;
+        const from = rows.indexOf(row);
 
-        updateNormalEquipmentArea();
+        if(from < 0)
+        {
+            return;
+        }
 
-        return;
-    }
+        const pointerId = event.pointerId;
+        const startY = event.clientY;
 
-    // 2つの装備を入れ替える
-// 選択した装備を取り出す
-const [moved] = state.equipment.splice(
-    firstIndex,
-    1
-);
+        let pointerY = startY;
+        let to = from;
+        let active = true;
+        let frameId = null;
 
-// 指定位置へ挿入する
-state.equipment.splice(
-    index,
-    0,
-    moved
-);
-    // 選択解除
-    state.selectedEquipmentIndex =
-        null;
+        const positions = rows.map(r =>
+        {
+            const rect = r.getBoundingClientRect();
 
-    updateNormalEquipmentArea();
+            return {
+                center: rect.top + rect.height / 2,
+                height: rect.height
+            };
+        });
+
+        const moveDistance =
+            positions[from].height + 4;
+
+        row.classList.add("equipment-dragging");
+
+        handle.setPointerCapture(pointerId);
+
+        function updateVisual()
+        {
+            if(!active)
+            {
+                return;
+            }
+
+            const deltaY = pointerY - startY;
+
+            row.style.transform =
+                `translateY(${deltaY}px)`;
+
+            let targetIndex = 0;
+
+            for(let i = 0; i < positions.length; i++)
+            {
+                if(i === from)
+                {
+                    continue;
+                }
+
+                if(pointerY > positions[i].center)
+                {
+                    targetIndex++;
+                }
+            }
+
+            to = Math.max(
+                0,
+                Math.min(rows.length - 1, targetIndex)
+            );
+
+            rows.forEach((r, index) =>
+            {
+                if(index === from)
+                {
+                    return;
+                }
+
+                let offset = 0;
+
+                if(from < to && index > from && index <= to)
+                {
+                    offset = -moveDistance;
+                }
+                else if(from > to && index >= to && index < from)
+                {
+                    offset = moveDistance;
+                }
+
+                r.style.transform = offset
+                    ? `translateY(${offset}px)`
+                    : "";
+            });
+        }
+
+        function onMove(e)
+        {
+            if(e.pointerId !== pointerId || !active)
+            {
+                return;
+            }
+
+            pointerY = e.clientY;
+
+            if(frameId !== null)
+            {
+                cancelAnimationFrame(frameId);
+            }
+
+            frameId = requestAnimationFrame(updateVisual);
+        }
+
+        function finish(e)
+        {
+            if(e.pointerId !== pointerId || !active)
+            {
+                return;
+            }
+
+            active = false;
+
+            if(frameId !== null)
+            {
+                cancelAnimationFrame(frameId);
+            }
+
+            handle.removeEventListener("pointermove", onMove);
+            handle.removeEventListener("pointerup", finish);
+            handle.removeEventListener("pointercancel", cancel);
+
+            if(handle.hasPointerCapture(pointerId))
+            {
+                handle.releasePointerCapture(pointerId);
+            }
+
+            rows.forEach(r =>
+            {
+                r.style.transform = "";
+                r.classList.remove("equipment-dragging");
+            });
+
+            if(from === to)
+            {
+                return;
+            }
+
+            const [moved] = state.equipment.splice(from, 1);
+            state.equipment.splice(to, 0, moved);
+
+            state.selectedEquipmentIndex = null;
+
+            updateNormalEquipmentArea();
+        }
+
+        function cancel(e)
+        {
+            if(e.pointerId !== pointerId || !active)
+            {
+                return;
+            }
+
+            active = false;
+
+            if(frameId !== null)
+            {
+                cancelAnimationFrame(frameId);
+            }
+
+            handle.removeEventListener("pointermove", onMove);
+            handle.removeEventListener("pointerup", finish);
+            handle.removeEventListener("pointercancel", cancel);
+
+            rows.forEach(r =>
+            {
+                r.style.transform = "";
+                r.classList.remove("equipment-dragging");
+            });
+        }
+
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", finish);
+        handle.addEventListener("pointercancel", cancel);
+    });
 }
+
 // =======================================
 // 通常装備欄の更新
 // =======================================
@@ -14196,71 +14346,35 @@ if(isInvalid)
     row.appendChild(warning);
 }
 // =======================================
-// 装備入れ替えボタン
+// 装備ドラッグハンドル
 // =======================================
 
 const swapButton =
     document.createElement("button");
 
 swapButton.type = "button";
+swapButton.className = "normal-equipment-swap";
 
-swapButton.className =
-    "normal-equipment-swap";
+swapButton.textContent = "☰";
 
-// 現在選択中かどうか
-const isSwapSelected =
-    state.selectedEquipmentIndex === index;
-
-// -----------------------
-// 表示
-// -----------------------
-
-swapButton.textContent = "⇄";
-
-// 選択状態
-swapButton.classList.toggle(
-    "selected",
-    isSwapSelected
-);
-
-// ツールチップ
 swapButton.title =
-    isSwapSelected
-        ? "入れ替え選択を解除"
-        : `装備${index + 1}を入れ替え対象に選択`;
+    `装備${index + 1}をドラッグして移動`;
 
-// アクセシビリティ
 swapButton.setAttribute(
     "aria-label",
     swapButton.title
 );
 
-swapButton.setAttribute(
-    "aria-pressed",
-    String(isSwapSelected)
-);
-
-// -----------------------
-// クリック時
-// -----------------------
-
-swapButton.addEventListener(
-    "click",
-    event =>
-    {
-        event.stopPropagation();
-
-        selectEquipmentForSwap(index);
-    }
-);
-
-// -----------------------
-// 装備番号の左側に配置
-// -----------------------
-
 row.insertBefore(
     swapButton,
     number
+);
+
+// ドラッグ処理を登録
+initializeEquipmentDrag(
+    swapButton,
+    row,
+    area
 );
 // =======================================
 // 装備合計値インフォメーション
