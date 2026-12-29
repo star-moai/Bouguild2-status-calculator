@@ -22417,6 +22417,109 @@ function calculateCurrentAttackPower()
     });
 }
 // =======================================
+// 現在キャラクターの命中精度
+// =======================================
+
+function calculateCurrentAccuracy()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "命中精度"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    // 戦闘用の有効スキル
+    const battleSkills =
+        getCurrentBattleActiveSkills();
+
+    if(!battleSkills)
+    {
+        return null;
+    }
+
+    // 変換元・比較元の能力値
+    const attackPowerResult =
+        calculateCurrentAttackPower();
+
+    const magicAttackResult =
+        calculateCurrentMagicAttack();
+
+    const magicHealingResult =
+        calculateCurrentMagicHealing();
+
+    const defenseResult =
+        calculateCurrentDefense();
+
+    if(
+        !attackPowerResult ||
+        !magicAttackResult ||
+        !magicHealingResult ||
+        !defenseResult
+    )
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateAccuracyFromValues({
+        level:
+            state.level,
+
+        raceName:
+            character.raceName,
+
+        strength:
+            state.calculatedBaseStats["力"],
+
+        agility:
+            state.calculatedBaseStats["敏捷"],
+
+        jobMultiplier,
+
+        equipmentAccuracy:
+            state.equipmentBattleStats?.[
+                "命中精度"
+            ] ?? 0,
+
+        equipmentAttack:
+            state.equipmentBattleStats?.[
+                "攻撃力"
+            ] ?? 0,
+
+        magicAttack:
+            magicAttackResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
+
+        defense:
+            defenseResult.value,
+
+        attackPower:
+            attackPowerResult.value,
+
+        activeSkillIds:
+            battleSkills.active
+    });
+}
+// =======================================
 // 現在の攻撃回数を更新
 // =======================================
 
@@ -23040,6 +23143,114 @@ function calculateSavedAttackPower()
         oppositeGenderCount:
             savedData.partySettings
                 ?.oppositeGenderCount ?? 0,
+
+        activeSkillIds:
+            battleSkills.active
+    });
+}
+// =======================================
+// 保存キャラクターの命中精度
+// =======================================
+
+function calculateSavedAccuracy()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "命中精度"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    // 保存キャラクターの戦闘用スキル
+    const battleSkills =
+        getSavedBattleActiveSkills();
+
+    if(!battleSkills)
+    {
+        return null;
+    }
+
+    // 保存キャラクターの変換元
+    const attackPowerResult =
+        calculateSavedAttackPower();
+
+    const magicAttackResult =
+        calculateSavedMagicAttack();
+
+    const magicHealingResult =
+        calculateSavedMagicHealing();
+
+    const defenseResult =
+        calculateSavedDefense();
+
+    if(
+        !attackPowerResult ||
+        !magicAttackResult ||
+        !magicHealingResult ||
+        !defenseResult
+    )
+    {
+        return null;
+    }
+
+    return calculateAccuracyFromValues({
+        level:
+            context.level,
+
+        raceName:
+            context.character.raceName,
+
+        strength:
+            context.calculatedBaseStats["力"],
+
+        agility:
+            context.calculatedBaseStats["敏捷"],
+
+        jobMultiplier,
+
+        equipmentAccuracy:
+            context.equipmentBattleStats?.[
+                "命中精度"
+            ] ?? 0,
+
+        equipmentAttack:
+            context.equipmentBattleStats?.[
+                "攻撃力"
+            ] ?? 0,
+
+        magicAttack:
+            magicAttackResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
+
+        defense:
+            defenseResult.value,
+
+        attackPower:
+            attackPowerResult.value,
 
         activeSkillIds:
             battleSkills.active
