@@ -13001,6 +13001,25 @@ if(condition === "格闘時限定スキル")
 
     return conditions.isUnarmed === true;
 }
+// 命中精度が攻撃力の2倍以上
+if(
+    condition === "命中>攻撃×2時限定"
+)
+{
+    // 命中精度の途中計算が未確定なら判定保留
+    if(
+        conditions.accuracyBeforeCondition == null ||
+        conditions.attackPower == null
+    )
+    {
+        return true;
+    }
+
+    return (
+        Number(conditions.accuracyBeforeCondition) >=
+        Number(conditions.attackPower) * 2
+    );
+}
         // 未対応条件は無効
         return false;
     });
