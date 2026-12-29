@@ -38252,6 +38252,8 @@ if(rawText)
                 result.value,
                 savedResult.value
             );
+if(difference?.difference !== 0)
+{
 
         const comparison =
             document.createElement("span");
@@ -38267,6 +38269,7 @@ comparison.textContent =
     )}回]`;
         
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -38521,7 +38524,8 @@ function updateCriticalRateOutput()
                 result.value,
                 savedResult.value
             );
-
+if(difference?.difference !== 0)
+{
         const comparison =
             document.createElement("span");
 
@@ -38536,6 +38540,7 @@ function updateCriticalRateOutput()
             )}%]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -38628,7 +38633,8 @@ function updateTrapDisarmOutput()
                 result.value,
                 savedResult.value
             );
-
+if(difference?.difference !== 0)
+{
         const comparison =
             document.createElement("span");
 
@@ -38643,6 +38649,7 @@ function updateTrapDisarmOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -38735,7 +38742,8 @@ function updateDefenseOutput()
                 result.value,
                 savedResult.value
             );
-
+if(difference?.difference !== 0)
+{
         const comparison =
             document.createElement("span");
 
@@ -38752,6 +38760,7 @@ function updateDefenseOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -38839,7 +38848,8 @@ function updateEvasionOutput()
                 result.value,
                 savedResult.value
             );
-
+if(difference?.difference !== 0)
+{
         const comparison =
             document.createElement("span");
 
@@ -38856,6 +38866,7 @@ function updateEvasionOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -38938,6 +38949,8 @@ function updateMagicHealingOutput()
                 result.value,
                 savedResult.value
             );
+if(difference?.difference !== 0)
+{
 
         const comparison =
             document.createElement("span");
@@ -38955,6 +38968,7 @@ function updateMagicHealingOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -39045,6 +39059,8 @@ function updateMagicDefenseOutput()
                 result.value,
                 savedResult.value
             );
+if(difference?.difference !== 0)
+{
 
         const comparison =
             document.createElement("span");
@@ -39062,6 +39078,7 @@ function updateMagicDefenseOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -39144,6 +39161,8 @@ function updateMagicAttackOutput()
                 result.value,
                 savedResult.value
             );
+if(difference?.difference !== 0)
+{
 
         const comparison =
             document.createElement("span");
@@ -39161,6 +39180,7 @@ function updateMagicAttackOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -39266,6 +39286,8 @@ if(state.isUnarmed)
                 result.value,
                 savedResult.value
             );
+if(difference?.difference !== 0)
+{
 
         const comparison =
             document.createElement("span");
@@ -39283,6 +39305,7 @@ if(state.isUnarmed)
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -39373,6 +39396,8 @@ function updateAccuracyOutput()
                 result.value,
                 savedResult.value
             );
+if(difference?.difference !== 0)
+{
 
         const comparison =
             document.createElement("span");
@@ -39390,6 +39415,7 @@ function updateAccuracyOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -39480,6 +39506,8 @@ function updateMaxHPOutput()
                 result.value,
                 savedResult.value
             );
+if(difference?.difference !== 0)
+{
 
         const comparison =
             document.createElement("span");
@@ -39497,6 +39525,7 @@ function updateMaxHPOutput()
             )}]`;
 
         row.appendChild(comparison);
+}
     }
 
     area.appendChild(row);
@@ -39625,6 +39654,8 @@ function updateAdditionalDamageOutput()
                 result.base,
                 savedResult.base
             );
+if(finalDifference?.difference !== 0)
+{
 
         const savedBaseText =
             savedResult.base >= 0
@@ -39653,6 +39684,7 @@ function updateAdditionalDamageOutput()
         row.appendChild(
             comparison
         );
+}
     }
 
     area.appendChild(row);
