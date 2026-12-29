@@ -12795,10 +12795,48 @@ function calculateAcquiredSkillsFromContext(
     );
 }
 // =======================================
+// 保存コンテキスト：一時キャッシュ
+// =======================================
+
+const savedContextCacheDebug = {
+    enabled: false,
+    active: false,
+    context: null,
+    hits: 0,
+    misses: 0
+};
+
+function beginSavedContextCache()
+{
+    savedContextCacheDebug.active = true;
+    savedContextCacheDebug.context = null;
+}
+
+function endSavedContextCache()
+{
+    savedContextCacheDebug.active = false;
+    savedContextCacheDebug.context = null;
+}
+
+function showSavedContextCacheReport()
+{
+    console.table({
+        hits: savedContextCacheDebug.hits,
+        misses: savedContextCacheDebug.misses
+    });
+}
+
+function resetSavedContextCacheReport()
+{
+    savedContextCacheDebug.hits = 0;
+    savedContextCacheDebug.misses = 0;
+}
+
+// =======================================
 // 保存データの基本計算コンテキスト
 // =======================================
 
-function createSavedCharacterBaseContext(savedData)
+function createSavedCharacterBaseContextUncached(savedData)
 {
     if(
         !savedData ||
@@ -12935,6 +12973,46 @@ recordPerformanceTime(
 
 return context;
 }
+// =======================================
+// 保存コンテキスト：キャッシュ対応
+// =======================================
+
+function createSavedCharacterBaseContext(savedData)
+{
+    if(
+        !savedContextCacheDebug.enabled ||
+        !savedContextCacheDebug.active
+    )
+    {
+        return createSavedCharacterBaseContextUncached(
+            savedData
+        );
+    }
+
+    if(!savedData || typeof savedData !== "object")
+    {
+        return null;
+    }
+
+    if(savedContextCacheDebug.context !== null)
+    {
+        savedContextCacheDebug.hits++;
+
+        return savedContextCacheDebug.context;
+    }
+
+    savedContextCacheDebug.misses++;
+
+    const context =
+        createSavedCharacterBaseContextUncached(
+            savedData
+        );
+
+    savedContextCacheDebug.context = context;
+
+    return context;
+}
+
 // =======================================
 // 現在のキャラクターの獲得スキルを更新
 // =======================================
@@ -20667,6 +20745,10 @@ function requestCharacterBasicOutputUpdate()
 
 function updateCharacterBasicOutput()
 {
+beginSavedContextCache();
+
+try
+{
 console.trace(
     "updateCharacterBasicOutput 呼び出し元"
 );
@@ -20740,6 +20822,11 @@ console.trace(
         "出力：追加ダメージ",
         () => updateAdditionalDamageOutput()
     );
+}
+finally
+{
+    endSavedContextCache();
+}
 }
 // =======================================
 // 行動率の表示
