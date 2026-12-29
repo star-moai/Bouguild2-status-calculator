@@ -23072,6 +23072,118 @@ function calculateCurrentAccuracy()
     });
 }
 // =======================================
+// 現在キャラクターの最大HP
+// =======================================
+
+function calculateCurrentMaxHP()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "最大HP"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const battleSkills =
+        getCurrentBattleActiveSkills();
+
+    if(!battleSkills)
+    {
+        return null;
+    }
+
+    // ===================================
+    // 変換元の戦闘能力値
+    // ===================================
+
+    const magicAttackResult =
+        calculateCurrentMagicAttack();
+
+    const magicHealingResult =
+        calculateCurrentMagicHealing();
+
+    const defenseResult =
+        calculateCurrentDefense();
+
+    const evasionResult =
+        calculateCurrentEvasion();
+
+    const attackPowerResult =
+        calculateCurrentAttackPower();
+
+    if(
+        !magicAttackResult ||
+        !magicHealingResult ||
+        !defenseResult ||
+        !evasionResult ||
+        !attackPowerResult
+    )
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateMaxHPFromValues({
+        level:
+            state.level,
+
+        raceName:
+            character.raceName,
+
+        vitality:
+            state.calculatedBaseStats["体力"],
+
+        jobMultiplier,
+
+        equipmentMaxHP:
+            state.equipmentBattleStats?.[
+                "最大HP"
+            ] ?? 0,
+
+        magicAttack:
+            magicAttackResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
+
+        defense:
+            defenseResult.value,
+
+        evasion:
+            evasionResult.value,
+
+        attackPower:
+            attackPowerResult.value,
+
+        sameGenderCount:
+            state.partySettings
+                ?.sameGenderCount ?? 0,
+
+        hasLeonAura:
+            state.partySettings
+                ?.leon === true,
+
+        activeSkillIds:
+            battleSkills.active
+    });
+}
+// =======================================
 // 現在の攻撃回数を更新
 // =======================================
 
@@ -23803,6 +23915,123 @@ function calculateSavedAccuracy()
 
         attackPower:
             attackPowerResult.value,
+
+        activeSkillIds:
+            battleSkills.active
+    });
+}
+// =======================================
+// 保存キャラクターの最大HP
+// =======================================
+
+function calculateSavedMaxHP()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "最大HP"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    const battleSkills =
+        getSavedBattleActiveSkills();
+
+    if(!battleSkills)
+    {
+        return null;
+    }
+
+    // ===================================
+    // 保存キャラクターの変換元
+    // ===================================
+
+    const magicAttackResult =
+        calculateSavedMagicAttack();
+
+    const magicHealingResult =
+        calculateSavedMagicHealing();
+
+    const defenseResult =
+        calculateSavedDefense();
+
+    const evasionResult =
+        calculateSavedEvasion();
+
+    const attackPowerResult =
+        calculateSavedAttackPower();
+
+    if(
+        !magicAttackResult ||
+        !magicHealingResult ||
+        !defenseResult ||
+        !evasionResult ||
+        !attackPowerResult
+    )
+    {
+        return null;
+    }
+
+    return calculateMaxHPFromValues({
+        level:
+            context.level,
+
+        raceName:
+            context.character.raceName,
+
+        vitality:
+            context.calculatedBaseStats["体力"],
+
+        jobMultiplier,
+
+        equipmentMaxHP:
+            context.equipmentBattleStats?.[
+                "最大HP"
+            ] ?? 0,
+
+        magicAttack:
+            magicAttackResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
+
+        defense:
+            defenseResult.value,
+
+        evasion:
+            evasionResult.value,
+
+        attackPower:
+            attackPowerResult.value,
+
+        sameGenderCount:
+            savedData.partySettings
+                ?.sameGenderCount ?? 0,
+
+        hasLeonAura:
+            savedData.partySettings
+                ?.leon === true,
 
         activeSkillIds:
             battleSkills.active
