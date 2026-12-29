@@ -13866,17 +13866,94 @@ scrollFrameId =
     requestAnimationFrame(autoScroll);
     });
 }
+// =======================================
+// パフォーマンス診断
+// =======================================
 
+const performanceDebug = {
+    enabled: true,
+    records: new Map()
+};
+
+function measurePerformance(name, callback)
+{
+    if(!performanceDebug.enabled)
+    {
+        return callback();
+    }
+
+    const start = performance.now();
+
+    try
+    {
+        return callback();
+    }
+    finally
+    {
+        const elapsed =
+            performance.now() - start;
+
+        const record =
+            performanceDebug.records.get(name) ??
+            {
+                count: 0,
+                total: 0,
+                max: 0
+            };
+
+        record.count++;
+        record.total += elapsed;
+        record.max = Math.max(
+            record.max,
+            elapsed
+        );
+
+        performanceDebug.records.set(
+            name,
+            record
+        );
+    }
+}
+
+function showPerformanceReport()
+{
+    const rows = [
+        ...performanceDebug.records.entries()
+    ].map(([name, record]) => ({
+        処理名: name,
+        回数: record.count,
+        合計ms: Number(record.total.toFixed(2)),
+        平均ms: Number(
+            (record.total / record.count).toFixed(2)
+        ),
+        最大ms: Number(record.max.toFixed(2))
+    }));
+
+    rows.sort(
+        (a, b) =>
+            b["合計ms"] - a["合計ms"]
+    );
+
+    console.table(rows);
+}
+
+function resetPerformanceReport()
+{
+    performanceDebug.records.clear();
+}
 // =======================================
 // 通常装備欄の更新
 // =======================================
 
 function updateNormalEquipmentArea(recalculate = true)
 {
-    if(recalculate)
-    {
-        synchronizeEquipmentSkillsAndSlots();
-    }
+if(recalculate)
+{
+    measurePerformance(
+        "装備枠・スキル再計算",
+        () => synchronizeEquipmentSkillsAndSlots()
+    );
+}
     const area =
         document.getElementById(
             "normalEquipmentArea"
@@ -13942,14 +14019,26 @@ if(slotDisplay)
     }
 
 // 装備倍率
-updateEquipmentMultipliers();
-
+measurePerformance(
+    "装備倍率更新",
+    () => updateEquipmentMultipliers()
+);
+    
 // アイテムステータス倍率
-updateItemStatMultipliers();
-
+measurePerformance(
+    "アイテム倍率更新",
+    () => updateItemStatMultipliers()
+);
+    
 // 補正後の装備能力値
-updateCorrectedEquipmentStats();
+measurePerformance(
+    "装備能力値補正・戦闘能力値",
+    () => updateCorrectedEquipmentStats()
+);
 
+const equipmentRenderStart =
+    performance.now();
+    
 // 一覧を再生成
 area.replaceChildren();
 
@@ -14589,6 +14678,34 @@ row.appendChild(infoButton);
             area.appendChild(row);
         }
     );
+
+const equipmentRenderElapsed =
+    performance.now() -
+    equipmentRenderStart;
+
+const renderRecord =
+    performanceDebug.records.get(
+        "装備欄DOM再生成"
+    ) ?? {
+        count: 0,
+        total: 0,
+        max: 0
+    };
+
+renderRecord.count++;
+renderRecord.total +=
+    equipmentRenderElapsed;
+
+renderRecord.max = Math.max(
+    renderRecord.max,
+    equipmentRenderElapsed
+);
+
+performanceDebug.records.set(
+    "装備欄DOM再生成",
+    renderRecord
+);
+    
 }
 // =======================================
 // 装備条件の分類
