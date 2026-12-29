@@ -13025,6 +13025,77 @@ if(
     });
 }
 // =======================================
+// マスター職スキルによる上位互換判定
+// =======================================
+
+function isOverriddenByMasterSkill(
+    skill,
+    acquiredSkillIds,
+    level,
+    conditions = {}
+)
+{
+    if(
+        !skill ||
+        skill.カテゴリー !== "職業スキル"
+    )
+    {
+        return false;
+    }
+
+    const id = Number(skill.id);
+
+    // 非マスター職の偶数IDのみ対象
+    if(
+        !Number.isInteger(id) ||
+        id % 2 !== 0
+    )
+    {
+        return false;
+    }
+
+    const masterId = id + 1;
+
+    // 対応するマスター職スキルを獲得しているか
+    const acquiredIds = new Set(
+        (acquiredSkillIds ?? []).map(Number)
+    );
+
+    if(!acquiredIds.has(masterId))
+    {
+        return false;
+    }
+
+    const masterSkill =
+        skillData.find(
+            s => Number(s.id) === masterId
+        );
+
+    if(
+        !masterSkill ||
+        masterSkill.カテゴリー !== "職業スキル"
+    )
+    {
+        return false;
+    }
+
+    // 対応するマスター職スキルであることを確認
+    if(
+        !String(masterSkill.スキル名 ?? "")
+            .includes("マスター")
+    )
+    {
+        return false;
+    }
+
+    // マスター側が有効な場合のみ下位スキルを無効化
+    return isSkillActive(
+        masterSkill,
+        level,
+        conditions
+    );
+}
+// =======================================
 // 獲得スキルの有効・無効を独立計算
 // =======================================
 
@@ -13050,14 +13121,23 @@ function calculateActiveSkillsFromIds(
                 s => Number(s.id) === Number(id)
             );
 
-        if(
-            isSkillActive(
-                skill,
-                numericLevel,
-                conditions
-            )
-        )
-        {
+const conditionMet =
+    isSkillActive(
+        skill,
+        numericLevel,
+        conditions
+    );
+
+const overridden =
+    isOverriddenByMasterSkill(
+        skill,
+        acquired,
+        numericLevel,
+        conditions
+    );
+
+if(conditionMet && !overridden)
+{
             active.push(Number(id));
         }
         else
