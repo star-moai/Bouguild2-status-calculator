@@ -4474,13 +4474,16 @@ body.split-view-active #splitOverwriteButton:focus-visible {
         row-gap: 4px;
     }
 
-    /* 保存値との比較は次の行 */
-    .output-battle-stat-comparison {
-        grid-column: 2 / -1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
+/* スマホ：比較表示は行全体を使用 */
+.output-battle-stat-comparison {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+    
     /* 追加ダメージの補足値を折り返し可能に */
     .output-battle-stat-value-container {
         flex-wrap: wrap;
