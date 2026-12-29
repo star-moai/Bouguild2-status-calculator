@@ -4503,6 +4503,17 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     color: #89929e;
     font-size: 13px;
 }
+
+/* 基本能力値の比較表示 */
+.output-base-stat-row
+.output-battle-stat-comparison {
+    font-size: 12px;
+    font-weight: normal;
+    color: #8898b3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 /* =======================================
    出力：保存データとの比較表示
 ======================================= */
