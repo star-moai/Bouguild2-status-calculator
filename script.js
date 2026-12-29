@@ -13841,6 +13841,55 @@ titleSelect.classList.toggle(
     "equipment-unselected",
     titleSelect.value === "(無称号)"
 );
+// =======================================
+// 通常称号：頭文字入力
+// =======================================
+
+const titleShortcuts = {
+    "さ": "最低な",
+    "く": "臭い",
+    "め": "名工の",
+    "ま": "魔性の",
+    "や": "宿った",
+    "で": "伝説の",
+    "お": "恐ろしい",
+    "こ": "壊れた",
+    "な": "(無称号)"
+};
+
+titleSelect.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.isComposing ||
+            event.keyCode === 229
+        )
+        {
+            return;
+        }
+
+        const title =
+            titleShortcuts[event.key];
+
+        if(!title)
+        {
+            return;
+        }
+
+        event.preventDefault();
+
+        titleSelect.value = title;
+
+        // 既存の変更処理を呼び出す
+        titleSelect.dispatchEvent(
+            new Event(
+                "change",
+                { bubbles: true }
+            )
+        );
+    }
+);
 // -----------------------
 // 称号変更時
 // -----------------------
