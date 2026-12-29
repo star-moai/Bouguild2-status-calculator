@@ -21924,20 +21924,12 @@ function calculateMaxHPFromValues({
             // 最大HP割合上昇
             // ===================================
 
-            else if(
-                categories.includes(
-                    "最大HP割合上昇"
-                )
-            )
-            {
-                if(
-                    effect.対象 === "最大HP"
-                )
-                {
-                    hpPercentageBonus +=
-                        effectValue;
-                }
-            }
+else if(
+    categories.includes("最大HP割合上昇")
+)
+{
+    hpPercentageBonus += effectValue;
+}
 
             // ===================================
             // ステータス倍率
