@@ -4689,3 +4689,64 @@ body.split-view-active #splitOverwriteButton:focus-visible {
 .normal-equipment-row .normal-equipment-swap:active {
     cursor: grabbing;
 }
+/* =======================================
+   OCR：装備認識結果
+======================================= */
+
+#gameOCRReviewArea {
+    margin-top: 20px;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #f8fafc;
+}
+
+#gameOCRReviewSummary {
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #555;
+}
+
+.game-ocr-review-row {
+    margin-bottom: 8px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: white;
+}
+
+.game-ocr-review-number {
+    display: inline-block;
+    margin-right: 10px;
+}
+
+.game-ocr-review-status {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.game-ocr-review-text {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.game-ocr-review-row[data-status="matched"] {
+    border-left: 4px solid #22a06b;
+}
+
+.game-ocr-review-row[data-status="candidate"] {
+    border-left: 4px solid #e0a000;
+}
+
+.game-ocr-review-row[data-status="ambiguous"] {
+    border-left: 4px solid #d97706;
+}
+
+.game-ocr-review-row[data-status="notFound"] {
+    border-left: 4px solid #dc2626;
+}
