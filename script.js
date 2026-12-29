@@ -16562,6 +16562,182 @@ function findGameGemCandidates(text)
     };
 }
 // =======================================
+// OCR：文字列の編集距離
+// =======================================
+
+function calculateOCRTextDistance(textA, textB)
+{
+    const a = Array.from(
+        normalizeEquipmentText(textA)
+    );
+
+    const b = Array.from(
+        normalizeEquipmentText(textB)
+    );
+
+    const previous =
+        Array.from(
+            { length: b.length + 1 },
+            (_, index) => index
+        );
+
+    for(let i = 1; i <= a.length; i++)
+    {
+        const current = [i];
+
+        for(let j = 1; j <= b.length; j++)
+        {
+            const cost =
+                a[i - 1] === b[j - 1]
+                    ? 0
+                    : 1;
+
+            current[j] = Math.min(
+                previous[j] + 1,
+                current[j - 1] + 1,
+                previous[j - 1] + cost
+            );
+        }
+
+        for(let j = 0; j <= b.length; j++)
+        {
+            previous[j] = current[j];
+        }
+    }
+
+    return previous[b.length];
+}
+// =======================================
+// OCR：類似する装備名を検索
+// =======================================
+
+function findSimilarOCREquipmentNames(
+    keyword,
+    limit = 5
+)
+{
+    const normalizedKeyword =
+        normalizeEquipmentText(keyword)
+            .replace(/[.…]+$/, "")
+            .trim();
+
+    if(normalizedKeyword.length < 2)
+    {
+        return [];
+    }
+
+    const results = [];
+
+    itemData.forEach(item =>
+    {
+        if(item.大分類 === "宝石")
+        {
+            return;
+        }
+
+        const name =
+            normalizeEquipmentText(
+                item.装備名
+            );
+
+        // ===================================
+        // 完全一致・前方一致
+        // ===================================
+
+        if(name === normalizedKeyword)
+        {
+            results.push({
+                itemId: item.id,
+                name: item.装備名,
+                distance: 0,
+                matchType: "exact"
+            });
+
+            return;
+        }
+
+        if(name.startsWith(normalizedKeyword))
+        {
+            results.push({
+                itemId: item.id,
+                name: item.装備名,
+                distance: 0,
+                matchType: "prefix"
+            });
+
+            return;
+        }
+
+        // ===================================
+        // 誤認識を考慮した類似度
+        // ===================================
+
+        const keywordLength =
+            Array.from(normalizedKeyword).length;
+
+        const namePrefix =
+            Array.from(name)
+                .slice(0, keywordLength)
+                .join("");
+
+        const distance =
+            calculateOCRTextDistance(
+                normalizedKeyword,
+                namePrefix
+            );
+
+        // 許容する文字の違い
+        const maxDistance =
+            keywordLength >= 8
+                ? 2
+                : 1;
+
+        if(distance <= maxDistance)
+        {
+            results.push({
+                itemId: item.id,
+                name: item.装備名,
+                distance,
+                matchType: "similar"
+            });
+        }
+    });
+
+    // ===================================
+    // 候補を並べ替え
+    // ===================================
+
+    const priority = {
+        exact: 0,
+        prefix: 1,
+        similar: 2
+    };
+
+    results.sort((a, b) =>
+    {
+        const priorityDifference =
+            priority[a.matchType] -
+            priority[b.matchType];
+
+        if(priorityDifference !== 0)
+        {
+            return priorityDifference;
+        }
+
+        return (
+            a.distance - b.distance ||
+            a.name.length - b.name.length
+        );
+    });
+
+    const safeLimit = Math.max(
+        1,
+        Math.min(20, Math.trunc(Number(limit) || 5))
+    );
+
+    return results.slice(0, safeLimit);
+}
+// =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
 
