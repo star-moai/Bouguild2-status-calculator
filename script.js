@@ -13860,10 +13860,10 @@ titleSelect.addEventListener(
 
         updateEquipmentCalculated();
         updateCorrectedEquipmentStats();
-// 再計算後も通常称号にフォーカス
+// 通常称号確定後は装備本体へ
 restoreEquipmentControlFocus(
     index,
-    ".normal-equipment-title"
+    ".normal-equipment-picker"
 );
     }
 );
@@ -16305,8 +16305,11 @@ button.addEventListener(
 
     updateNormalEquipmentArea();
 
-    // PCでは次の装備枠へ移動
-    focusNextEquipmentPicker(index);
+// 装備確定後は同じ枠の宝石改造へ
+restoreEquipmentControlFocus(
+    index,
+    ".normal-equipment-gem"
+);
 }
         );
     }
@@ -17470,13 +17473,35 @@ refreshEquipmentSearchTarget(
     targetType
 );
 
-// 通常装備では次の入力項目へ
 if(targetType === "normal")
 {
-    focusNextEquipmentControl(
-        index,
-        ".normal-equipment-gem"
-    );
+    // 次の装備枠の超レア称号へ
+    const area =
+        document.getElementById(
+            "normalEquipmentArea"
+        );
+
+    const rows = [
+        ...area.querySelectorAll(
+            ".normal-equipment-row"
+        )
+    ];
+
+    const nextSuperRare =
+        rows[index + 1]?.querySelector(
+            ".normal-equipment-super-rare"
+        );
+
+    if(
+        shouldAutoFocusSearch() &&
+        nextSuperRare &&
+        !nextSuperRare.disabled
+    )
+    {
+        nextSuperRare.focus({
+            preventScroll: true
+        });
+    }
 }
 else if(targetType === "material")
 {
