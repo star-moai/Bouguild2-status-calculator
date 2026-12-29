@@ -18916,6 +18916,7 @@ function updateCharacterBasicOutput()
 {
     updateOutputActionRates();
     updateOutputBaseStats();
+    updateMaxHPOutput();
     updateAttackPowerOutput();
     updateAccuracyOutput();
     updateAttackCountOutput();
@@ -25005,11 +25006,20 @@ function getReverseSkillStatus(
         (state.acquiredSkillIds ?? [])
             .some(x => Number(x) === id);
 
-    if(!isAcquired)
+if(!isAcquired)
+{
+    // ロードレオンのパーティ支援
+    if(
+        id === 60301 &&
+        state.partySettings?.leon === true
+    )
     {
-        return "missing";
+        return "party";
     }
 
+    return "missing";
+}
+    
     // ===================================
     // 戦闘用の最終判定
     // ===================================
@@ -26346,6 +26356,12 @@ function updateCurrentSaveSlotDisplay()
     }
 
     // 紐づきスロットの変更を比較表示に反映
+if(
+    document.getElementById("outputMaxHP")
+)
+{
+    updateMaxHPOutput();
+}
 if(
     document.getElementById("outputAttackPower")
 )
@@ -38013,6 +38029,31 @@ function getAccuracySkills()
     });
 }
 // =======================================
+// 最大HPの関連スキル
+// =======================================
+
+function getMaxHPSkills()
+{
+    return skillData.filter(skill =>
+    {
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        return (
+            categories.includes("成長スキル") ||
+            categories.includes("HPへの変換") ||
+            categories.includes("最大HP割合上昇") ||
+            (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "最大HP"
+            )
+        );
+    });
+}
+
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -38366,6 +38407,23 @@ function formatAttackPowerRawValue(result)
 // =======================================
 
 function formatAccuracyRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
+// =======================================
+// 最大HP：下限補正前の参考値
+// =======================================
+
+function formatMaxHPRawValue(result)
 {
     if(
         !result ||
@@ -39310,6 +39368,113 @@ function updateAccuracyOutput()
         comparison.textContent =
             `← ${savedResult.value}` +
             formatAccuracyRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 最大HPの出力表示
+// =======================================
+
+function updateMaxHPOutput()
+{
+    const area =
+        document.getElementById(
+            "outputMaxHP"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentMaxHP();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "最大HP";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const rawText =
+        formatMaxHPRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    const skillButton =
+        createSkillReverseButton(
+            "最大HP",
+            getMaxHPSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // ===================================
+    // 保存値との比較
+    // ===================================
+
+    const savedResult =
+        calculateSavedMaxHP();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatMaxHPRawValue(savedResult) +
             ` [${formatStatDifference(
                 difference?.difference
             )} / ${formatStatRatio(
