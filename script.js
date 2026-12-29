@@ -28350,18 +28350,12 @@ characterSlotSaveState.busy = true;
 
 function updateCurrentSaveSlotDisplay()
 {
-    // 保存スロットの変更を基本能力値の比較に反映
-    if(
-        document.getElementById("outputBaseStats")
-    )
-    {
-        updateOutputBaseStats();
-    }
-
+    // 保存スロット番号を表示
     const label =
         document.getElementById(
             "currentSaveSlotLabel"
         );
+
     if(label)
     {
         label.textContent =
@@ -28370,79 +28364,8 @@ function updateCurrentSaveSlotDisplay()
                 : `保存スロット：${currentSaveSlot}`;
     }
 
-    // 紐づきスロットの変更を比較表示に反映
-if(
-    document.getElementById("outputMaxHP")
-)
-{
-    updateMaxHPOutput();
-}
-if(
-    document.getElementById("outputAttackPower")
-)
-{
-    updateAttackPowerOutput();
-}
-if(
-    document.getElementById("outputAccuracy")
-)
-{
-    updateAccuracyOutput();
-}
-if(
-    document.getElementById("outputAttackCount")
-)
-{
-    updateAttackCountOutput();
-}
-if(
-    document.getElementById("outputCriticalRate")
-)
-{
-    updateCriticalRateOutput();
-}
-if(
-    document.getElementById("outputDefense")
-)
-{
-    updateDefenseOutput();
-}
-if(
-    document.getElementById("outputEvasion")
-)
-{
-    updateEvasionOutput();
-}
-if(
-    document.getElementById("outputMagicAttack")
-)
-{
-    updateMagicAttackOutput();
-}
-if(
-    document.getElementById("outputMagicHealing")
-)
-{
-    updateMagicHealingOutput();
-}
-if(
-    document.getElementById("outputMagicDefense")
-)
-{
-    updateMagicDefenseOutput();
-}
-if(
-    document.getElementById("outputTrapDisarm")
-)
-{
-    updateTrapDisarmOutput();
-}
-if(
-    document.getElementById("outputAdditionalDamage")
-)
-{
-    updateAdditionalDamageOutput();
-}
+    // 保存値との比較をまとめて更新
+    requestCharacterBasicOutputUpdate();
 }
 // =======================================
 // キャラクター選択値を保存用に統一
