@@ -13520,7 +13520,7 @@ function updateNormalEquipmentArea(recalculate = true)
         document.getElementById(
             "normalEquipmentArea"
         );
-
+    setupEquipmentTabNavigation();
     const slotDisplay =
         document.getElementById(
             "normalEquipmentSlotCount"
@@ -15779,6 +15779,138 @@ function focusNextEquipmentControl(
     target?.focus({
         preventScroll: true
     });
+}
+// =======================================
+// 通常装備欄：Tab移動
+// =======================================
+
+function setupEquipmentTabNavigation()
+{
+    const area =
+        document.getElementById(
+            "normalEquipmentArea"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    // イベントの二重登録防止
+    if(area.dataset.tabNavigationReady === "true")
+    {
+        return;
+    }
+
+    area.dataset.tabNavigationReady = "true";
+
+    const selectors = [
+        ".normal-equipment-pandora",
+        ".normal-equipment-super-rare",
+        ".normal-equipment-title",
+        ".normal-equipment-picker",
+        ".normal-equipment-gem"
+    ];
+
+    area.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(
+                event.key !== "Tab" ||
+                !shouldAutoFocusSearch()
+            )
+            {
+                return;
+            }
+
+            const current =
+                document.activeElement;
+
+            const row =
+                current.closest(
+                    ".normal-equipment-row"
+                );
+
+            if(!row)
+            {
+                return;
+            }
+
+            const rows = [
+                ...area.querySelectorAll(
+                    ".normal-equipment-row"
+                )
+            ];
+
+            const rowIndex =
+                rows.indexOf(row);
+
+            const controls =
+                selectors.map(selector =>
+                    row.querySelector(selector)
+                ).filter(element =>
+                    element &&
+                    !element.disabled &&
+                    element.getClientRects().length > 0
+                );
+
+            const currentIndex =
+                controls.indexOf(current);
+
+            if(currentIndex < 0)
+            {
+                return;
+            }
+
+            const backward =
+                event.shiftKey;
+
+            let target = null;
+
+            if(backward)
+            {
+                target =
+                    controls[currentIndex - 1];
+
+                if(!target && rowIndex > 0)
+                {
+                    const previousRow =
+                        rows[rowIndex - 1];
+
+                    target =
+                        previousRow.querySelector(
+                            ".normal-equipment-gem"
+                        );
+                }
+            }
+            else
+            {
+                target =
+                    controls[currentIndex + 1];
+
+                if(!target)
+                {
+                    target =
+                        rows[rowIndex + 1]
+                            ?.querySelector(
+                                ".normal-equipment-pandora"
+                            );
+                }
+            }
+
+            if(!target)
+            {
+                return;
+            }
+
+            event.preventDefault();
+
+            target.focus({
+                preventScroll: true
+            });
+        }
+    );
 }
 function openEquipmentSearch(index, anchor)
 {
