@@ -16210,21 +16210,21 @@ function openNormalTitleSearch(
                 "click",
                 () =>
                 {
-                    // 称号を更新
-                    state.equipment[index].title =
-                        item.title;
+// 称号を更新
+state.equipment[index].title =
+    item.title;
 
-                    // 既存の装備計算を更新
-                    updateEquipmentCalculated();
-                    updateCorrectedEquipmentStats();
+// 装備欄の表示も更新
+updateNormalEquipmentArea();
 
-                    panel.remove();
+// 検索ポップアップを閉じる
+panel.remove();
 
-                    // 装備本体へフォーカス
-                    restoreEquipmentControlFocus(
-                        index,
-                        ".normal-equipment-picker"
-                    );
+// 装備本体へフォーカス
+restoreEquipmentControlFocus(
+    index,
+    ".normal-equipment-picker"
+);
                 }
             );
 
