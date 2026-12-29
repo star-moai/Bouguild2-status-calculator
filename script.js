@@ -24210,6 +24210,91 @@ function updateAdditionalDamageCalculated()
         });
 }
 // =======================================
+// 基本能力値：保存値との比較表示
+// =======================================
+
+function createBaseStatComparison(
+    statName,
+    currentValue,
+    savedContext
+)
+{
+    if(!savedContext)
+    {
+        return null;
+    }
+
+    const savedValue =
+        Number(
+            savedContext.calculatedBaseStats?.[
+                statName
+            ]
+        );
+
+    const current =
+        Number(currentValue);
+
+    if(
+        !Number.isFinite(savedValue) ||
+        !Number.isFinite(current)
+    )
+    {
+        return null;
+    }
+
+    const difference =
+        current - savedValue;
+
+    // 合計値が同じなら表示しない
+    if(difference === 0)
+    {
+        return null;
+    }
+
+    const bonus =
+        savedContext.equipmentBaseStatBonuses?.[
+            statName
+        ] ?? {
+            applied: 0,
+            total: 0
+        };
+
+    const applied =
+        Number(bonus.applied) || 0;
+
+    const total =
+        Number(bonus.total) || 0;
+
+    const signed = value =>
+        value > 0
+            ? `+${value}`
+            : String(value);
+
+    // 補正値
+    let bonusText =
+        signed(applied);
+
+    // 上下限を無視した補正値
+    if(Math.abs(total) > 10)
+    {
+        bonusText +=
+            ` / ${signed(total)}`;
+    }
+
+    const comparison =
+        document.createElement("span");
+
+    comparison.className =
+        "output-battle-stat-comparison";
+
+    comparison.textContent =
+        `← ${savedValue} ` +
+        `(${bonusText}) ` +
+        `[${signed(difference)}]`;
+
+    return comparison;
+}
+// =======================================
 // 基本能力値の表示
 // =======================================
 
@@ -24217,7 +24302,16 @@ function updateOutputBaseStats()
 {
     // 表示前に最終基本能力値を更新
     updateCalculatedBaseStats();
+// 保存キャラクターの基本能力値
+const savedData =
+    getComparisonCharacterData();
 
+const savedContext =
+    savedData
+        ? createSavedCharacterBaseContext(
+            savedData
+        )
+        : null;
     const area =
         document.getElementById(
             "outputBaseStats"
@@ -24332,6 +24426,24 @@ function updateOutputBaseStats()
                 label,
                 values
             );
+
+            // ===================================
+            // 保存キャラクターとの比較表示
+            // ===================================
+
+            const comparison =
+                createBaseStatComparison(
+                    name,
+                    total,
+                    savedContext
+                );
+
+            if(comparison)
+            {
+                row.appendChild(
+                    comparison
+                );
+            }
 
             area.appendChild(row);
         }
