@@ -13544,18 +13544,22 @@ function initializeEquipmentDrag(handle, row, area)
             return;
         }
 
-        const pointerId = event.pointerId;
-        const startY = event.clientY;
+const pointerId = event.pointerId;
+const startY = event.clientY;
+
+// 自動スクロール対象
+const scrollTarget =
+    getEquipmentDragScrollTarget(area);
+
+// 開始時のスクロール位置
+const startScrollTop =
+    scrollTarget.scrollTop;
 
 let pointerY = startY;
 let to = from;
 let active = true;
 let frameId = null;
-
-// 自動スクロール
-const scrollTarget =
-    getEquipmentDragScrollTarget(area);
-
+        
 const isPageScroll =
     scrollTarget === document.scrollingElement ||
     scrollTarget === document.documentElement;
@@ -13565,16 +13569,19 @@ let lastScrollTime = null;
 let scrollStartTime = null;
 let scrollDirection = 0;
         
-        const positions = rows.map(r =>
-        {
-            const rect = r.getBoundingClientRect();
+const positions = rows.map(r =>
+{
+    const rect = r.getBoundingClientRect();
 
-            return {
-                center: rect.top + rect.height / 2,
-                height: rect.height
-            };
-        });
+    return {
+        center:
+            rect.top +
+            rect.height / 2 +
+            startScrollTop,
 
+        height: rect.height
+    };
+});
         const moveDistance =
             positions[from].height + 4;
 
@@ -13695,11 +13702,19 @@ function autoScroll(timestamp)
                 return;
             }
 
-            const deltaY = pointerY - startY;
+// スクロール量を含めた移動距離
+const scrollDelta =
+    scrollTarget.scrollTop -
+    startScrollTop;
 
-            row.style.transform =
-                `translateY(${deltaY}px)`;
+const deltaY =
+    pointerY -
+    startY +
+    scrollDelta;
 
+row.style.transform =
+    `translateY(${deltaY}px)`;
+            
             let targetIndex = 0;
 
             for(let i = 0; i < positions.length; i++)
@@ -13709,14 +13724,12 @@ function autoScroll(timestamp)
                     continue;
                 }
 
-const currentRect =
-    rows[i].getBoundingClientRect();
+// 現在のスクロール位置を加算
+const currentPointerY =
+    pointerY +
+    scrollTarget.scrollTop;
 
-const currentCenter =
-    currentRect.top +
-    currentRect.height / 2;
-
-if(pointerY > currentCenter)
+if(currentPointerY > positions[i].center)
 {
     targetIndex++;
 }
