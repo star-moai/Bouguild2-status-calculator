@@ -2053,6 +2053,14 @@ select[hidden] {
     border-color: #edcf9c;
 }
 
+/* パーティ支援で有効なスキル */
+.skill-reverse-party
+{
+    color: #2563eb;
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
 /* 未所持 */
 
 .skill-reverse-missing {
