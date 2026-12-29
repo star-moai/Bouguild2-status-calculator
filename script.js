@@ -16261,7 +16261,23 @@ restoreEquipmentControlFocus(
 
                 return;
             }
+// 空欄Enterで検索画面を閉じる
+if(
+    event.key === "Enter" &&
+    input.value.trim() === ""
+)
+{
+    event.preventDefault();
 
+    panel.remove();
+
+    restoreEquipmentControlFocus(
+        index,
+        ".normal-equipment-title"
+    );
+
+    return;
+}
             if(event.key === "Enter")
             {
                 const matches =
@@ -17273,6 +17289,35 @@ function openSuperRareSearch(
     input.className =
         "super-rare-search-input";
 
+// 空欄Enterで検索画面を閉じる
+input.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.key !== "Enter" ||
+            event.isComposing ||
+            event.keyCode === 229 ||
+            input.value.trim() !== ""
+        )
+        {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        closeSuperRareSearch();
+
+        if(anchor.isConnected)
+        {
+            anchor.focus({
+                preventScroll: true
+            });
+        }
+    }
+);
+    
     // ===================================
     // 検索結果
     // ===================================
@@ -17337,10 +17382,6 @@ if(
                         "selected"
                     );
                 }
-
-                // -----------------------
-                // 選択確定
-                // -----------------------
 
 // -----------------------
 // PC：マウスホバーで詳細表示
@@ -17714,6 +17755,35 @@ function openGemSearch(
     input.className =
         "gem-search-input";
 
+// 空欄Enterで検索画面を閉じる
+input.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.key !== "Enter" ||
+            event.isComposing ||
+            event.keyCode === 229 ||
+            input.value.trim() !== ""
+        )
+        {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        closeGemSearch();
+
+        if(anchor.isConnected)
+        {
+            anchor.focus({
+                preventScroll: true
+            });
+        }
+    }
+);
+    
     // ===================================
     // 検索結果
     // ===================================
