@@ -9022,9 +9022,13 @@ titleSelect.addEventListener(
             "equipment-unselected",
             event.target.value === "(無称号)"
         );
-
         updateMaterialCalculated();
         updateFixedEquipment();
+focusMaterialEquipmentControl(
+    ".fixed-material-title"
+);
+
+        
     }
 );
     row.insertBefore(
@@ -15968,6 +15972,33 @@ function restoreEquipmentControlFocus(
         });
     }
 }
+// =======================================
+// 魔造素材：指定項目へフォーカス
+// =======================================
+
+function focusMaterialEquipmentControl(selector)
+{
+    if(!shouldAutoFocusSearch())
+    {
+        return;
+    }
+
+    const target =
+        document.querySelector(
+            `.fixed-equipment-row ${selector}`
+        );
+
+    if(
+        target &&
+        !target.disabled &&
+        target.getClientRects().length > 0
+    )
+    {
+        target.focus({
+            preventScroll: true
+        });
+    }
+}
 function openEquipmentSearch(index, anchor)
 {
     // 既存の画面を閉じる
@@ -17013,6 +17044,13 @@ if(targetType === "normal")
         ".normal-equipment-super-rare"
     );
 }
+else if(targetType === "material")
+{
+    // 魔造素材：次は通常称号
+    focusMaterialEquipmentControl(
+        ".fixed-material-title"
+    );
+}
             },
             false,
             "superRare"
@@ -17438,6 +17476,13 @@ if(targetType === "normal")
     focusNextEquipmentControl(
         index,
         ".normal-equipment-gem"
+    );
+}
+else if(targetType === "material")
+{
+    // 魔造素材：最後の項目なので宝石欄に戻す
+    focusMaterialEquipmentControl(
+        ".fixed-material-gem"
     );
 }
             },
