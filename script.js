@@ -20771,6 +20771,367 @@ function calculateMagicAttackFromValues({
     };
 }
 // =======================================
+// 攻撃力の独立計算
+// =======================================
+
+function calculateAttackPowerFromValues({
+    level,
+    raceName,
+    strength,
+    jobMultiplier,
+    equipmentAttack,
+    magicAttack,
+    magicHealing,
+    defense,
+    isUnarmed,
+    oppositeGenderCount,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        strength,
+        jobMultiplier,
+        equipmentAttack,
+        magicAttack,
+        magicHealing,
+        defense,
+        oppositeGenderCount
+    ].map(Number);
+
+    if(numbers.some(x => !Number.isFinite(x)))
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        str,
+        jobFactor,
+        equipmentValue,
+        magicAttackValue,
+        magicHealingValue,
+        defenseValue,
+        oppositeCount
+    ] = numbers;
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let overwriteValue = null;
+    let talentBonus = 0;
+    let skillAddition = 0;
+
+    let unarmedAddition = 0;
+    let unarmedMultiplier = 1;
+
+    let magicAttackConversionRate = 0;
+    let healingConversionRate = 0;
+    let defenseConversionRate = 0;
+
+    let statMultiplier = 1;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            return;
+        }
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // 攻撃力の上書き
+            if(
+                effect.対象 === "攻撃力" &&
+                effect.修飾タイプ === "上書き"
+            )
+            {
+                overwriteValue = effectValue;
+                return;
+            }
+
+            // 才能・無能補正
+            if(
+                effect.対象 === "攻撃力" &&
+                categories.includes("才能スキル")
+            )
+            {
+                talentBonus += effectValue;
+            }
+
+            // ステータス加算
+            else if(
+                effect.対象 === "攻撃力" &&
+                categories.includes("ステータス加算")
+            )
+            {
+                skillAddition += effectValue;
+            }
+
+            // 格闘スキル
+            else if(
+                categories.includes("格闘スキル")
+            )
+            {
+                if(effect.修飾タイプ === "加算")
+                {
+                    unarmedAddition += effectValue;
+                }
+                else if(
+                    effect.修飾タイプ === "乗算"
+                )
+                {
+                    unarmedMultiplier *= effectValue;
+                }
+            }
+
+            // 魔法攻撃力からの変換
+            else if(
+                categories.includes("攻撃への変換") &&
+                effect.対象 === "魔攻変換"
+            )
+            {
+                magicAttackConversionRate +=
+                    effectValue;
+            }
+
+            // 魔法回復量からの変換
+            else if(
+                categories.includes("攻撃への変換") &&
+                effect.対象 === "回復変換"
+            )
+            {
+                healingConversionRate +=
+                    effectValue;
+            }
+
+            // 防御力からの変換
+            else if(
+                categories.includes("攻撃への変換") &&
+                effect.対象 === "防御変換"
+            )
+            {
+                defenseConversionRate +=
+                    effectValue;
+            }
+
+            // ステータス倍率
+            else if(
+                effect.対象 === "攻撃力" &&
+                categories.includes("ステータス倍率")
+            )
+            {
+                // 異性人数による特殊倍率
+                if(
+                    Number(skill.id) === 31602 &&
+                    effect.効果タイプ === "異性人数乗算"
+                )
+                {
+                    statMultiplier *=
+                        Math.pow(1.05, oppositeCount);
+                }
+                else if(
+                    effect.修飾タイプ === "乗算"
+                )
+                {
+                    statMultiplier *= effectValue;
+                }
+                else if(
+                    effect.修飾タイプ === "除算" &&
+                    effectValue !== 0
+                )
+                {
+                    statMultiplier /= effectValue;
+                }
+            }
+        });
+    });
+
+    // ===================================
+    // 上書きスキル
+    // ===================================
+
+    if(overwriteValue !== null)
+    {
+        const rawValue =
+            Math.floor(overwriteValue);
+
+        return {
+            value: Math.max(1, rawValue),
+            rawValue,
+            overwritten: true,
+            overwriteValue
+        };
+    }
+
+    // ===================================
+    // 基本値
+    // ===================================
+
+    const levelFactor =
+        1 +
+        levelBase *
+        jobFactor *
+        growthMultiplier;
+
+    const base =
+        levelFactor * str;
+
+    // ===================================
+    // 才能・無能補正
+    // ===================================
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const afterTalent =
+        base * talentFactor;
+
+    // ===================================
+    // ステータス加算
+    // ※装備分はまだ加算しない
+    // ===================================
+
+    const beforeUnarmed =
+        afterTalent +
+        skillAddition;
+
+    // ===================================
+    // 格闘補正
+    // ===================================
+
+    const unarmedFactor =
+        isUnarmed
+            ? (
+                (100 + unarmedAddition) / 100
+              ) * unarmedMultiplier
+            : 1;
+
+    const afterUnarmed =
+        beforeUnarmed *
+        unarmedFactor;
+
+    // ===================================
+    // 他能力値からの変換
+    // ===================================
+
+    const magicAttackConversion =
+        magicAttackValue *
+        magicAttackConversionRate / 100;
+
+    const healingConversion =
+        magicHealingValue *
+        healingConversionRate / 100;
+
+    const defenseConversion =
+        defenseValue *
+        defenseConversionRate / 100;
+
+    const conversionAddition =
+        magicAttackConversion +
+        healingConversion +
+        defenseConversion;
+
+    // ===================================
+    // 装備・変換を加算
+    // ===================================
+
+    const beforeMultiplier =
+        afterUnarmed +
+        equipmentValue +
+        conversionAddition;
+
+    // ===================================
+    // 最終倍率
+    // ===================================
+
+    const beforeFloor =
+        beforeMultiplier *
+        statMultiplier;
+
+    const rawValue =
+        Math.floor(beforeFloor);
+
+    const value =
+        Math.max(1, rawValue);
+
+    return {
+        value,
+        rawValue,
+        overwritten: false,
+
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+
+        strength: str,
+        base,
+
+        talentBonus,
+        talentFactor,
+        afterTalent,
+
+        skillAddition,
+        beforeUnarmed,
+
+        isUnarmed,
+        unarmedAddition,
+        unarmedMultiplier,
+        unarmedFactor,
+        afterUnarmed,
+
+        equipmentValue,
+
+        magicAttackConversionRate,
+        healingConversionRate,
+        defenseConversionRate,
+
+        magicAttackConversion,
+        healingConversion,
+        defenseConversion,
+        conversionAddition,
+
+        statMultiplier,
+        beforeMultiplier,
+        beforeFloor
+    };
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
