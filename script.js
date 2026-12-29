@@ -17170,6 +17170,24 @@ function initializeGameOCRTest()
                     "OCR結果:",
                     text
                 );
+// OCR結果を装備単位に分割・解析
+const analysis =
+    analyzeGameEquipmentList(text);
+
+console.log(
+    "装備解析件数:",
+    analysis.length
+);
+
+console.table(
+    analysis.map(item => ({
+        番号: item.index,
+        認識文字列: item.originalText,
+        判定: item.analysis.status,
+        一致方法: item.analysis.matchType
+    }))
+);
+                
             }
             catch(error)
             {
