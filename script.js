@@ -12990,6 +12990,19 @@ function isSkillActive(
                 ) > 0
             );
         }
+// 同性存在時限定スキル
+if(condition === "同性存在時限定スキル")
+{
+    // 人数未確定なら判定保留
+    if(conditions.sameGenderCount == null)
+    {
+        return true;
+    }
+
+    return (
+        Number(conditions.sameGenderCount) > 0
+    );
+}
 // 格闘時限定スキル
 if(condition === "格闘時限定スキル")
 {
@@ -13159,6 +13172,7 @@ function calculateBattleActiveSkillsFromIds({
     acquiredSkillIds,
     level,
     oppositeGenderCount,
+    sameGenderCount,
     attackCount,
     isUnarmed
 })
@@ -13168,6 +13182,7 @@ function calculateBattleActiveSkillsFromIds({
         level,
         {
             oppositeGenderCount,
+            sameGenderCount,
             attackCount,
             isUnarmed
         }
@@ -13201,6 +13216,9 @@ function getCurrentBattleActiveSkills()
         oppositeGenderCount:
             state.partySettings
                 ?.oppositeGenderCount ?? 0,
+
+        sameGenderCount:
+            state.partySettings?.sameGenderCount ?? 0,
 
         attackCount:
             attackCountResult.value,
@@ -13304,6 +13322,9 @@ function getSavedBattleActiveSkills()
             savedData.partySettings
                 ?.oppositeGenderCount ?? 0,
 
+        sameGenderCount:
+            savedData.partySettings?.sameGenderCount ?? 0,
+
         attackCount:
             attackCountResult.value,
 
@@ -13323,7 +13344,11 @@ function updateActiveSkills()
             {
                 oppositeGenderCount:
                     state.partySettings
-                        ?.oppositeGenderCount ?? 0
+                        ?.oppositeGenderCount ?? 0,
+
+                sameGenderCount:
+                    state.partySettings
+                        ?.sameGenderCount ?? 0
             }
         );
 
@@ -13333,6 +13358,7 @@ function updateActiveSkills()
     state.inactiveSkillIds =
         result.inactive;
 }
+
 // =======================================
 // ベース装備枠数の取得
 // =======================================
@@ -24639,6 +24665,8 @@ value =>
         value =>
         {
             party.sameGenderCount = value;
+            updateActiveSkills();
+            updateCharacterBasicOutput();
         }
     );
 
