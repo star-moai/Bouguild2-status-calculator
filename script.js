@@ -16877,10 +16877,12 @@ function analyzeGameEquipmentText(text)
 
 function isGameEquipmentTextStart(line)
 {
-    const text = String(line ?? "")
-        .normalize("NFKC")
-        .replace(/^[★☆]\s*/, "")
-        .trim();
+// OCRで混入した空白を除去
+const text = String(line ?? "")
+    .normalize("NFKC")
+    .replace(/\s+/g, "")
+    .replace(/^[★☆+＋]\s*/, "")
+    .trim();
 
     if(!text)
     {
