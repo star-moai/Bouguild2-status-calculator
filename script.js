@@ -8994,7 +8994,33 @@ superRareButton.addEventListener(
 
     titleSelect.className =
         "fixed-material-title";
+// =======================================
+// 魔造素材：Enterで通常称号検索
+// =======================================
 
+titleSelect.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            !shouldAutoFocusSearch() ||
+            event.key !== "Enter" ||
+            event.isComposing ||
+            event.keyCode === 229
+        )
+        {
+            return;
+        }
+
+        event.preventDefault();
+
+        openNormalTitleSearch(
+            -1,
+            titleSelect,
+            "material"
+        );
+    }
+);
     NORMAL_EQUIPMENT_TITLES.forEach(
         title =>
         {
@@ -16144,7 +16170,8 @@ function searchNormalTitles(query)
 
 function openNormalTitleSearch(
     index,
-    anchor
+    anchor,
+    targetType = "normal"
 )
 {
     // 既存の検索画面があれば閉じる
@@ -16210,21 +16237,42 @@ function openNormalTitleSearch(
                 "click",
                 () =>
                 {
-// 称号を更新
-state.equipment[index].title =
-    item.title;
+// ===================================
+// 称号を確定
+// ===================================
 
-// 装備欄の表示も更新
-updateNormalEquipmentArea();
+if(targetType === "material")
+{
+    // 魔造素材の通常称号
+    state.materialEquipment.title =
+        item.title;
 
-// 検索ポップアップを閉じる
-panel.remove();
+    updateMaterialCalculated();
+    updateFixedEquipment();
 
-// 装備本体へフォーカス
-restoreEquipmentControlFocus(
-    index,
-    ".normal-equipment-picker"
-);
+    panel.remove();
+
+    // 次は宝石改造へ
+    focusMaterialEquipmentControl(
+        ".fixed-material-gem"
+    );
+}
+else
+{
+    // 通常装備の通常称号
+    state.equipment[index].title =
+        item.title;
+
+    updateNormalEquipmentArea();
+
+    panel.remove();
+
+    // 次は装備本体へ
+    restoreEquipmentControlFocus(
+        index,
+        ".normal-equipment-picker"
+    );
+}
                 }
             );
 
@@ -16254,11 +16302,19 @@ restoreEquipmentControlFocus(
 
                 panel.remove();
 
-                restoreEquipmentControlFocus(
-                    index,
-                    ".normal-equipment-title"
-                );
-
+if(targetType === "material")
+{
+    focusMaterialEquipmentControl(
+        ".fixed-material-title"
+    );
+}
+else
+{
+    restoreEquipmentControlFocus(
+        index,
+        ".normal-equipment-title"
+    );
+}
                 return;
             }
 // 空欄Enterで検索画面を閉じる
@@ -16271,11 +16327,19 @@ if(
 
     panel.remove();
 
+if(targetType === "material")
+{
+    focusMaterialEquipmentControl(
+        ".fixed-material-title"
+    );
+}
+else
+{
     restoreEquipmentControlFocus(
         index,
         ".normal-equipment-title"
     );
-
+}
     return;
 }
             if(event.key === "Enter")
