@@ -16089,7 +16089,73 @@ function normalizeEquipmentText(text)
                 )
         );
 }
+// =======================================
+// OCR：ゲーム内装備名の正規化
+// =======================================
 
+function normalizeGameEquipmentText(text)
+{
+    let value = String(text ?? "")
+        .normalize("NFKC")
+        .replace(/\r\n?/g, "\n")
+        .trim();
+
+    // 先頭の★を除去
+    value = value.replace(
+        /^[★☆]\s*/,
+        ""
+    );
+
+    // 改行・空白を除去
+    value = value.replace(
+        /[\s\u3000]+/g,
+        ""
+    );
+
+    // ===================================
+    // 装備条件を分離
+    // ===================================
+
+    const conditions = [];
+
+    value = value.replace(
+        /※[^※\[\]()（）]+/g,
+        match =>
+        {
+            conditions.push(
+                match.slice(1)
+            );
+
+            return "";
+        }
+    );
+
+    // ===================================
+    // 末尾のスキル一文字表記を分離
+    // ===================================
+
+    let skillNotation = null;
+
+    const skillMatch = value.match(
+        /[（(]([^（）()]*)[）)]$/
+    );
+
+    if(skillMatch)
+    {
+        skillNotation = skillMatch[1];
+
+        value = value.slice(
+            0,
+            skillMatch.index
+        );
+    }
+
+    return {
+        normalizedText: value,
+        conditions,
+        skillNotation
+    };
+}
 
 // =======================================
 // 装備名・ふりがなの部分一致検索
