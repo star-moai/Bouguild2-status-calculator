@@ -16322,6 +16322,137 @@ function matchGameEquipmentText(text)
     };
 }
 // =======================================
+// OCR：見切れた装備名の候補検索
+// =======================================
+
+function findGameEquipmentCandidates(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    let remaining =
+        normalized.normalizedText;
+
+    // ===================================
+    // 超レア称号を除去
+    // ===================================
+
+    const superRareCandidates =
+        superRareData
+            .filter(item =>
+                remaining.startsWith(
+                    item.超レア
+                )
+            )
+            .sort(
+                (a, b) =>
+                    b.超レア.length -
+                    a.超レア.length
+            );
+
+    let superRareId = null;
+
+    if(superRareCandidates.length > 0)
+    {
+        const selected =
+            superRareCandidates[0];
+
+        superRareId = selected.id;
+
+        remaining = remaining.slice(
+            selected.超レア.length
+        );
+    }
+
+    // ===================================
+    // 通常称号を除去
+    // ===================================
+
+    let title = "(無称号)";
+
+    const titleCandidates =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(value =>
+                value !== "(無称号)" &&
+                remaining.startsWith(value)
+            )
+            .sort(
+                (a, b) =>
+                    b.length - a.length
+            );
+
+    if(titleCandidates.length > 0)
+    {
+        title = titleCandidates[0];
+
+        remaining = remaining.slice(
+            title.length
+        );
+    }
+
+    // ===================================
+    // 宝石改造より前を取得
+    // ===================================
+
+    const bracketIndex =
+        remaining.indexOf("[");
+
+    if(bracketIndex >= 0)
+    {
+        remaining = remaining.slice(
+            0,
+            bracketIndex
+        );
+    }
+
+    // 末尾の省略記号を除去
+    remaining = remaining.replace(
+        /[.…]+$/,
+        ""
+    );
+
+    const keyword =
+        normalizeEquipmentText(remaining);
+
+    // 短すぎる文字列は候補検索しない
+    if(keyword.length < 2)
+    {
+        return {
+            success: false,
+            reason: "装備名が短すぎます",
+            candidates: []
+        };
+    }
+
+    // ===================================
+    // JSON内の装備名と前方一致
+    // ===================================
+
+    const candidates =
+        itemData
+            .filter(item =>
+                item.大分類 !== "宝石" &&
+                normalizeEquipmentText(
+                    item.装備名
+                ).startsWith(keyword)
+            )
+            .map(item => ({
+                itemId: item.id,
+                name: item.装備名
+            }));
+
+    return {
+        success: candidates.length === 1,
+
+        superRareId,
+        title,
+
+        keyword: remaining,
+
+        candidates
+    };
+}
+// =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
 
