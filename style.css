@@ -4662,3 +4662,30 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: -2px;
 }
+/* =======================================
+   通常装備：ドラッグ並べ替え
+======================================= */
+
+.normal-equipment-row {
+    position: relative;
+    transition: transform 0.12s ease;
+}
+
+.normal-equipment-row.equipment-dragging {
+    z-index: 10;
+    background: #dcecff;
+    border-color: #4488cc;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    transition: none;
+}
+
+.normal-equipment-row .normal-equipment-swap {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.normal-equipment-row .normal-equipment-swap:active {
+    cursor: grabbing;
+}
