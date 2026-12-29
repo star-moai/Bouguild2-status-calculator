@@ -4498,3 +4498,19 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     color: #17643b;
     font-weight: 600;
 }
+/* 追加ダメージの数値と補足値 */
+.output-battle-stat-value-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.output-battle-stat-value-container strong {
+    flex-shrink: 0;
+}
+
+.output-battle-stat-value-container .output-battle-stat-detail {
+    font-size: 12px;
+    white-space: nowrap;
+}
