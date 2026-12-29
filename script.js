@@ -15935,7 +15935,139 @@ button.addEventListener(
             updateResults();
         }
     );
+// =======================================
+// 装備検索：キーボード操作
+// =======================================
 
+input.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.isComposing ||
+            event.keyCode === 229
+        )
+        {
+            return;
+        }
+
+        const candidates = [
+            ...results.querySelectorAll(
+                ".equipment-search-result"
+            )
+        ];
+
+        if(candidates.length === 0)
+        {
+            return;
+        }
+
+        // 下キー：先頭の候補へ
+        if(event.key === "ArrowDown")
+        {
+            event.preventDefault();
+
+            candidates[0].focus();
+            return;
+        }
+
+        // 上キー：末尾の候補へ
+        if(event.key === "ArrowUp")
+        {
+            event.preventDefault();
+
+            candidates[
+                candidates.length - 1
+            ].focus();
+
+            return;
+        }
+
+        // Enter：候補が1件なら確定
+        if(
+            event.key === "Enter" &&
+            candidates.length === 1
+        )
+        {
+            event.preventDefault();
+
+            candidates[0].click();
+        }
+    }
+);
+
+// =======================================
+// 検索候補内のキーボード操作
+// =======================================
+
+results.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.isComposing ||
+            event.keyCode === 229
+        )
+        {
+            return;
+        }
+
+        const candidates = [
+            ...results.querySelectorAll(
+                ".equipment-search-result"
+            )
+        ];
+
+        const currentIndex =
+            candidates.indexOf(
+                document.activeElement
+            );
+
+        if(currentIndex === -1)
+        {
+            return;
+        }
+
+        // 次の候補
+        if(event.key === "ArrowDown")
+        {
+            event.preventDefault();
+
+            const nextIndex =
+                Math.min(
+                    currentIndex + 1,
+                    candidates.length - 1
+                );
+
+            candidates[nextIndex].focus();
+        }
+
+        // 前の候補
+        else if(event.key === "ArrowUp")
+        {
+            event.preventDefault();
+
+            if(currentIndex === 0)
+            {
+                input.focus();
+            }
+            else
+            {
+                candidates[
+                    currentIndex - 1
+                ].focus();
+            }
+        }
+
+        // Enter：現在の候補を確定
+        else if(event.key === "Enter")
+        {
+            event.preventDefault();
+
+            candidates[currentIndex].click();
+        }
+    }
+);
     majorSelect.addEventListener(
         "change",
         () =>
