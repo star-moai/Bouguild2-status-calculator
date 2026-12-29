@@ -12807,7 +12807,12 @@ function createSavedCharacterBaseContext(savedData)
     {
         return null;
     }
+// =======================================
+// 保存コンテキスト生成：計測開始
+// =======================================
 
+const savedContextPerformanceStart =
+    performance.now();
 const context = {
     // 保存データのコピー
         data:
@@ -12917,6 +12922,16 @@ context.equipmentBattleStats =
 
 context.isUnarmed =
     battleResult.isUnarmed;
+
+// =======================================
+// 保存コンテキスト生成：計測終了
+// =======================================
+
+recordPerformanceTime(
+    "保存コンテキスト生成",
+    performance.now() -
+        savedContextPerformanceStart
+);
 
 return context;
 }
