@@ -16763,6 +16763,115 @@ for(
     return results.slice(0, safeLimit);
 }
 // =======================================
+// OCR：装備解析の統合
+// =======================================
+
+function analyzeGameEquipmentText(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    // ===================================
+    // まず完全一致を試す
+    // ===================================
+
+    const exact =
+        matchGameEquipmentText(text);
+
+    if(exact.success)
+    {
+        return {
+            status: "matched",
+            matchType: "exact",
+            equipment: exact.equipment,
+            candidates: [],
+            normalized
+        };
+    }
+
+    // ===================================
+    // 装備本体の候補を検索
+    // ===================================
+
+    const equipmentResult =
+        findGameEquipmentCandidates(text);
+
+    const equipmentCandidates =
+        equipmentResult.candidates ?? [];
+
+    // ===================================
+    // 宝石改造の候補を検索
+    // ===================================
+
+    const gemResult =
+        findGameGemCandidates(text);
+
+    // ===================================
+    // 類似検索
+    // ===================================
+
+    let similarCandidates = [];
+
+    if(equipmentCandidates.length === 0)
+    {
+        similarCandidates =
+            findSimilarOCREquipmentNames(
+                equipmentResult.keyword ?? ""
+            );
+    }
+
+    // ===================================
+    // 候補を統合
+    // ===================================
+
+    const candidates =
+        equipmentCandidates.length > 0
+            ? equipmentCandidates.map(item => ({
+                ...item,
+                matchType: "prefix",
+                distance: 0
+            }))
+            : similarCandidates;
+
+    // ===================================
+    // 判定
+    // ===================================
+
+    let status = "notFound";
+
+    if(candidates.length === 1)
+    {
+        status = "candidate";
+    }
+    else if(candidates.length > 1)
+    {
+        status = "ambiguous";
+    }
+
+    return {
+        status,
+
+        matchType:
+            candidates[0]?.matchType ?? null,
+
+        equipment: null,
+
+        superRareId:
+            equipmentResult.superRareId ?? null,
+
+        title:
+            equipmentResult.title ??
+            "(無称号)",
+
+        equipmentCandidates:
+            candidates,
+
+        gemResult,
+
+        normalized
+    };
+}
+// =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
 
