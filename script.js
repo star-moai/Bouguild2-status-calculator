@@ -17279,6 +17279,11 @@ async function recognizeGameScreenshot(file)
     return result.data.text;
 }
 // =======================================
+// OCR：確認画面の選択状態
+// =======================================
+
+let gameOCRReviewSelections = [];
+// =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
 
@@ -17303,7 +17308,19 @@ function renderGameOCRReview(analysisResult)
 
     const items =
         analysisResult.equipmentList ?? [];
+// 新しい解析結果の選択状態を初期化
+gameOCRReviewSelections = items.map(
+    item => ({
+        index: item.index,
 
+        itemId:
+            item.analysis.equipment?.itemId ??
+            null,
+
+        confirmed:
+            item.analysis.status === "matched"
+    })
+);
     const counts = {
         matched: 0,
         candidate: 0,
@@ -17390,12 +17407,86 @@ function renderGameOCRReview(analysisResult)
             statusLabels[analysis.status] ??
             "要確認";
 
-        row.append(
-            number,
-            status,
-            text
-        );
+row.append(
+    number,
+    status,
+    text
+);
 
+// ===================================
+// 装備本体の候補選択
+// ===================================
+
+const candidates =
+    analysis.equipmentCandidates ?? [];
+
+if(candidates.length > 0)
+{
+    const select =
+        document.createElement("select");
+
+    select.className =
+        "game-ocr-review-select";
+
+    select.setAttribute(
+        "aria-label",
+        `装備${item.index}の候補`
+    );
+
+    // 初期状態
+    select.add(
+        new Option(
+            "装備候補を選択",
+            ""
+        )
+    );
+
+    candidates.forEach(candidate =>
+    {
+        select.add(
+            new Option(
+                candidate.name,
+                String(candidate.itemId)
+            )
+        );
+    });
+
+    select.addEventListener(
+        "change",
+        () =>
+        {
+            const selection =
+                gameOCRReviewSelections[
+                    item.index - 1
+                ];
+
+            if(!selection)
+            {
+                return;
+            }
+
+            selection.itemId =
+                select.value === ""
+                    ? null
+                    : Number(select.value);
+
+            selection.confirmed =
+                select.value !== "";
+
+            status.textContent =
+                selection.confirmed
+                    ? "確認済み"
+                    : "候補あり";
+
+            row.dataset.status =
+                selection.confirmed
+                    ? "confirmed"
+                    : analysis.status;
+        }
+    );
+
+    row.appendChild(select);
+}
         list.appendChild(row);
     });
 }
