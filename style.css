@@ -4616,3 +4616,24 @@ body.split-view-active #splitOverwriteButton:focus-visible {
         grid-row: auto;
     }
 }
+/* 通常称号の検索入力 */
+.normal-equipment-title-search {
+    width: 110px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 4px 6px;
+    font-size: 13px;
+    border: 1px solid #93b4e8;
+    border-radius: 4px;
+}
+
+.normal-equipment-title-search:focus {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+
+/* hidden属性を優先 */
+.normal-equipment-title-search[hidden],
+.normal-equipment-title[hidden] {
+    display: none !important;
+}
