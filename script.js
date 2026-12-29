@@ -39208,6 +39208,21 @@ function updateAttackPowerOutput()
     value.textContent =
         String(result.value);
 
+// 格闘状態の表示
+if(state.isUnarmed)
+{
+    const unarmedLabel =
+        document.createElement("span");
+
+    unarmedLabel.className =
+        "output-battle-stat-detail";
+
+    unarmedLabel.textContent =
+        "（格闘）";
+
+    value.appendChild(unarmedLabel);
+}
+
     const rawText =
         formatAttackPowerRawValue(result);
 
