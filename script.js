@@ -13856,6 +13856,11 @@ titleSelect.addEventListener(
 
         updateEquipmentCalculated();
         updateCorrectedEquipmentStats();
+// 再計算後も通常称号にフォーカス
+restoreEquipmentControlFocus(
+    index,
+    ".normal-equipment-title"
+);
     }
 );
 
@@ -13990,6 +13995,11 @@ pandoraButton.addEventListener(
         updatePandoraButton();
         updateEquipmentCalculated();
         updateCorrectedEquipmentStats();
+// 再計算後もパンドラにフォーカス
+restoreEquipmentControlFocus(
+    index,
+    ".normal-equipment-pandora"
+);
     }
 );
 
@@ -15911,6 +15921,52 @@ function setupEquipmentTabNavigation()
             });
         }
     );
+}
+// =======================================
+// 通常装備：フォーカスを復元
+// =======================================
+
+function restoreEquipmentControlFocus(
+    index,
+    selector
+)
+{
+    if(!shouldAutoFocusSearch())
+    {
+        return;
+    }
+
+    const area =
+        document.getElementById(
+            "normalEquipmentArea"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const rows = [
+        ...area.querySelectorAll(
+            ".normal-equipment-row"
+        )
+    ];
+
+    const target =
+        rows[index]?.querySelector(
+            selector
+        );
+
+    if(
+        target &&
+        !target.disabled &&
+        target.getClientRects().length > 0
+    )
+    {
+        target.focus({
+            preventScroll: true
+        });
+    }
 }
 function openEquipmentSearch(index, anchor)
 {
