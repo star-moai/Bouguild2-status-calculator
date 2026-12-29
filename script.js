@@ -26454,11 +26454,18 @@ characterSlotSaveState.busy = true;
 
 function updateCurrentSaveSlotDisplay()
 {
+    // 保存スロットの変更を基本能力値の比較に反映
+    if(
+        document.getElementById("outputBaseStats")
+    )
+    {
+        updateOutputBaseStats();
+    }
+
     const label =
         document.getElementById(
             "currentSaveSlotLabel"
         );
-
     if(label)
     {
         label.textContent =
