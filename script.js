@@ -13095,7 +13095,54 @@ function getCurrentBattleActiveSkills()
             attackCountResult.value
     });
 }
+// =======================================
+// 保存キャラクターの戦闘用スキル判定
+// =======================================
 
+function getSavedBattleActiveSkills()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    // 保存キャラクターの攻撃回数
+    const attackCountResult =
+        calculateSavedAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    return calculateBattleActiveSkillsFromIds({
+        acquiredSkillIds:
+            context.acquiredSkillIds,
+
+        level:
+            context.level,
+
+        oppositeGenderCount:
+            savedData.partySettings
+                ?.oppositeGenderCount ?? 0,
+
+        attackCount:
+            attackCountResult.value
+    });
+}
 // =======================================
 // 現在の所持スキルの有効状態を更新
 // =======================================
