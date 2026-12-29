@@ -17047,6 +17047,57 @@ function analyzeGameEquipmentList(text)
     );
 }
 // =======================================
+// OCR：画像から日本語テキストを抽出
+// =======================================
+
+let gameOCRWorker = null;
+let gameOCRWorkerPromise = null;
+
+async function getGameOCRWorker()
+{
+    if(gameOCRWorker)
+    {
+        return gameOCRWorker;
+    }
+
+    if(!gameOCRWorkerPromise)
+    {
+        gameOCRWorkerPromise =
+            Tesseract.createWorker(
+                "jpn",
+                1
+            ).then(worker =>
+            {
+                gameOCRWorker = worker;
+                return worker;
+            }).catch(error =>
+            {
+                gameOCRWorkerPromise = null;
+                throw error;
+            });
+    }
+
+    return gameOCRWorkerPromise;
+}
+
+async function recognizeGameScreenshot(file)
+{
+    if(!(file instanceof Blob))
+    {
+        throw new Error(
+            "画像ファイルを指定してください"
+        );
+    }
+
+    const worker =
+        await getGameOCRWorker();
+
+    const result =
+        await worker.recognize(file);
+
+    return result.data.text;
+}
+// =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
 
