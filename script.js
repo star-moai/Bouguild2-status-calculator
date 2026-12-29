@@ -21874,6 +21874,101 @@ function calculateCurrentMagicAttack()
     });
 }
 // =======================================
+// 現在キャラクターの攻撃力
+// =======================================
+
+function calculateCurrentAttackPower()
+{
+    const currentJob =
+        getSelectedJob("currentJobSelect");
+
+    const character =
+        getCurrentEquipmentCharacter();
+
+    if(!currentJob || !character)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            currentJob.id,
+            "攻撃力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    // 戦闘用の有効スキル
+    const battleSkills =
+        getCurrentBattleActiveSkills();
+
+    if(!battleSkills)
+    {
+        return null;
+    }
+
+    // 変換元の戦闘能力値
+    const magicAttackResult =
+        calculateCurrentMagicAttack();
+
+    const magicHealingResult =
+        calculateCurrentMagicHealing();
+
+    const defenseResult =
+        calculateCurrentDefense();
+
+    if(
+        !magicAttackResult ||
+        !magicHealingResult ||
+        !defenseResult
+    )
+    {
+        return null;
+    }
+
+    updateCalculatedBaseStats();
+
+    return calculateAttackPowerFromValues({
+        level:
+            state.level,
+
+        raceName:
+            character.raceName,
+
+        strength:
+            state.calculatedBaseStats["力"],
+
+        jobMultiplier,
+
+        equipmentAttack:
+            state.equipmentBattleStats?.[
+                "攻撃力"
+            ] ?? 0,
+
+        magicAttack:
+            magicAttackResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
+
+        defense:
+            defenseResult.value,
+
+        isUnarmed:
+            state.isUnarmed,
+
+        oppositeGenderCount:
+            state.partySettings
+                ?.oppositeGenderCount ?? 0,
+
+        activeSkillIds:
+            battleSkills.active
+    });
+}
+// =======================================
 // 現在の攻撃回数を更新
 // =======================================
 
@@ -22400,6 +22495,106 @@ function calculateSavedMagicAttack()
 
         activeSkillIds:
             context.activeSkillIds
+    });
+}
+// =======================================
+// 保存キャラクターの攻撃力
+// =======================================
+
+function calculateSavedAttackPower()
+{
+    const savedData =
+        getComparisonCharacterData();
+
+    if(!savedData)
+    {
+        return null;
+    }
+
+    const context =
+        createSavedCharacterBaseContext(
+            savedData
+        );
+
+    if(!context)
+    {
+        return null;
+    }
+
+    const jobMultiplier =
+        getJobBattleStatMultiplier(
+            savedData.currentJob,
+            "攻撃力"
+        );
+
+    if(jobMultiplier === null)
+    {
+        return null;
+    }
+
+    // 保存キャラクターの戦闘用スキル
+    const battleSkills =
+        getSavedBattleActiveSkills();
+
+    if(!battleSkills)
+    {
+        return null;
+    }
+
+    // 保存キャラクターの変換元
+    const magicAttackResult =
+        calculateSavedMagicAttack();
+
+    const magicHealingResult =
+        calculateSavedMagicHealing();
+
+    const defenseResult =
+        calculateSavedDefense();
+
+    if(
+        !magicAttackResult ||
+        !magicHealingResult ||
+        !defenseResult
+    )
+    {
+        return null;
+    }
+
+    return calculateAttackPowerFromValues({
+        level:
+            context.level,
+
+        raceName:
+            context.character.raceName,
+
+        strength:
+            context.calculatedBaseStats["力"],
+
+        jobMultiplier,
+
+        equipmentAttack:
+            context.equipmentBattleStats?.[
+                "攻撃力"
+            ] ?? 0,
+
+        magicAttack:
+            magicAttackResult.value,
+
+        magicHealing:
+            magicHealingResult.value,
+
+        defense:
+            defenseResult.value,
+
+        isUnarmed:
+            context.isUnarmed,
+
+        oppositeGenderCount:
+            savedData.partySettings
+                ?.oppositeGenderCount ?? 0,
+
+        activeSkillIds:
+            battleSkills.active
     });
 }
 // =======================================
