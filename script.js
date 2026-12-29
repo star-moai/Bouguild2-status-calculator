@@ -16872,6 +16872,102 @@ function analyzeGameEquipmentText(text)
     };
 }
 // =======================================
+// OCR：複数装備の文字列を分割
+// =======================================
+
+function splitGameEquipmentTexts(text)
+{
+    const lines = String(text ?? "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    if(lines.length === 0)
+    {
+        return [];
+    }
+
+    // 超レア称号を長い順に並べる
+    const superRareNames =
+        superRareData
+            .map(item => item.超レア)
+            .filter(Boolean)
+            .sort((a, b) => b.length - a.length);
+
+    const results = [];
+
+    let current = "";
+
+    // ===================================
+    // 新しい装備の開始位置を判定
+    // ===================================
+
+    function isEquipmentStart(line)
+    {
+        const normalizedLine =
+            line.replace(/^[★☆]\s*/, "");
+
+        return superRareNames.some(
+            name =>
+                normalizedLine.startsWith(name)
+        );
+    }
+
+    // ===================================
+    // 行単位で処理
+    // ===================================
+
+    lines.forEach(line =>
+    {
+        if(
+            current &&
+            isEquipmentStart(line)
+        )
+        {
+            results.push(current);
+            current = line;
+        }
+        else
+        {
+            current += line;
+        }
+    });
+
+    if(current)
+    {
+        results.push(current);
+    }
+
+    return results;
+}
+// =======================================
+// OCR：複数装備をまとめて解析
+// =======================================
+
+function analyzeGameEquipmentList(text)
+{
+    const equipmentTexts =
+        splitGameEquipmentTexts(text);
+
+    return equipmentTexts.map(
+        (equipmentText, index) =>
+        {
+            return {
+                index: index + 1,
+
+                originalText:
+                    equipmentText,
+
+                analysis:
+                    analyzeGameEquipmentText(
+                        equipmentText
+                    )
+            };
+        }
+    );
+}
+// =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
 
