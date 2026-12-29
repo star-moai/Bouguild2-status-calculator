@@ -13522,14 +13522,18 @@ function selectEquipmentForSwap(index)
     }
 
     // 2つの装備を入れ替える
-    [
-        state.equipment[firstIndex],
-        state.equipment[index]
-    ] = [
-        state.equipment[index],
-        state.equipment[firstIndex]
-    ];
+// 選択した装備を取り出す
+const [moved] = state.equipment.splice(
+    firstIndex,
+    1
+);
 
+// 指定位置へ挿入する
+state.equipment.splice(
+    index,
+    0,
+    moved
+);
     // 選択解除
     state.selectedEquipmentIndex =
         null;
@@ -29229,11 +29233,6 @@ function renderCharacterSaveManager(
             `スロット${slotNumber}を移動`
         );
 
-        if(!saved)
-        {
-            handle.disabled = true;
-        }
-
         // ===================================
         // スロット情報
         // ===================================
@@ -29326,14 +29325,11 @@ function renderCharacterSaveManager(
 
         list.appendChild(row);
 
-        if(saved)
-        {
             initializeCharacterSaveDrag(
                 handle,
                 row,
                 list
             );
-        }
     });
 
     list.scrollTop = scrollTop;
