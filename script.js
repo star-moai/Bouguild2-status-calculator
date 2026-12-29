@@ -12990,7 +12990,17 @@ function isSkillActive(
                 ) > 0
             );
         }
+// 格闘時限定スキル
+if(condition === "格闘時限定スキル")
+{
+    // 格闘状態が未確定なら判定保留
+    if(conditions.isUnarmed == null)
+    {
+        return true;
+    }
 
+    return conditions.isUnarmed === true;
+}
         // 未対応条件は無効
         return false;
     });
@@ -13050,7 +13060,8 @@ function calculateBattleActiveSkillsFromIds({
     acquiredSkillIds,
     level,
     oppositeGenderCount,
-    attackCount
+    attackCount,
+    isUnarmed
 })
 {
     return calculateActiveSkillsFromIds(
@@ -13058,7 +13069,8 @@ function calculateBattleActiveSkillsFromIds({
         level,
         {
             oppositeGenderCount,
-            attackCount
+            attackCount,
+            isUnarmed
         }
     );
 }
@@ -13092,7 +13104,9 @@ function getCurrentBattleActiveSkills()
                 ?.oppositeGenderCount ?? 0,
 
         attackCount:
-            attackCountResult.value
+            attackCountResult.value,
+
+        isUnarmed: state.isUnarmed,
     });
 }
 // =======================================
@@ -13140,7 +13154,9 @@ function getSavedBattleActiveSkills()
                 ?.oppositeGenderCount ?? 0,
 
         attackCount:
-            attackCountResult.value
+            attackCountResult.value,
+
+        isUnarmed: context.isUnarmed,
     });
 }
 // =======================================
@@ -19246,7 +19262,14 @@ function calculateBattleStatGrowthMultiplier(
                     {
                         return;
                     }
-
+// 成長倍率に関係する効果だけを採用
+if(
+    effect.対象 !== "ステータスLv依存式" &&
+    effect.対象 !== "ステータスLv依存式[回数含む]"
+)
+{
+    return;
+}
                     if(effect.修飾タイプ === "乗算")
                     {
                         multiplier *= value;
@@ -20902,23 +20925,22 @@ function calculateAttackPowerFromValues({
                 skillAddition += effectValue;
             }
 
-            // 格闘スキル
-            else if(
-                categories.includes("格闘スキル")
-            )
-            {
-                if(effect.修飾タイプ === "加算")
-                {
-                    unarmedAddition += effectValue;
-                }
-                else if(
-                    effect.修飾タイプ === "乗算"
-                )
-                {
-                    unarmedMultiplier *= effectValue;
-                }
-            }
-
+// 格闘スキル
+else if(
+    categories.includes("格闘スキル") &&
+    effect.対象 === "格闘倍率"
+)
+{
+    if(effect.修飾タイプ === "加算")
+    {
+        unarmedAddition += effectValue;
+    }
+    else if(effect.修飾タイプ === "乗算")
+    {
+        unarmedMultiplier *= effectValue;
+    }
+}
+    
             // 魔法攻撃力からの変換
             else if(
                 categories.includes("攻撃への変換") &&
