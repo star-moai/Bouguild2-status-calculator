@@ -15536,6 +15536,50 @@ function shouldAutoFocusSearch()
     ).matches;
 }
 
+// =======================================
+// 装備確定後のフォーカス移動
+// =======================================
+
+function focusNextEquipmentPicker(index)
+{
+    if(!shouldAutoFocusSearch())
+    {
+        return;
+    }
+
+    const area =
+        document.getElementById(
+            "normalEquipmentArea"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const pickers = [
+        ...area.querySelectorAll(
+            ".normal-equipment-picker"
+        )
+    ];
+
+    // 次の装備枠
+    const nextPicker =
+        pickers[index + 1];
+
+    // 最終枠なら現在の装備枠に戻す
+    const target =
+        nextPicker ??
+        pickers[index];
+
+    if(target)
+    {
+        target.focus({
+            preventScroll: true
+        });
+    }
+}
+
 function openEquipmentSearch(index, anchor)
 {
     // 既存の画面を閉じる
@@ -15833,15 +15877,18 @@ button.addEventListener(
             event,
             item,
             previewState,
-            () =>
-            {
-                state.equipment[index].itemId =
-                    item.id;
+() =>
+{
+    state.equipment[index].itemId =
+        item.id;
 
-                closeEquipmentSearch();
+    closeEquipmentSearch();
 
-                updateNormalEquipmentArea();
-            }
+    updateNormalEquipmentArea();
+
+    // PCでは次の装備枠へ移動
+    focusNextEquipmentPicker(index);
+}
         );
     }
 );
