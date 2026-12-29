@@ -17118,38 +17118,68 @@ function preprocessEquipmentSetOCRText(text)
         );
     }
 
-    // ===================================
-    // 末尾のボタン文字を除外
-    // ===================================
+// ===================================
+// 末尾のボタン文字を除去
+// ===================================
 
-    const removedFooter = [];
+const removedFooter = [];
 
-    function isFooterLine(line)
-    {
-        const normalized =
-            line.normalize("NFKC")
-                .replace(/\s+/g, "");
+while(equipmentLines.length > 0)
+{
+    const lastIndex =
+        equipmentLines.length - 1;
 
-        return [
-            "はい",
-            "いいえ",
-            "はいいいえ"
-        ].includes(normalized);
-    }
+    const original =
+        equipmentLines[lastIndex];
 
-    while(
-        equipmentLines.length > 0 &&
-        isFooterLine(
-            equipmentLines[
-                equipmentLines.length - 1
-            ]
-        )
+    const compact =
+        original
+            .normalize("NFKC")
+            .replace(/\s+/g, "");
+
+    // 行全体がボタン文字の場合
+    if(
+        /^(はい|いいえ)+$/.test(compact)
     )
     {
         removedFooter.unshift(
             equipmentLines.pop()
         );
+
+        continue;
     }
+
+    // 装備文字列の末尾にボタンが混入した場合
+    const match = compact.match(
+        /((?:はい|いいえ)+)$/
+    );
+
+    if(match)
+    {
+        removedFooter.unshift(
+            match[1]
+        );
+
+        // ボタン文字より前を残す
+        const remaining =
+            compact.slice(
+                0,
+                match.index
+            );
+
+        if(remaining)
+        {
+            equipmentLines[lastIndex] =
+                remaining;
+        }
+        else
+        {
+            equipmentLines.pop();
+        }
+    }
+
+    break;
+}
 
     if(removedFooter.length > 0)
     {
