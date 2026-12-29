@@ -13942,6 +13942,37 @@ function resetPerformanceReport()
     performanceDebug.records.clear();
 }
 // =======================================
+// パフォーマンス診断：関数単位の計測
+// =======================================
+
+function recordPerformanceTime(name, elapsed)
+{
+    if(!performanceDebug.enabled)
+    {
+        return;
+    }
+
+    const record =
+        performanceDebug.records.get(name) ??
+        {
+            count: 0,
+            total: 0,
+            max: 0
+        };
+
+    record.count++;
+    record.total += elapsed;
+    record.max = Math.max(
+        record.max,
+        elapsed
+    );
+
+    performanceDebug.records.set(
+        name,
+        record
+    );
+}
+// =======================================
 // 通常装備欄の更新
 // =======================================
 
@@ -15906,11 +15937,23 @@ function getFullEquipmentName(
 
 function updateEquipmentCalculated()
 {
-    state.equipmentCalculated =
-        state.equipment.map(
-            (equipment, index) =>
-                calculateSingleEquipment(index)
+    const start = performance.now();
+
+    try
+    {
+        state.equipmentCalculated =
+            state.equipment.map(
+                (equipment, index) =>
+                    calculateSingleEquipment(index)
+            );
+    }
+    finally
+    {
+        recordPerformanceTime(
+            "装備計算",
+            performance.now() - start
         );
+    }
 }
 // =======================================
 // 装備検索用の文字列正規化
