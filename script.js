@@ -17119,66 +17119,63 @@ function preprocessEquipmentSetOCRText(text)
     }
 
 // ===================================
-// 末尾のボタン文字を除去
+// 末尾の不要なボタン文字を除去
 // ===================================
 
 const removedFooter = [];
 
-while(equipmentLines.length > 0)
+// OCRの空白を除去して判定
+function compactFooterText(line)
 {
-    const lastIndex =
-        equipmentLines.length - 1;
+    return String(line ?? "")
+        .normalize("NFKC")
+        .replace(/\s+/g, "");
+}
 
-    const original =
-        equipmentLines[lastIndex];
+// ボタン文字のOCR誤認識を許容
+function isFooterLine(line)
+{
+    const text =
+        compactFooterText(line);
 
-    const compact =
-        original
-            .normalize("NFKC")
-            .replace(/\s+/g, "");
-
-    // 行全体がボタン文字の場合
+    // 正常な認識
     if(
-        /^(はい|いいえ)+$/.test(compact)
+        /^(はい|いいえ)+$/.test(text)
     )
     {
-        removedFooter.unshift(
-            equipmentLines.pop()
-        );
-
-        continue;
+        return true;
     }
 
-    // 装備文字列の末尾にボタンが混入した場合
-    const match = compact.match(
-        /((?:はい|いいえ)+)$/
-    );
-
-    if(match)
+    // 末尾に1文字程度の誤認識が混ざった場合
+    if(
+        /^(はい|いいえ){2,}.?$/.test(text)
+    )
     {
-        removedFooter.unshift(
-            match[1]
-        );
-
-        // ボタン文字より前を残す
-        const remaining =
-            compact.slice(
-                0,
-                match.index
-            );
-
-        if(remaining)
-        {
-            equipmentLines[lastIndex] =
-                remaining;
-        }
-        else
-        {
-            equipmentLines.pop();
-        }
+        return true;
     }
 
-    break;
+    return false;
+}
+
+// ===================================
+// 末尾から不要行を除外
+// ===================================
+
+while(equipmentLines.length > 0)
+{
+    const lastLine =
+        equipmentLines[
+            equipmentLines.length - 1
+        ];
+
+    if(!isFooterLine(lastLine))
+    {
+        break;
+    }
+
+    removedFooter.unshift(
+        equipmentLines.pop()
+    );
 }
 
     if(removedFooter.length > 0)
