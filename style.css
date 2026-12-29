@@ -4750,3 +4750,35 @@ body.split-view-active #splitOverwriteButton:focus-visible {
 .game-ocr-review-row[data-status="notFound"] {
     border-left: 4px solid #dc2626;
 }
+/* =======================================
+   OCR：装備候補選択
+======================================= */
+
+.game-ocr-review-select {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    min-height: 36px;
+    margin-top: 8px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    background: white;
+    font-size: 14px;
+}
+
+.game-ocr-review-select:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.game-ocr-review-row[data-status="confirmed"] {
+    border-left: 4px solid #2563eb;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .game-ocr-review-select {
+        font-size: 16px;
+    }
+}
