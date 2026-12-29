@@ -12799,7 +12799,7 @@ function calculateAcquiredSkillsFromContext(
 // =======================================
 
 const savedContextCacheDebug = {
-    enabled: false,
+    enabled: true,
     active: false,
     context: null,
     hits: 0,
@@ -13976,7 +13976,7 @@ scrollFrameId =
 // =======================================
 
 const performanceDebug = {
-    enabled: true,
+    enabled: false,
     records: new Map()
 };
 
@@ -20749,9 +20749,6 @@ beginSavedContextCache();
 
 try
 {
-console.trace(
-    "updateCharacterBasicOutput 呼び出し元"
-);
 
     measurePerformance(
         "出力：行動率",
@@ -28353,9 +28350,6 @@ characterSlotSaveState.busy = true;
 
 function updateCurrentSaveSlotDisplay()
 {
-console.trace(
-    "updateCurrentSaveSlotDisplay 呼び出し元"
-);
     // 保存スロットの変更を基本能力値の比較に反映
     if(
         document.getElementById("outputBaseStats")
@@ -41437,9 +41431,6 @@ if(difference?.difference !== 0)
 
 function updateMaxHPOutput()
 {
-console.trace(
-    "updateMaxHPOutput 呼び出し元"
-);
     const area =
         document.getElementById(
             "outputMaxHP"
