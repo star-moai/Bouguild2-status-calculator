@@ -41348,9 +41348,11 @@ console.trace(
         return;
     }
 
-    const result =
-        calculateCurrentMaxHP();
-
+const result = measurePerformance(
+    "最大HP：現在値計算",
+    () => calculateCurrentMaxHP()
+);
+    
     area.replaceChildren();
 
     if(!result)
@@ -41408,9 +41410,11 @@ console.trace(
     // 保存値との比較
     // ===================================
 
-    const savedResult =
-        calculateSavedMaxHP();
-
+const savedResult = measurePerformance(
+    "最大HP：保存値計算",
+    () => calculateSavedMaxHP()
+);
+    
     if(savedResult)
     {
         const difference =
