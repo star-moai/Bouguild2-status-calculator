@@ -16872,6 +16872,98 @@ function analyzeGameEquipmentText(text)
     };
 }
 // =======================================
+// OCR：装備の開始位置を判定
+// =======================================
+
+function isGameEquipmentTextStart(line)
+{
+    const text = String(line ?? "")
+        .normalize("NFKC")
+        .replace(/^[★☆]\s*/, "")
+        .trim();
+
+    if(!text)
+    {
+        return false;
+    }
+
+    // ===================================
+    // 超レア称号
+    // ===================================
+
+    const hasSuperRare =
+        superRareData.some(
+            item =>
+                item.超レア &&
+                text.startsWith(item.超レア)
+        );
+
+    if(hasSuperRare)
+    {
+        return true;
+    }
+
+    // ===================================
+    // 通常称号
+    // ===================================
+
+    const normalTitles =
+        NORMAL_EQUIPMENT_TITLES.filter(
+            title =>
+                title !== "(無称号)"
+        );
+
+    for(const title of normalTitles)
+    {
+        if(!text.startsWith(title))
+        {
+            continue;
+        }
+
+        const remaining =
+            text.slice(title.length);
+
+        // 通常称号の後ろが装備名の先頭と一致
+        const hasEquipment =
+            itemData.some(
+                item =>
+                    item.大分類 !== "宝石" &&
+                    item.装備名 &&
+                    (
+                        remaining.startsWith(
+                            item.装備名
+                        ) ||
+                        item.装備名.startsWith(
+                            remaining
+                        )
+                    )
+            );
+
+        if(hasEquipment)
+        {
+            return true;
+        }
+    }
+
+    // ===================================
+    // 無称号の装備
+    // ===================================
+
+    return itemData.some(
+        item =>
+            item.大分類 !== "宝石" &&
+            item.装備名 &&
+            (
+                text.startsWith(
+                    item.装備名
+                ) ||
+                item.装備名.startsWith(
+                    text
+                )
+            )
+    );
+}
+// =======================================
 // OCR：複数装備の文字列を分割
 // =======================================
 
@@ -16888,13 +16980,6 @@ function splitGameEquipmentTexts(text)
         return [];
     }
 
-    // 超レア称号を長い順に並べる
-    const superRareNames =
-        superRareData
-            .map(item => item.超レア)
-            .filter(Boolean)
-            .sort((a, b) => b.length - a.length);
-
     const results = [];
 
     let current = "";
@@ -16903,17 +16988,11 @@ function splitGameEquipmentTexts(text)
     // 新しい装備の開始位置を判定
     // ===================================
 
-    function isEquipmentStart(line)
-    {
-        const normalizedLine =
-            line.replace(/^[★☆]\s*/, "");
-
-        return superRareNames.some(
-            name =>
-                normalizedLine.startsWith(name)
-        );
-    }
-
+function isEquipmentStart(line)
+{
+    return isGameEquipmentTextStart(line);
+}
+    
     // ===================================
     // 行単位で処理
     // ===================================
