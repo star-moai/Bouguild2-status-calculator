@@ -15704,7 +15704,82 @@ function focusNextEquipmentPicker(index)
         });
     }
 }
+// =======================================
+// 装備欄：指定項目の次へフォーカス
+// =======================================
 
+function focusNextEquipmentControl(
+    index,
+    currentSelector
+)
+{
+    if(!shouldAutoFocusSearch())
+    {
+        return;
+    }
+
+    const area =
+        document.getElementById(
+            "normalEquipmentArea"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const rows = [
+        ...area.querySelectorAll(
+            ".normal-equipment-row"
+        )
+    ];
+
+    const row = rows[index];
+
+    if(!row)
+    {
+        return;
+    }
+
+    // 操作可能な入力項目
+    const controls = [
+        ...row.querySelectorAll(
+            "button, select, input"
+        )
+    ].filter(element =>
+        !element.disabled &&
+        !element.hidden &&
+        element.getClientRects().length > 0
+    );
+
+    const currentIndex =
+        controls.findIndex(
+            element =>
+                element.matches(currentSelector)
+        );
+
+    if(currentIndex < 0)
+    {
+        return;
+    }
+
+    // 同じ装備枠の次の項目
+    let target =
+        controls[currentIndex + 1];
+
+    // 最後の項目なら次の装備枠
+    if(!target)
+    {
+        target =
+            rows[index + 1]?.querySelector(
+                ".normal-equipment-picker"
+            );
+    }
+
+    target?.focus({
+        preventScroll: true
+    });
+}
 function openEquipmentSearch(index, anchor)
 {
     // 既存の画面を閉じる
@@ -16741,6 +16816,15 @@ closeSuperRareSearch();
 refreshEquipmentSearchTarget(
     targetType
 );
+
+// 通常装備では次の入力項目へ
+if(targetType === "normal")
+{
+    focusNextEquipmentControl(
+        index,
+        ".normal-equipment-super-rare"
+    );
+}
             },
             false,
             "superRare"
@@ -17159,6 +17243,15 @@ closeGemSearch();
 refreshEquipmentSearchTarget(
     targetType
 );
+
+// 通常装備では次の入力項目へ
+if(targetType === "normal")
+{
+    focusNextEquipmentControl(
+        index,
+        ".normal-equipment-gem"
+    );
+}
             },
             true
         );
