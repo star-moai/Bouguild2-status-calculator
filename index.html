@@ -753,6 +753,12 @@
     </div>
 </div>
 </div>
+
+
+
+
+
+    
 <!-- ページ先頭へ戻る -->
 <button
     id="scrollToTopButton"
@@ -762,8 +768,45 @@
 >
     ↑
 </button>
+
+
+
+
+
+    
+<div id="gameOCRTestArea">
+    <h3>装備画像OCRテスト</h3>
+
+    <input
+        type="file"
+        id="gameOCRFileInput"
+        accept="image/*"
+    >
+
+    <button
+        type="button"
+        id="gameOCRTestButton"
+    >
+        画像を読み取る
+    </button>
+
+    <p id="gameOCRStatus"></p>
+
+    <textarea
+        id="gameOCRResult"
+        rows="12"
+        style="width: 100%; box-sizing: border-box;"
+        readonly
+    ></textarea>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js"></script>
 
+
+
+
+
+
+    
 </body>
 
     
