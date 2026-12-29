@@ -16156,7 +16156,171 @@ function normalizeGameEquipmentText(text)
         skillNotation
     };
 }
+// =======================================
+// OCR：装備名をJSONデータと照合
+// =======================================
 
+function matchGameEquipmentText(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    let remaining =
+        normalized.normalizedText;
+
+    // ===================================
+    // 宝石改造を分離
+    // ===================================
+
+    let gemId = null;
+
+    const gemMatch = remaining.match(
+        /\[([^\]]+)\]$/
+    );
+
+    if(gemMatch)
+    {
+        const gemName = gemMatch[1];
+
+        const gems = itemData.filter(
+            item =>
+                item.大分類 === "宝石" &&
+                normalizeEquipmentText(
+                    item.装備名
+                ) === normalizeEquipmentText(
+                    gemName
+                )
+        );
+
+        if(gems.length !== 1)
+        {
+            return {
+                success: false,
+                reason: "宝石改造を特定できません",
+                candidates: gems
+            };
+        }
+
+        gemId = gems[0].id;
+
+        remaining = remaining.slice(
+            0,
+            gemMatch.index
+        );
+    }
+
+    // ===================================
+    // 超レア称号を分離
+    // ===================================
+
+    let superRareId = null;
+
+    const superRareCandidates =
+        superRareData
+            .filter(
+                item =>
+                    remaining.startsWith(
+                        item.超レア
+                    )
+            )
+            .sort(
+                (a, b) =>
+                    b.超レア.length -
+                    a.超レア.length
+            );
+
+    if(superRareCandidates.length > 0)
+    {
+        const selected =
+            superRareCandidates[0];
+
+        superRareId = selected.id;
+
+        remaining = remaining.slice(
+            selected.超レア.length
+        );
+    }
+
+    // ===================================
+    // 通常称号を分離
+    // ===================================
+
+    let title = "(無称号)";
+
+    const titleCandidates =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(
+                value =>
+                    value !== "(無称号)" &&
+                    remaining.startsWith(value)
+            )
+            .sort(
+                (a, b) =>
+                    b.length - a.length
+            );
+
+    if(titleCandidates.length > 0)
+    {
+        title = titleCandidates[0];
+
+        remaining = remaining.slice(
+            title.length
+        );
+    }
+
+    // ===================================
+    // 装備本体を照合
+    // ===================================
+
+    const equipmentCandidates =
+        itemData.filter(
+            item =>
+                item.大分類 !== "宝石" &&
+                normalizeEquipmentText(
+                    item.装備名
+                ) === normalizeEquipmentText(
+                    remaining
+                )
+        );
+
+    if(equipmentCandidates.length !== 1)
+    {
+        return {
+            success: false,
+            reason: "装備本体を特定できません",
+            remaining,
+            candidates: equipmentCandidates
+        };
+    }
+
+    // ===================================
+    // 解析成功
+    // ===================================
+
+    return {
+        success: true,
+
+        equipment: {
+            itemId:
+                equipmentCandidates[0].id,
+
+            superRareId,
+
+            title,
+
+            gemId
+        },
+
+        normalizedText:
+            normalized.normalizedText,
+
+        conditions:
+            normalized.conditions,
+
+        skillNotation:
+            normalized.skillNotation
+    };
+}
 // =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
