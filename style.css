@@ -4439,11 +4439,53 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     padding: 8px 0;
 }
 
+/* 戦闘能力値：PC表示 */
 .output-battle-stat-row {
     display: grid;
-    grid-template-columns: 110px 145px 65px 1fr;
+    grid-template-columns: 110px 145px 65px minmax(0, 1fr);
     align-items: center;
     column-gap: 8px;
+    row-gap: 4px;
+}
+
+/* 追加ダメージの補足値 */
+.output-battle-stat-value-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.output-battle-stat-value-container strong {
+    flex-shrink: 0;
+}
+
+.output-battle-stat-value-container .output-battle-stat-detail {
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* スマホ表示 */
+@media (max-width: 600px) {
+    .output-battle-stat-row {
+        grid-template-columns: 100px minmax(0, 1fr) 65px;
+        column-gap: 6px;
+        row-gap: 4px;
+    }
+
+    /* 保存値との比較は次の行 */
+    .output-battle-stat-comparison {
+        grid-column: 2 / -1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* 追加ダメージの補足値を折り返し可能に */
+    .output-battle-stat-value-container {
+        flex-wrap: wrap;
+        gap: 2px 5px;
+    }
 }
 
 .output-battle-stat-row > span:first-child {
