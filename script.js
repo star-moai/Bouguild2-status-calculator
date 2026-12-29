@@ -16773,6 +16773,38 @@ restoreEquipmentControlFocus(
         }
     );
 // =======================================
+// 装備検索：空欄Enterで閉じる
+// =======================================
+
+input.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.key !== "Enter" ||
+            event.isComposing ||
+            event.keyCode === 229 ||
+            input.value.trim() !== ""
+        )
+        {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        closeEquipmentSearch();
+
+        // 元の装備選択ボタンへ戻る
+        if(anchor.isConnected)
+        {
+            anchor.focus({
+                preventScroll: true
+            });
+        }
+    }
+);
+// =======================================
 // 装備検索：キーボード操作
 // =======================================
 
