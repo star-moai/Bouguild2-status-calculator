@@ -13043,6 +13043,60 @@ function calculateActiveSkillsFromIds(
     };
 }
 // =======================================
+// 戦闘能力値計算用の有効スキル判定
+// =======================================
+
+function calculateBattleActiveSkillsFromIds({
+    acquiredSkillIds,
+    level,
+    oppositeGenderCount,
+    attackCount
+})
+{
+    return calculateActiveSkillsFromIds(
+        acquiredSkillIds,
+        level,
+        {
+            oppositeGenderCount,
+            attackCount
+        }
+    );
+}
+// =======================================
+// 現在キャラクターの戦闘用スキル判定
+// =======================================
+
+function getCurrentBattleActiveSkills()
+{
+    // 装備枠同期後の獲得スキルを使用
+    const acquiredSkillIds =
+        state.acquiredSkillIds ?? [];
+
+    // 攻撃回数は一次判定済みのスキルで計算
+    const attackCountResult =
+        calculateCurrentAttackCount();
+
+    if(!attackCountResult)
+    {
+        return null;
+    }
+
+    return calculateBattleActiveSkillsFromIds({
+        acquiredSkillIds,
+
+        level:
+            state.level,
+
+        oppositeGenderCount:
+            state.partySettings
+                ?.oppositeGenderCount ?? 0,
+
+        attackCount:
+            attackCountResult.value
+    });
+}
+
+// =======================================
 // 現在の所持スキルの有効状態を更新
 // =======================================
 
