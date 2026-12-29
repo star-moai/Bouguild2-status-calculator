@@ -39532,6 +39532,16 @@ function updateAdditionalDamageOutput()
     label.textContent =
         "追加ダメージ";
 
+    // ===================================
+    // 計算結果と補足値を同じ列にまとめる
+    // ===================================
+
+    const valueContainer =
+        document.createElement("div");
+
+    valueContainer.className =
+        "output-battle-stat-value-container";
+
     const value =
         document.createElement("strong");
 
@@ -39547,94 +39557,88 @@ function updateAdditionalDamageOutput()
     detail.textContent =
         `(${baseText} × ${multiplierText}倍)`;
 
-// ===================================
-// スキル逆引きボタン
-// ===================================
-
-const skillButton =
-    createSkillReverseButton(
-        "追加ダメージ",
-        getAdditionalDamageSkills
+    valueContainer.append(
+        value,
+        detail
     );
 
-// ===================================
-// 表示
-// ===================================
+    // ===================================
+    // スキル逆引きボタン
+    // ===================================
 
-row.append(
-    label,
-    value,
-    detail,
-    skillButton
-);
+    const skillButton =
+        createSkillReverseButton(
+            "追加ダメージ",
+            getAdditionalDamageSkills
+        );
 
-// ===================================
-// 保存データとの比較表示
-// ===================================
+    // ===================================
+    // 表示
+    // ===================================
 
-const savedResult =
-    calculateSavedAdditionalDamage();
-
-if(savedResult)
-{
-    const comparison =
-        document.createElement("span");
-
-    comparison.className =
-        "output-battle-stat-comparison";
-
-// ===================================
-// 最終値の差分
-// ===================================
-
-const finalDifference =
-    calculateStatDifference(
-        result.value,
-        savedResult.value
+    row.append(
+        label,
+        valueContainer,
+        skillButton
     );
 
-// ===================================
-// 基本値の差分
-// ===================================
+    // ===================================
+    // 保存データとの比較表示
+    // ===================================
 
-const baseDifference =
-    calculateStatDifference(
-        result.base,
-        savedResult.base
-    );
+    const savedResult =
+        calculateSavedAdditionalDamage();
 
-// ===================================
-// 比較表示
-// ===================================
+    if(savedResult)
+    {
+        const comparison =
+            document.createElement("span");
 
-const savedBaseText =
-    savedResult.base >= 0
-        ? `+${savedResult.base}`
-        : String(savedResult.base);
+        comparison.className =
+            "output-battle-stat-comparison";
 
-const finalDiffText =
-    formatStatDifference(
-        finalDifference?.difference
-    );
+        // 最終値の差分
+        const finalDifference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
 
-const ratioText =
-    formatStatRatio(
-        finalDifference?.ratio
-    );
+        // 基本値の差分
+        const baseDifference =
+            calculateStatDifference(
+                result.base,
+                savedResult.base
+            );
 
-const baseDiffText =
-    formatStatDifference(
-        baseDifference?.difference
-    );
+        const savedBaseText =
+            savedResult.base >= 0
+                ? `+${savedResult.base}`
+                : String(savedResult.base);
 
-comparison.textContent =
-    `← ${savedResult.value} (${savedBaseText}) ` +
-    `[${finalDiffText} / ${ratioText} / 基本${baseDiffText}]`;
+        const finalDiffText =
+            formatStatDifference(
+                finalDifference?.difference
+            );
 
-    row.appendChild(
-        comparison
-    );
-}
+        const ratioText =
+            formatStatRatio(
+                finalDifference?.ratio
+            );
 
-area.appendChild(row);
+        const baseDiffText =
+            formatStatDifference(
+                baseDifference?.difference
+            );
+
+        comparison.textContent =
+            `← ${savedResult.value} (${savedBaseText}) ` +
+            `[${finalDiffText} / ${ratioText} / 基本${baseDiffText}]`;
+
+        row.appendChild(
+            comparison
+        );
+    }
+
+    area.appendChild(row);
 }
