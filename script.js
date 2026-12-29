@@ -29849,6 +29849,7 @@ function renderCharacterSaveManager(
     scrollTop = 0
 )
 {
+const renderStart = performance.now();
     const list =
         document.getElementById(
             "characterSaveSlotList"
@@ -30005,6 +30006,10 @@ function renderCharacterSaveManager(
     });
 
     list.scrollTop = scrollTop;
+recordPerformanceTime(
+    "保存整理：一覧再描画",
+    performance.now() - renderStart
+);
 }
 // =======================================
 // 保存名の入力画面
@@ -30967,7 +30972,8 @@ if(characterSlotSaveState.busy)
 characterSlotSaveState.busy = true;
 
 let success = false;
-
+// 保存処理の計測開始
+const saveMoveStart = performance.now();
 try
 {
     success =
@@ -30991,9 +30997,13 @@ try
 }
 finally
 {
+    recordPerformanceTime(
+        "保存整理：ロック・保存処理",
+        performance.now() - saveMoveStart
+    );
+
     characterSlotSaveState.busy = false;
 }
-
 if(!success)
 {
     // 保存失敗時は保存済みの状態に戻す
