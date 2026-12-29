@@ -13872,9 +13872,34 @@ const titleShortcuts = {
     "で": "伝説の",
     "お": "恐ろしい",
     "こ": "壊れた",
-    "な": "(無称号)"
+    "む": "(無称号)"
 };
+// =======================================
+// PC：Enterで通常称号検索を開く
+// =======================================
 
+titleSelect.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            !shouldAutoFocusSearch() ||
+            event.key !== "Enter" ||
+            event.isComposing ||
+            event.keyCode === 229
+        )
+        {
+            return;
+        }
+
+        event.preventDefault();
+
+        openNormalTitleSearch(
+            index,
+            titleSelect
+        );
+    }
+);
 titleSelect.addEventListener(
     "keydown",
     event =>
@@ -16112,6 +16137,192 @@ function searchNormalTitles(query)
                         .startsWith(keyword)
             )
     );
+}
+// =======================================
+// 通常称号の検索ポップアップ
+// =======================================
+
+function openNormalTitleSearch(
+    index,
+    anchor
+)
+{
+    // 既存の検索画面があれば閉じる
+    document.getElementById(
+        "normalTitleSearchPanel"
+    )?.remove();
+
+    const panel =
+        document.createElement("div");
+
+    panel.id =
+        "normalTitleSearchPanel";
+
+    panel.className =
+        "normal-title-search-panel";
+
+    const input =
+        document.createElement("input");
+
+    input.type = "text";
+
+    input.className =
+        "normal-title-search-input";
+
+    input.placeholder =
+        "通常称号を入力";
+
+    input.autocomplete = "off";
+
+    const results =
+        document.createElement("div");
+
+    results.className =
+        "normal-title-search-results";
+
+    // ===================================
+    // 検索結果を更新
+    // ===================================
+
+    function updateResults()
+    {
+        results.replaceChildren();
+
+        const matches =
+            searchNormalTitles(
+                input.value
+            );
+
+        matches.forEach(item =>
+        {
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+
+            button.className =
+                "normal-title-search-result";
+
+            button.textContent =
+                item.title;
+
+            button.addEventListener(
+                "click",
+                () =>
+                {
+                    // 称号を更新
+                    state.equipment[index].title =
+                        item.title;
+
+                    // 既存の装備計算を更新
+                    updateEquipmentCalculated();
+                    updateCorrectedEquipmentStats();
+
+                    panel.remove();
+
+                    // 装備本体へフォーカス
+                    restoreEquipmentControlFocus(
+                        index,
+                        ".normal-equipment-picker"
+                    );
+                }
+            );
+
+            results.appendChild(button);
+        });
+    }
+
+    // ===================================
+    // キーボード操作
+    // ===================================
+
+    input.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(
+                event.isComposing ||
+                event.keyCode === 229
+            )
+            {
+                return;
+            }
+
+            if(event.key === "Escape")
+            {
+                event.preventDefault();
+
+                panel.remove();
+
+                restoreEquipmentControlFocus(
+                    index,
+                    ".normal-equipment-title"
+                );
+
+                return;
+            }
+
+            if(event.key === "Enter")
+            {
+                const matches =
+                    searchNormalTitles(
+                        input.value
+                    );
+
+                if(matches.length === 1)
+                {
+                    event.preventDefault();
+
+                    results.querySelector(
+                        ".normal-title-search-result"
+                    )?.click();
+                }
+            }
+        }
+    );
+
+    input.addEventListener(
+        "input",
+        updateResults
+    );
+
+    // ===================================
+    // ポップアップを構築
+    // ===================================
+
+    panel.append(
+        input,
+        results
+    );
+
+    document.body.appendChild(panel);
+
+    // ===================================
+    // 表示位置
+    // ===================================
+
+    const rect =
+        anchor.getBoundingClientRect();
+
+    panel.style.position = "fixed";
+
+    panel.style.left =
+        `${Math.max(8, rect.left)}px`;
+
+    panel.style.top =
+        `${Math.min(
+            window.innerHeight - 250,
+            rect.bottom + 4
+        )}px`;
+
+    updateResults();
+
+    if(shouldAutoFocusSearch())
+    {
+        input.focus({
+            preventScroll: true
+        });
+    }
 }
 // =======================================
 // 魔造素材：指定項目へフォーカス
