@@ -20624,25 +20624,80 @@ function updateBaseStatBonusDisplays()
     );
 }
 // =======================================
-// 出力タブ：行動率・基本能力値
+// 出力タブ：各項目の更新・処理時間計測
 // =======================================
 
 function updateCharacterBasicOutput()
 {
-    updateOutputActionRates();
-    updateOutputBaseStats();
-    updateMaxHPOutput();
-    updateAttackPowerOutput();
-    updateAccuracyOutput();
-    updateAttackCountOutput();
-    updateCriticalRateOutput();
-    updateDefenseOutput();
-    updateEvasionOutput();
-    updateMagicAttackOutput();
-    updateMagicHealingOutput();
-    updateMagicDefenseOutput();
-    updateTrapDisarmOutput();
-    updateAdditionalDamageOutput();
+    measurePerformance(
+        "出力：行動率",
+        () => updateOutputActionRates()
+    );
+
+    measurePerformance(
+        "出力：基本能力値",
+        () => updateOutputBaseStats()
+    );
+
+    measurePerformance(
+        "出力：最大HP",
+        () => updateMaxHPOutput()
+    );
+
+    measurePerformance(
+        "出力：攻撃力",
+        () => updateAttackPowerOutput()
+    );
+
+    measurePerformance(
+        "出力：命中精度",
+        () => updateAccuracyOutput()
+    );
+
+    measurePerformance(
+        "出力：攻撃回数",
+        () => updateAttackCountOutput()
+    );
+
+    measurePerformance(
+        "出力：必殺率",
+        () => updateCriticalRateOutput()
+    );
+
+    measurePerformance(
+        "出力：防御力",
+        () => updateDefenseOutput()
+    );
+
+    measurePerformance(
+        "出力：回避能力",
+        () => updateEvasionOutput()
+    );
+
+    measurePerformance(
+        "出力：魔法攻撃力",
+        () => updateMagicAttackOutput()
+    );
+
+    measurePerformance(
+        "出力：魔法回復量",
+        () => updateMagicHealingOutput()
+    );
+
+    measurePerformance(
+        "出力：魔法防御力",
+        () => updateMagicDefenseOutput()
+    );
+
+    measurePerformance(
+        "出力：罠解除能力",
+        () => updateTrapDisarmOutput()
+    );
+
+    measurePerformance(
+        "出力：追加ダメージ",
+        () => updateAdditionalDamageOutput()
+    );
 }
 // =======================================
 // 行動率の表示
