@@ -4439,6 +4439,13 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     padding: 8px 0;
 }
 
+.output-battle-stat-row {
+    display: grid;
+    grid-template-columns: 110px 145px 65px 1fr;
+    align-items: center;
+    column-gap: 8px;
+}
+
 .output-battle-stat-row > span:first-child {
     min-width: 110px;
 }
