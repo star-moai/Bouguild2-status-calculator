@@ -18739,6 +18739,7 @@ function updateCharacterBasicOutput()
 {
     updateOutputActionRates();
     updateOutputBaseStats();
+    updateAttackPowerOutput();
     updateAttackCountOutput();
     updateCriticalRateOutput();
     updateDefenseOutput();
@@ -24883,6 +24884,12 @@ function updateCurrentSaveSlotDisplay()
     }
 
     // 紐づきスロットの変更を比較表示に反映
+if(
+    document.getElementById("outputAttackPower")
+)
+{
+    updateAttackPowerOutput();
+}
 if(
     document.getElementById("outputAttackCount")
 )
@@ -36490,6 +36497,30 @@ function getMagicAttackSkills()
     });
 }
 // =======================================
+// 攻撃力の関連スキル
+// =======================================
+
+function getAttackPowerSkills()
+{
+    return skillData.filter(skill =>
+    {
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        return (
+            categories.includes("成長スキル") ||
+            categories.includes("攻撃への変換") ||
+            categories.includes("格闘スキル") ||
+            (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "攻撃力"
+            )
+        );
+    });
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -36809,6 +36840,23 @@ function formatMagicDefenseRawValue(result)
     return ` (${result.rawValue})`;
 }
 function formatMagicAttackRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
+// =======================================
+// 攻撃力：下限補正前の参考値
+// =======================================
+
+function formatAttackPowerRawValue(result)
 {
     if(
         !result ||
@@ -37539,6 +37587,113 @@ function updateMagicAttackOutput()
         comparison.textContent =
             `← ${savedResult.value}` +
             formatMagicAttackRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 攻撃力の出力表示
+// =======================================
+
+function updateAttackPowerOutput()
+{
+    const area =
+        document.getElementById(
+            "outputAttackPower"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentAttackPower();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "攻撃力";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const rawText =
+        formatAttackPowerRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    const skillButton =
+        createSkillReverseButton(
+            "攻撃力",
+            getAttackPowerSkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // ===================================
+    // 保存値との比較
+    // ===================================
+
+    const savedResult =
+        calculateSavedAttackPower();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatAttackPowerRawValue(savedResult) +
             ` [${formatStatDifference(
                 difference?.difference
             )} / ${formatStatRatio(
