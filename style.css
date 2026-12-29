@@ -4616,3 +4616,49 @@ body.split-view-active #splitOverwriteButton:focus-visible {
         grid-row: auto;
     }
 }
+/* =======================================
+   通常称号検索ポップアップ
+======================================= */
+
+.normal-title-search-panel {
+    z-index: 10000;
+    width: 220px;
+    max-width: calc(100vw - 16px);
+    padding: 8px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #b7c6dd;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.normal-title-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+    margin-bottom: 6px;
+    border: 1px solid #93b4e8;
+    border-radius: 4px;
+}
+
+.normal-title-search-results {
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.normal-title-search-result {
+    display: block;
+    width: 100%;
+    padding: 7px 8px;
+    text-align: left;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.normal-title-search-result:hover,
+.normal-title-search-result:focus-visible {
+    background: #e8f0fe;
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+}
