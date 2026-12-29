@@ -13491,6 +13491,31 @@ function getActiveEquipmentSlotCount()
     );
 }
 // =======================================
+// 装備ドラッグ：スクロール対象を取得
+// =======================================
+
+function getEquipmentDragScrollTarget(area)
+{
+    // 分割表示では入力パネルをスクロール
+    const inputPanel = area.closest(
+        ".view-panel"
+    );
+
+    if(
+        inputPanel &&
+        inputPanel.scrollHeight >
+            inputPanel.clientHeight &&
+        getComputedStyle(inputPanel).overflowY !== "visible"
+    )
+    {
+        return inputPanel;
+    }
+
+    // 通常表示ではページ全体
+    return document.scrollingElement ||
+        document.documentElement;
+}
+// =======================================
 // 通常装備：ドラッグ並べ替え
 // =======================================
 
@@ -13522,11 +13547,24 @@ function initializeEquipmentDrag(handle, row, area)
         const pointerId = event.pointerId;
         const startY = event.clientY;
 
-        let pointerY = startY;
-        let to = from;
-        let active = true;
-        let frameId = null;
+let pointerY = startY;
+let to = from;
+let active = true;
+let frameId = null;
 
+// 自動スクロール
+const scrollTarget =
+    getEquipmentDragScrollTarget(area);
+
+const isPageScroll =
+    scrollTarget === document.scrollingElement ||
+    scrollTarget === document.documentElement;
+
+let scrollFrameId = null;
+let lastScrollTime = null;
+let scrollStartTime = null;
+let scrollDirection = 0;
+        
         const positions = rows.map(r =>
         {
             const rect = r.getBoundingClientRect();
@@ -13543,7 +13581,113 @@ function initializeEquipmentDrag(handle, row, area)
         row.classList.add("equipment-dragging");
 
         handle.setPointerCapture(pointerId);
+// =======================================
+// ドラッグ中の自動スクロール
+// =======================================
 
+function autoScroll(timestamp)
+{
+    if(!active)
+    {
+        return;
+    }
+
+    const rect = isPageScroll
+        ? {
+            top: 0,
+            bottom: window.innerHeight
+        }
+        : scrollTarget.getBoundingClientRect();
+
+    const edgeSize = 80;
+
+    let direction = 0;
+    let intensity = 0;
+
+    if(pointerY < rect.top + edgeSize)
+    {
+        direction = -1;
+
+        intensity = Math.min(
+            1,
+            (rect.top + edgeSize - pointerY) /
+                edgeSize
+        );
+    }
+    else if(pointerY > rect.bottom - edgeSize)
+    {
+        direction = 1;
+
+        intensity = Math.min(
+            1,
+            (pointerY - (rect.bottom - edgeSize)) /
+                edgeSize
+        );
+    }
+
+    if(direction === 0)
+    {
+        scrollDirection = 0;
+        scrollStartTime = null;
+        lastScrollTime = null;
+
+        scrollFrameId =
+            requestAnimationFrame(autoScroll);
+
+        return;
+    }
+
+    if(scrollDirection !== direction)
+    {
+        scrollDirection = direction;
+        scrollStartTime = timestamp;
+        lastScrollTime = timestamp;
+    }
+
+    const elapsed =
+        timestamp - scrollStartTime;
+
+    const deltaTime = Math.min(
+        50,
+        timestamp - lastScrollTime
+    );
+
+    lastScrollTime = timestamp;
+
+    // 端への近さと継続時間で加速
+    const acceleration = Math.min(
+        3,
+        1 + elapsed / 1500
+    );
+
+    const speed =
+        (4 + 18 * intensity) *
+        acceleration;
+
+    const scrollAmount =
+        direction *
+        speed *
+        (deltaTime / 16.67);
+
+    if(isPageScroll)
+    {
+        window.scrollBy(
+            0,
+            scrollAmount
+        );
+    }
+    else
+    {
+        scrollTarget.scrollTop +=
+            scrollAmount;
+    }
+
+    // スクロールに合わせて移動先を更新
+    updateVisual();
+
+    scrollFrameId =
+        requestAnimationFrame(autoScroll);
+}
         function updateVisual()
         {
             if(!active)
@@ -13565,10 +13709,17 @@ function initializeEquipmentDrag(handle, row, area)
                     continue;
                 }
 
-                if(pointerY > positions[i].center)
-                {
-                    targetIndex++;
-                }
+const currentRect =
+    rows[i].getBoundingClientRect();
+
+const currentCenter =
+    currentRect.top +
+    currentRect.height / 2;
+
+if(pointerY > currentCenter)
+{
+    targetIndex++;
+}
             }
 
             to = Math.max(
@@ -13630,7 +13781,12 @@ function initializeEquipmentDrag(handle, row, area)
             {
                 cancelAnimationFrame(frameId);
             }
-
+// 自動スクロール停止
+if(scrollFrameId !== null)
+{
+    cancelAnimationFrame(scrollFrameId);
+    scrollFrameId = null;
+}
             handle.removeEventListener("pointermove", onMove);
             handle.removeEventListener("pointerup", finish);
             handle.removeEventListener("pointercancel", cancel);
@@ -13672,7 +13828,12 @@ function initializeEquipmentDrag(handle, row, area)
             {
                 cancelAnimationFrame(frameId);
             }
-
+// 自動スクロール停止
+if(scrollFrameId !== null)
+{
+    cancelAnimationFrame(scrollFrameId);
+    scrollFrameId = null;
+}
             handle.removeEventListener("pointermove", onMove);
             handle.removeEventListener("pointerup", finish);
             handle.removeEventListener("pointercancel", cancel);
@@ -13687,6 +13848,9 @@ function initializeEquipmentDrag(handle, row, area)
         handle.addEventListener("pointermove", onMove);
         handle.addEventListener("pointerup", finish);
         handle.addEventListener("pointercancel", cancel);
+// 自動スクロール開始
+scrollFrameId =
+    requestAnimationFrame(autoScroll);
     });
 }
 
