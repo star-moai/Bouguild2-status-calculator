@@ -12101,6 +12101,10 @@ function synchronizeEquipmentSkillsAndSlotsForContext(
 // スキルが装備枠数を変化させる場合も整合性を取る。
 function synchronizeEquipmentSkillsAndSlots()
 {
+const performanceStart = performance.now();
+
+try
+{
     updateEquipmentCalculated();
     state.equipmentSlots = 0;
     const seen = new Set();
@@ -12134,6 +12138,14 @@ function synchronizeEquipmentSkillsAndSlots()
     updateAcquiredSkills();
     updateActiveSkills();
     updateEquipmentSlotDisplay();
+}
+finally
+{
+    recordPerformanceTime(
+        "装備枠・スキル再計算",
+        performance.now() - performanceStart
+    );
+}
 }
 
 function updateEquipmentSlots()
@@ -13978,6 +13990,10 @@ function recordPerformanceTime(name, elapsed)
 
 function updateNormalEquipmentArea(recalculate = true)
 {
+const performanceStart = performance.now();
+
+try
+{
 if(recalculate)
 {
     measurePerformance(
@@ -14736,6 +14752,14 @@ performanceDebug.records.set(
     "装備欄DOM再生成",
     renderRecord
 );
+}
+finally
+{
+    recordPerformanceTime(
+        "装備欄全体更新",
+        performance.now() - performanceStart
+    );
+}
     
 }
 // =======================================
@@ -19767,6 +19791,10 @@ function calculateCorrectedEquipmentFromContext(
 
 function updateCorrectedEquipmentStats()
 {
+const performanceStart = performance.now();
+
+try
+{
     // ===================================
     // 通常装備
     // ===================================
@@ -19815,6 +19843,14 @@ updateEquipmentBattleStats();
 
 // 出力タブの基本情報を更新
 updateCharacterBasicOutput();
+}
+finally
+{
+    recordPerformanceTime(
+        "装備能力値補正",
+        performance.now() - performanceStart
+    );
+}
 }
 // =======================================
 // 小数を最低1桁表示
