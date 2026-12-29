@@ -17279,6 +17279,127 @@ async function recognizeGameScreenshot(file)
     return result.data.text;
 }
 // =======================================
+// OCR：装備認識結果の一覧表示
+// =======================================
+
+function renderGameOCRReview(analysisResult)
+{
+    const summary =
+        document.getElementById(
+            "gameOCRReviewSummary"
+        );
+
+    const list =
+        document.getElementById(
+            "gameOCRReviewList"
+        );
+
+    if(!summary || !list)
+    {
+        return;
+    }
+
+    list.replaceChildren();
+
+    const items =
+        analysisResult.equipmentList ?? [];
+
+    const counts = {
+        matched: 0,
+        candidate: 0,
+        ambiguous: 0,
+        notFound: 0
+    };
+
+    items.forEach(item =>
+    {
+        const status =
+            item.analysis.status;
+
+        if(
+            Object.prototype.hasOwnProperty.call(
+                counts,
+                status
+            )
+        )
+        {
+            counts[status]++;
+        }
+    });
+
+    summary.textContent =
+        `認識 ${items.length}件 / ` +
+        `一致 ${counts.matched}件 / ` +
+        `候補 ${counts.candidate}件 / ` +
+        `複数候補 ${counts.ambiguous}件 / ` +
+        `未特定 ${counts.notFound}件`;
+
+    // ===================================
+    // 装備ごとの表示
+    // ===================================
+
+    items.forEach(item =>
+    {
+        const analysis =
+            item.analysis;
+
+        const row =
+            document.createElement("div");
+
+        row.className =
+            "game-ocr-review-row";
+
+        row.dataset.status =
+            analysis.status;
+
+        // 装備番号
+        const number =
+            document.createElement("strong");
+
+        number.className =
+            "game-ocr-review-number";
+
+        number.textContent =
+            `装備 ${item.index}`;
+
+        // 認識した文字列
+        const text =
+            document.createElement("div");
+
+        text.className =
+            "game-ocr-review-text";
+
+        text.textContent =
+            item.originalText;
+
+        // 判定
+        const status =
+            document.createElement("span");
+
+        status.className =
+            "game-ocr-review-status";
+
+        const statusLabels = {
+            matched: "一致",
+            candidate: "候補あり",
+            ambiguous: "複数候補",
+            notFound: "未特定"
+        };
+
+        status.textContent =
+            statusLabels[analysis.status] ??
+            "要確認";
+
+        row.append(
+            number,
+            status,
+            text
+        );
+
+        list.appendChild(row);
+    });
+}
+// =======================================
 // OCR：テスト画面の初期化
 // =======================================
 
@@ -17357,6 +17478,10 @@ const analysisResult =
 
 const analysis =
     analysisResult.equipmentList;
+// 装備認識結果を画面に表示
+renderGameOCRReview(
+    analysisResult
+);
                 
 console.log(
     "装備解析件数:",
