@@ -20629,6 +20629,10 @@ function updateBaseStatBonusDisplays()
 
 function updateCharacterBasicOutput()
 {
+console.trace(
+    "updateCharacterBasicOutput 呼び出し元"
+);
+
     measurePerformance(
         "出力：行動率",
         () => updateOutputActionRates()
@@ -28224,6 +28228,9 @@ characterSlotSaveState.busy = true;
 
 function updateCurrentSaveSlotDisplay()
 {
+console.trace(
+    "updateCurrentSaveSlotDisplay 呼び出し元"
+);
     // 保存スロットの変更を基本能力値の比較に反映
     if(
         document.getElementById("outputBaseStats")
@@ -41307,6 +41314,9 @@ if(difference?.difference !== 0)
 
 function updateMaxHPOutput()
 {
+console.trace(
+    "updateMaxHPOutput 呼び出し元"
+);
     const area =
         document.getElementById(
             "outputMaxHP"
