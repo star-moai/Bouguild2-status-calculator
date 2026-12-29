@@ -4504,16 +4504,6 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     font-size: 13px;
 }
 
-/* 基本能力値の比較表示 */
-.output-base-stat-row
-.output-battle-stat-comparison {
-    font-size: 12px;
-    font-weight: normal;
-    color: #8898b3;
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
 /* =======================================
    出力：保存データとの比較表示
 ======================================= */
@@ -4570,30 +4560,51 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     font-size: 12px;
     white-space: nowrap;
 }
-/* 基本能力値の行 */
+/* =======================================
+   出力タブ：基本能力値の整列（最終定義）
+   既存の入力タブ用 .base-stat-row には影響させない
+======================================= */
 .output-base-stat-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 90px minmax(130px, max-content) minmax(0, 1fr);
+    align-items: baseline;
     column-gap: 12px;
-    row-gap: 4px;
+    row-gap: 3px;
+    margin-bottom: 10px;
+    min-width: 0;
 }
-
-/* 現在値の表示領域 */
-.output-base-stat-values {
+.output-base-stat-row .output-base-stat-name {
+    grid-column: 1;
+    white-space: nowrap;
+}
+.output-base-stat-row .output-base-stat-values {
+    grid-column: 2;
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 5px;
     flex-wrap: wrap;
+    min-width: 0;
 }
-
-/* 保存値との比較 */
-.output-base-stat-row
-.output-battle-stat-comparison {
+.output-base-stat-row .output-battle-stat-comparison {
+    grid-column: 3;
+    margin-left: 0;
+    min-width: 0;
     font-size: 12px;
     font-weight: normal;
     color: #8898b3;
     white-space: normal;
     overflow-wrap: anywhere;
-    flex: 0 1 auto;
+}
+@media (max-width: 600px) {
+    .output-base-stat-row {
+        grid-template-columns: 38px minmax(0, 1fr);
+        column-gap: 8px;
+    }
+    .output-base-stat-row .output-base-stat-values {
+        grid-column: 2;
+    }
+    .output-base-stat-row .output-battle-stat-comparison {
+        grid-column: 2;
+        grid-row: auto;
+    }
 }
