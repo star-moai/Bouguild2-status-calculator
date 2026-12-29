@@ -18759,6 +18759,7 @@ function updateCharacterBasicOutput()
     updateOutputActionRates();
     updateOutputBaseStats();
     updateAttackPowerOutput();
+    updateAccuracyOutput();
     updateAttackCountOutput();
     updateCriticalRateOutput();
     updateDefenseOutput();
@@ -25525,6 +25526,12 @@ if(
 )
 {
     updateAttackPowerOutput();
+}
+if(
+    document.getElementById("outputAccuracy")
+)
+{
+    updateAccuracyOutput();
 }
 if(
     document.getElementById("outputAttackCount")
@@ -37157,6 +37164,30 @@ function getAttackPowerSkills()
     });
 }
 // =======================================
+// 命中精度の関連スキル
+// =======================================
+
+function getAccuracySkills()
+{
+    return skillData.filter(skill =>
+    {
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        return (
+            categories.includes("成長スキル") ||
+            categories.includes("命中への変換") ||
+            Number(skill.id) === 11109 ||
+            (skill.効果詳細 ?? []).some(
+                effect =>
+                    effect.対象 === "命中精度"
+            )
+        );
+    });
+}
+// =======================================
 // 戦闘能力値の差分計算
 // =======================================
 
@@ -37493,6 +37524,23 @@ function formatMagicAttackRawValue(result)
 // =======================================
 
 function formatAttackPowerRawValue(result)
+{
+    if(
+        !result ||
+        !Number.isFinite(result.rawValue) ||
+        result.rawValue >= 1
+    )
+    {
+        return "";
+    }
+
+    return ` (${result.rawValue})`;
+}
+// =======================================
+// 命中精度：下限補正前の参考値
+// =======================================
+
+function formatAccuracyRawValue(result)
 {
     if(
         !result ||
@@ -38330,6 +38378,113 @@ function updateAttackPowerOutput()
         comparison.textContent =
             `← ${savedResult.value}` +
             formatAttackPowerRawValue(savedResult) +
+            ` [${formatStatDifference(
+                difference?.difference
+            )} / ${formatStatRatio(
+                difference?.ratio
+            )}]`;
+
+        row.appendChild(comparison);
+    }
+
+    area.appendChild(row);
+}
+// =======================================
+// 命中精度の出力表示
+// =======================================
+
+function updateAccuracyOutput()
+{
+    const area =
+        document.getElementById(
+            "outputAccuracy"
+        );
+
+    if(!area)
+    {
+        return;
+    }
+
+    const result =
+        calculateCurrentAccuracy();
+
+    area.replaceChildren();
+
+    if(!result)
+    {
+        return;
+    }
+
+    const row =
+        document.createElement("div");
+
+    row.className =
+        "output-battle-stat-row";
+
+    const label =
+        document.createElement("span");
+
+    label.textContent = "命中精度";
+
+    const value =
+        document.createElement("strong");
+
+    value.textContent =
+        String(result.value);
+
+    const rawText =
+        formatAccuracyRawValue(result);
+
+    if(rawText)
+    {
+        const raw =
+            document.createElement("span");
+
+        raw.className =
+            "output-attack-count-raw";
+
+        raw.textContent =
+            rawText;
+
+        value.appendChild(raw);
+    }
+
+    const skillButton =
+        createSkillReverseButton(
+            "命中精度",
+            getAccuracySkills
+        );
+
+    row.append(
+        label,
+        value,
+        skillButton
+    );
+
+    // ===================================
+    // 保存値との比較
+    // ===================================
+
+    const savedResult =
+        calculateSavedAccuracy();
+
+    if(savedResult)
+    {
+        const difference =
+            calculateStatDifference(
+                result.value,
+                savedResult.value
+            );
+
+        const comparison =
+            document.createElement("span");
+
+        comparison.className =
+            "output-battle-stat-comparison";
+
+        comparison.textContent =
+            `← ${savedResult.value}` +
+            formatAccuracyRawValue(savedResult) +
             ` [${formatStatDifference(
                 difference?.difference
             )} / ${formatStatRatio(
