@@ -16675,17 +16675,42 @@ function findSimilarOCREquipmentNames(
         const keywordLength =
             Array.from(normalizedKeyword).length;
 
-        const namePrefix =
-            Array.from(name)
-                .slice(0, keywordLength)
-                .join("");
+// ===================================
+// OCR：文字抜けも考慮した類似度
+// ===================================
 
-        const distance =
-            calculateOCRTextDistance(
-                normalizedKeyword,
-                namePrefix
-            );
+const nameChars =
+    Array.from(name);
 
+let distance = Infinity;
+
+// 検索文字列と同じ長さの前方部分に加え、
+// 1〜2文字長い部分も比較する
+for(
+    let extra = 0;
+    extra <= 2;
+    extra++
+)
+{
+    const prefix =
+        nameChars
+            .slice(
+                0,
+                keywordLength + extra
+            )
+            .join("");
+
+    const currentDistance =
+        calculateOCRTextDistance(
+            normalizedKeyword,
+            prefix
+        );
+
+    distance = Math.min(
+        distance,
+        currentDistance
+    );
+}
         // 許容する文字の違い
         const maxDistance =
             keywordLength >= 8
