@@ -13805,7 +13805,25 @@ row.insertBefore(
 
 const titleSelect =
     document.createElement("select");
+// =======================================
+// 通常称号：PC用検索入力
+// =======================================
 
+const titleSearchInput =
+    document.createElement("input");
+
+titleSearchInput.type = "text";
+
+titleSearchInput.className =
+    "normal-equipment-title-search";
+
+titleSearchInput.placeholder =
+    "称号を入力";
+
+titleSearchInput.autocomplete = "off";
+
+titleSearchInput.hidden = true;
+            
 titleSelect.className =
     "normal-equipment-title";
 
@@ -13931,7 +13949,98 @@ titleSelect.addEventListener(
 
 // 装備枠へ追加
 row.appendChild(titleSelect);
-            
+
+// 検索入力を通常称号の隣に追加
+row.insertBefore(
+    titleSearchInput,
+    titleSelect.nextSibling
+);
+
+// PCで通常称号を操作すると検索入力に切り替え
+titleSelect.addEventListener(
+    "focus",
+    () =>
+    {
+        if(!shouldAutoFocusSearch())
+        {
+            return;
+        }
+
+        titleSelect.hidden = true;
+        titleSearchInput.hidden = false;
+
+        titleSearchInput.value = "";
+
+        titleSearchInput.focus({
+            preventScroll: true
+        });
+    }
+);
+// =======================================
+// 通常称号：検索確定
+// =======================================
+
+titleSearchInput.addEventListener(
+    "keydown",
+    event =>
+    {
+        if(
+            event.isComposing ||
+            event.keyCode === 229
+        )
+        {
+            return;
+        }
+
+        // Escapeでキャンセル
+        if(event.key === "Escape")
+        {
+            event.preventDefault();
+
+            titleSearchInput.hidden = true;
+            titleSelect.hidden = false;
+
+            titleSelect.focus();
+            return;
+        }
+
+        if(event.key !== "Enter")
+        {
+            return;
+        }
+
+        event.preventDefault();
+
+        const matches =
+            searchNormalTitles(
+                titleSearchInput.value
+            );
+
+        // 候補が1件のときだけ確定
+        if(matches.length !== 1)
+        {
+            return;
+        }
+
+        const selectedTitle =
+            matches[0].title;
+
+        titleSelect.value =
+            selectedTitle;
+
+        // 検索入力を閉じる
+        titleSearchInput.hidden = true;
+        titleSelect.hidden = false;
+
+        // 既存の称号変更処理を呼び出す
+        titleSelect.dispatchEvent(
+            new Event(
+                "change",
+                { bubbles: true }
+            )
+        );
+    }
+);            
 // 装備種の直前に通常称号を配置
 row.insertBefore(
     titleSelect,
@@ -16020,6 +16129,80 @@ function restoreEquipmentControlFocus(
             preventScroll: true
         });
     }
+}
+// =======================================
+// 通常称号の検索データ
+// =======================================
+
+const NORMAL_TITLE_SEARCH_DATA = [
+    {
+        title: "最低な",
+        words: ["さいていな", "最低な"]
+    },
+    {
+        title: "臭い",
+        words: ["くさい", "臭い"]
+    },
+    {
+        title: "(無称号)",
+        words: [
+            "むしょうごう",
+            "無称号",
+            "(無称号)"
+        ]
+    },
+    {
+        title: "名工の",
+        words: ["めいこうの", "名工の"]
+    },
+    {
+        title: "魔性の",
+        words: ["ましょうの", "魔性の"]
+    },
+    {
+        title: "宿った",
+        words: ["やどった", "宿った"]
+    },
+    {
+        title: "伝説の",
+        words: ["でんせつの", "伝説の"]
+    },
+    {
+        title: "恐ろしい",
+        words: ["おそろしい", "恐ろしい"]
+    },
+    {
+        title: "壊れた",
+        words: ["こわれた", "壊れた"]
+    }
+];
+
+// =======================================
+// 通常称号の検索
+// =======================================
+
+function searchNormalTitles(query)
+{
+    const keyword =
+        String(query ?? "")
+            .trim()
+            .normalize("NFKC")
+            .toLowerCase();
+
+    if(!keyword)
+    {
+        return NORMAL_TITLE_SEARCH_DATA;
+    }
+
+    return NORMAL_TITLE_SEARCH_DATA.filter(
+        item =>
+            item.words.some(
+                word =>
+                    word.normalize("NFKC")
+                        .toLowerCase()
+                        .startsWith(keyword)
+            )
+    );
 }
 // =======================================
 // 魔造素材：指定項目へフォーカス
