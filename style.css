@@ -787,8 +787,14 @@ select[hidden] {
     cursor: pointer;
 }
 
-.equipment-search-result:hover,
+.equipment-search-result:hover {
+    background: #e8f0fe;
+}
+
+/* キーボードで選択中の装備候補 */
 .equipment-search-result:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
     background: #e8f0fe;
 }
 
