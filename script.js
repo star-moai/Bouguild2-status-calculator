@@ -21432,7 +21432,26 @@ function calculateAccuracyFromValues({
     const accuracyConditionMet =
         beforeCondition >=
         attackPowerValue * 2;
+// ===================================
+// 命中条件付きスキルの最終判定
+// ===================================
 
+const accuracySkillStatus =
+    calculateActiveSkillsFromIds(
+        [...activeIds].filter(
+            id =>
+                id === 61082 ||
+                id === 61083
+        ),
+        lv,
+        {
+            accuracyBeforeCondition:
+                beforeCondition,
+
+            attackPower:
+                attackPowerValue
+        }
+    );
     const conditionalSkillIds = [];
 
     if(accuracyConditionMet)
@@ -21449,13 +21468,12 @@ function calculateAccuracyFromValues({
                 continue;
             }
 
-            if(
-                !activeIds.has(id) ||
-                lv < 30
-            )
-            {
-                continue;
-            }
+if(
+    !accuracySkillStatus.active.includes(id)
+)
+{
+    continue;
+}
 
             let applied = false;
 
@@ -21551,6 +21569,7 @@ function calculateAccuracyFromValues({
         beforeCondition,
         attackPowerValue,
         accuracyConditionMet,
+        accuracySkillStatus,
 
         conditionalMultiplier,
         conditionalSkillIds,
