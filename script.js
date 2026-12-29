@@ -19823,26 +19823,30 @@ try
         }
     );
 
-// ===================================
-// 固有装備の補正後値を更新
-// ===================================
+measurePerformance(
+    "固有装備能力値補正",
+    () => updateCorrectedFixedEquipmentStats()
+);
 
-updateCorrectedFixedEquipmentStats();
+measurePerformance(
+    "基本能力値補正集計",
+    () => updateEquipmentBaseStatBonuses()
+);
 
-// ===================================
-// 基本能力値補正を更新
-// ===================================
+measurePerformance(
+    "基本能力値表示",
+    () => updateBaseStatBonusDisplays()
+);
 
-updateEquipmentBaseStatBonuses();
+measurePerformance(
+    "装備戦闘能力値集計",
+    () => updateEquipmentBattleStats()
+);
 
-// キャラメイク画面に反映
-updateBaseStatBonusDisplays();
-
-// 装備戦闘能力値と格闘状態を更新
-updateEquipmentBattleStats();
-
-// 出力タブの基本情報を更新
-updateCharacterBasicOutput();
+measurePerformance(
+    "キャラクター基本情報表示",
+    () => updateCharacterBasicOutput()
+);
 }
 finally
 {
