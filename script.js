@@ -21155,6 +21155,393 @@ else if(
     };
 }
 // =======================================
+// 命中精度の独立計算
+// =======================================
+
+function calculateAccuracyFromValues({
+    level,
+    raceName,
+    strength,
+    agility,
+    jobMultiplier,
+    equipmentAccuracy,
+    equipmentAttack,
+    magicAttack,
+    magicHealing,
+    defense,
+    attackPower,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        strength,
+        agility,
+        jobMultiplier,
+        equipmentAccuracy,
+        equipmentAttack,
+        magicAttack,
+        magicHealing,
+        defense,
+        attackPower
+    ].map(Number);
+
+    if(numbers.some(x => !Number.isFinite(x)))
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        str,
+        agi,
+        jobFactor,
+        equipmentValue,
+        equipmentAttackValue,
+        magicAttackValue,
+        magicHealingValue,
+        defenseValue,
+        attackPowerValue
+    ] = numbers;
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let talentBonus = 0;
+    let skillAddition = 0;
+
+    let magicAttackConversionRate = 0;
+    let healingConversionRate = 0;
+    let defenseConversionRate = 0;
+
+    let statMultiplier = 1;
+    let conditionalMultiplier = 1;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        if(!activeIds.has(Number(skill.id)))
+        {
+            return;
+        }
+
+        const skillId =
+            Number(skill.id);
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // 才能・無能補正
+            if(
+                effect.対象 === "命中精度" &&
+                categories.includes("才能スキル")
+            )
+            {
+                talentBonus += effectValue;
+            }
+
+            // ステータス加算
+            else if(
+                effect.対象 === "命中精度" &&
+                categories.includes("ステータス加算")
+            )
+            {
+                skillAddition += effectValue;
+            }
+
+            // 魔法攻撃力からの変換
+            else if(
+                categories.includes("命中への変換") &&
+                effect.対象 === "魔攻変換"
+            )
+            {
+                magicAttackConversionRate +=
+                    effectValue;
+            }
+
+            // 魔法回復量からの変換
+            else if(
+                categories.includes("命中への変換") &&
+                effect.対象 === "回復変換"
+            )
+            {
+                healingConversionRate +=
+                    effectValue;
+            }
+
+            // 防御力からの変換
+            else if(
+                categories.includes("命中への変換") &&
+                effect.対象 === "防御変換"
+            )
+            {
+                defenseConversionRate +=
+                    effectValue;
+            }
+
+            // ステータス倍率
+            else if(
+                effect.対象 === "命中精度" &&
+                categories.includes("ステータス倍率")
+            )
+            {
+                // 条件付きスキルは後で処理
+                if(
+                    skillId === 61082 ||
+                    skillId === 61083
+                )
+                {
+                    return;
+                }
+
+                if(effect.修飾タイプ === "乗算")
+                {
+                    statMultiplier *= effectValue;
+                }
+                else if(
+                    effect.修飾タイプ === "除算" &&
+                    effectValue !== 0
+                )
+                {
+                    statMultiplier /= effectValue;
+                }
+            }
+        });
+    });
+
+    // ===================================
+    // 基本値
+    // ===================================
+
+    const levelFactor =
+        1 +
+        levelBase *
+        jobFactor *
+        2 *
+        growthMultiplier;
+
+    const base =
+        levelFactor *
+        (str + agi) / 2 +
+        50;
+
+    // ===================================
+    // 才能・無能補正
+    // ===================================
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const afterTalent =
+        base * talentFactor;
+
+    // ===================================
+    // 変換分
+    // ===================================
+
+    const magicAttackConversion =
+        magicAttackValue *
+        magicAttackConversionRate / 100;
+
+    const healingConversion =
+        magicHealingValue *
+        healingConversionRate / 100;
+
+    const defenseConversion =
+        defenseValue *
+        defenseConversionRate / 100;
+
+    const conversionAddition =
+        magicAttackConversion +
+        healingConversion +
+        defenseConversion;
+
+    // ===================================
+    // 装備・スキル・変換を加算
+    // ===================================
+
+    const beforeMultiplier =
+        afterTalent +
+        equipmentValue +
+        skillAddition +
+        conversionAddition;
+
+    // ===================================
+    // 通常のステータス倍率
+    // ===================================
+
+    const beforeCondition =
+        beforeMultiplier *
+        statMultiplier;
+
+    // ===================================
+    // 命中精度と攻撃力の比較
+    // ===================================
+
+    const accuracyConditionMet =
+        beforeCondition >=
+        attackPowerValue * 2;
+
+    const conditionalSkillIds = [];
+
+    if(accuracyConditionMet)
+    {
+        for(const skill of skillData)
+        {
+            const id = Number(skill.id);
+
+            if(
+                id !== 61082 &&
+                id !== 61083
+            )
+            {
+                continue;
+            }
+
+            if(
+                !activeIds.has(id) ||
+                lv < 30
+            )
+            {
+                continue;
+            }
+
+            let applied = false;
+
+            for(const effect of skill.効果詳細 ?? [])
+            {
+                if(
+                    effect.対象 !== "命中精度" ||
+                    effect.修飾タイプ !== "乗算"
+                )
+                {
+                    continue;
+                }
+
+                const value =
+                    Number(effect.効果);
+
+                if(!Number.isFinite(value))
+                {
+                    continue;
+                }
+
+                conditionalMultiplier *= value;
+                applied = true;
+            }
+
+            if(applied)
+            {
+                conditionalSkillIds.push(id);
+            }
+        }
+    }
+
+    const afterCondition =
+        beforeCondition *
+        conditionalMultiplier;
+
+    // ===================================
+    // 装備攻撃力0による1.6倍補正
+    // ===================================
+
+    const zeroAttackMultiplier =
+        equipmentAttackValue === 0
+            ? 1.6
+            : 1;
+
+    const beforeFloor =
+        afterCondition *
+        zeroAttackMultiplier;
+
+    // ===================================
+    // 最終値
+    // ===================================
+
+    const rawValue =
+        Math.floor(beforeFloor);
+
+    const value =
+        Math.max(1, rawValue);
+
+    return {
+        value,
+        rawValue,
+
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+
+        strength: str,
+        agility: agi,
+        base,
+
+        talentBonus,
+        talentFactor,
+        afterTalent,
+
+        equipmentValue,
+        equipmentAttackValue,
+        skillAddition,
+
+        magicAttackConversionRate,
+        healingConversionRate,
+        defenseConversionRate,
+
+        magicAttackConversion,
+        healingConversion,
+        defenseConversion,
+        conversionAddition,
+
+        beforeMultiplier,
+        statMultiplier,
+
+        beforeCondition,
+        attackPowerValue,
+        accuracyConditionMet,
+
+        conditionalMultiplier,
+        conditionalSkillIds,
+        afterCondition,
+
+        zeroAttackMultiplier,
+        beforeFloor
+    };
+}
+// =======================================
 // 攻撃回数の独立計算
 // =======================================
 
