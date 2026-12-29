@@ -24318,36 +24318,54 @@ function closeSkillReversePanel()
 
 
 // =======================================
-// 関連スキルの所持状態
+// 関連スキルの所持・有効状態
 // =======================================
 
 function getReverseSkillStatus(
     skillId,
-    statName = null
+    statName = null,
+    battleStatus = null
 )
 {
     const id = Number(skillId);
 
-    const isActive =
-        (state.activeSkillIds ?? [])
-            .some(x => Number(x) === id);
+    // ===================================
+    // 未獲得
+    // ===================================
 
     const isAcquired =
         (state.acquiredSkillIds ?? [])
             .some(x => Number(x) === id);
 
+    if(!isAcquired)
+    {
+        return "missing";
+    }
+
+    // ===================================
+    // 戦闘用の最終判定
+    // ===================================
+
+    const status =
+        battleStatus ??
+        getCurrentReverseBattleSkillStatus();
+
+    if(status?.inactive.has(id))
+    {
+        return "inactive";
+    }
+
     // ===================================
     // 必殺率最大値の上書き優先順位
     // ===================================
 
-    if(
-        statName === "必殺率" &&
-        isActive
-    )
+    if(statName === "必殺率")
     {
         const maximumResult =
             calculateCriticalRateMaximum(
-                state.activeSkillIds
+                status
+                    ? [...status.active]
+                    : state.activeSkillIds
             );
 
         if(
@@ -24359,17 +24377,22 @@ function getReverseSkillStatus(
         }
     }
 
-    if(isActive)
+    // ===================================
+    // 有効
+    // ===================================
+
+    if(status)
     {
-        return "active";
+        return status.active.has(id)
+            ? "active"
+            : "inactive";
     }
 
-    if(isAcquired)
-    {
-        return "inactive";
-    }
-
-    return "missing";
+    // 判定結果を取得できない場合
+    return (state.activeSkillIds ?? [])
+        .some(x => Number(x) === id)
+            ? "active"
+            : "inactive";
 }
 // =======================================
 // スキル逆引き：現在使用中の取得元判定
@@ -24912,7 +24935,9 @@ if(title === "必殺率")
 
             return;
         }
-
+// 逆引き表示時に一度だけ最終判定
+const battleStatus =
+    getCurrentReverseBattleSkillStatus();
         skills.forEach(
             skill =>
             {
@@ -24927,9 +24952,9 @@ if(title === "必殺率")
 const status =
     getReverseSkillStatus(
         skill.id,
-        title
+        title,
+        battleStatus
     );
-
                 button.classList.add(
                     `skill-reverse-${status}`
                 );
