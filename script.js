@@ -16453,6 +16453,115 @@ function findGameEquipmentCandidates(text)
     };
 }
 // =======================================
+// OCR：宝石改造の候補検索
+// =======================================
+
+function findGameGemCandidates(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    const value =
+        normalized.normalizedText;
+
+    // ===================================
+    // 宝石改造の開始位置を取得
+    // ===================================
+
+    const bracketIndex =
+        value.lastIndexOf("[");
+
+    if(bracketIndex < 0)
+    {
+        return {
+            status: "notFound",
+            keyword: "",
+            candidates: []
+        };
+    }
+
+    // ===================================
+    // 宝石名を取り出す
+    // ===================================
+
+    let gemText =
+        value.slice(bracketIndex + 1);
+
+    // 閉じ括弧がある場合はその手前まで
+    const closingIndex =
+        gemText.indexOf("]");
+
+    const isComplete =
+        closingIndex >= 0;
+
+    if(isComplete)
+    {
+        gemText = gemText.slice(
+            0,
+            closingIndex
+        );
+    }
+
+    // 末尾の省略記号を除去
+    gemText = gemText.replace(
+        /[.…]+$/,
+        ""
+    );
+
+    const keyword =
+        normalizeEquipmentText(gemText);
+
+    if(!keyword)
+    {
+        return {
+            status: "empty",
+            keyword: "",
+            candidates: []
+        };
+    }
+
+    // ===================================
+    // 宝石データと照合
+    // ===================================
+
+    const candidates =
+        itemData
+            .filter(item =>
+                item.大分類 === "宝石" &&
+                normalizeEquipmentText(
+                    item.装備名
+                ).startsWith(keyword)
+            )
+            .map(item => ({
+                gemId: item.id,
+                name: item.装備名
+            }));
+
+    // ===================================
+    // 判定結果
+    // ===================================
+
+    let status = "notFound";
+
+    if(candidates.length === 1)
+    {
+        status = isComplete
+            ? "matched"
+            : "candidate";
+    }
+    else if(candidates.length > 1)
+    {
+        status = "ambiguous";
+    }
+
+    return {
+        status,
+        keyword: gemText,
+        isComplete,
+        candidates
+    };
+}
+// =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
 
