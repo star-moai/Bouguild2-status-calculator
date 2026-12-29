@@ -17056,6 +17056,151 @@ function analyzeGameEquipmentList(text)
     );
 }
 // =======================================
+// OCR：装備セット確認画面の前処理
+// =======================================
+
+function preprocessEquipmentSetOCRText(text)
+{
+    const lines = String(text ?? "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    if(lines.length === 0)
+    {
+        return {
+            text: "",
+            removedHeader: [],
+            removedFooter: [],
+            warnings: []
+        };
+    }
+
+    const warnings = [];
+
+    // ===================================
+    // 装備開始位置を探す
+    // ===================================
+
+    const firstEquipmentIndex =
+        lines.findIndex(
+            line =>
+                isGameEquipmentTextStart(line)
+        );
+
+    if(firstEquipmentIndex < 0)
+    {
+        return {
+            text: "",
+            removedHeader: [],
+            removedFooter: [],
+            warnings: [
+                "装備の開始位置を検出できませんでした"
+            ]
+        };
+    }
+
+    // ===================================
+    // 最初の装備より前を除外
+    // ===================================
+
+    const removedHeader =
+        lines.slice(0, firstEquipmentIndex);
+
+    const equipmentLines =
+        lines.slice(firstEquipmentIndex);
+
+    if(removedHeader.length > 0)
+    {
+        warnings.push(
+            "装備開始位置より前の文字列を除外しました"
+        );
+    }
+
+    // ===================================
+    // 末尾のボタン文字を除外
+    // ===================================
+
+    const removedFooter = [];
+
+    function isFooterLine(line)
+    {
+        const normalized =
+            line.normalize("NFKC")
+                .replace(/\s+/g, "");
+
+        return [
+            "はい",
+            "いいえ",
+            "はいいいえ"
+        ].includes(normalized);
+    }
+
+    while(
+        equipmentLines.length > 0 &&
+        isFooterLine(
+            equipmentLines[
+                equipmentLines.length - 1
+            ]
+        )
+    )
+    {
+        removedFooter.unshift(
+            equipmentLines.pop()
+        );
+    }
+
+    if(removedFooter.length > 0)
+    {
+        warnings.push(
+            "末尾のボタン文字を除外しました"
+        );
+    }
+
+    // ===================================
+    // 前処理結果
+    // ===================================
+
+    return {
+        text: equipmentLines.join("\n"),
+        removedHeader,
+        removedFooter,
+        warnings
+    };
+}
+// =======================================
+// OCR：装備セット確認画面を解析
+// =======================================
+
+function analyzeEquipmentSetOCRText(text)
+{
+    const preprocessed =
+        preprocessEquipmentSetOCRText(text);
+
+    const equipmentList =
+        preprocessed.text
+            ? analyzeGameEquipmentList(
+                preprocessed.text
+            )
+            : [];
+
+    return {
+        equipmentList,
+
+        count: equipmentList.length,
+
+        removedHeader:
+            preprocessed.removedHeader,
+
+        removedFooter:
+            preprocessed.removedFooter,
+
+        warnings:
+            preprocessed.warnings
+    };
+}
+// =======================================
 // OCR：画像から日本語テキストを抽出
 // =======================================
 
@@ -17180,9 +17325,12 @@ function initializeGameOCRTest()
                     text
                 );
 // OCR結果を装備単位に分割・解析
-const analysis =
-    analyzeGameEquipmentList(text);
+const analysisResult =
+    analyzeEquipmentSetOCRText(text);
 
+const analysis =
+    analysisResult.equipmentList;
+                
 console.log(
     "装備解析件数:",
     analysis.length
@@ -17195,6 +17343,20 @@ console.table(
         判定: item.analysis.status,
         一致方法: item.analysis.matchType
     }))
+);
+console.log(
+    "除外した先頭文字列:",
+    analysisResult.removedHeader
+);
+
+console.log(
+    "除外した末尾文字列:",
+    analysisResult.removedFooter
+);
+
+console.log(
+    "前処理の警告:",
+    analysisResult.warnings
 );
                 
             }
