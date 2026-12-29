@@ -15535,7 +15535,132 @@ function shouldAutoFocusSearch()
         "(hover: hover) and (pointer: fine)"
     ).matches;
 }
+// =======================================
+// 検索画面共通：キーボード操作
+// =======================================
 
+function setupSearchKeyboardNavigation(
+    input,
+    results,
+    resultSelector
+)
+{
+    function getCandidates()
+    {
+        return [
+            ...results.querySelectorAll(
+                resultSelector
+            )
+        ].filter(
+            element =>
+                !element.disabled &&
+                !element.hidden
+        );
+    }
+
+    // 検索欄から候補へ移動
+    input.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(
+                event.isComposing ||
+                event.keyCode === 229
+            )
+            {
+                return;
+            }
+
+            const candidates =
+                getCandidates();
+
+            if(candidates.length === 0)
+            {
+                return;
+            }
+
+            if(event.key === "ArrowDown")
+            {
+                event.preventDefault();
+                candidates[0].focus();
+            }
+            else if(event.key === "ArrowUp")
+            {
+                event.preventDefault();
+
+                candidates[
+                    candidates.length - 1
+                ].focus();
+            }
+            else if(
+                event.key === "Enter" &&
+                candidates.length === 1
+            )
+            {
+                event.preventDefault();
+                candidates[0].click();
+            }
+        }
+    );
+
+    // 候補間を移動
+    results.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(
+                event.isComposing ||
+                event.keyCode === 229
+            )
+            {
+                return;
+            }
+
+            const candidates =
+                getCandidates();
+
+            const index =
+                candidates.indexOf(
+                    document.activeElement
+                );
+
+            if(index < 0)
+            {
+                return;
+            }
+
+            if(event.key === "ArrowDown")
+            {
+                event.preventDefault();
+
+                candidates[
+                    Math.min(
+                        index + 1,
+                        candidates.length - 1
+                    )
+                ].focus();
+            }
+            else if(event.key === "ArrowUp")
+            {
+                event.preventDefault();
+
+                if(index === 0)
+                {
+                    input.focus();
+                }
+                else
+                {
+                    candidates[index - 1].focus();
+                }
+            }
+            else if(event.key === "Enter")
+            {
+                event.preventDefault();
+                candidates[index].click();
+            }
+        }
+    );
+}
 // =======================================
 // 装備確定後のフォーカス移動
 // =======================================
@@ -16843,11 +16968,25 @@ function handleOutsideClick(event)
         }
     );
 
-    // 初期表示
-    updateResults();
+// 初期表示
+updateResults();
 
-    positionPanel();
+positionPanel();
 
+// キーボード操作
+setupSearchKeyboardNavigation(
+    input,
+    results,
+    ".super-rare-search-result"
+);
+
+// PCのみ検索欄へフォーカス
+if(shouldAutoFocusSearch())
+{
+    input.focus({
+        preventScroll: true
+    });
+}
 }
 // 宝石検索画面のイベント解除用
 let gemSearchCleanup = null;
@@ -17248,11 +17387,25 @@ function handleOutsideClick(event)
         }
     );
 
-    // 初期表示
-    updateResults();
+// 初期表示
+updateResults();
 
-    positionPanel();
+positionPanel();
 
+// キーボード操作
+setupSearchKeyboardNavigation(
+    input,
+    results,
+    ".gem-search-result"
+);
+
+// PCのみ検索欄へフォーカス
+if(shouldAutoFocusSearch())
+{
+    input.focus({
+        preventScroll: true
+    });
+}
 }
 // =======================================
 // 検索画面・ツールチップ内の判定
