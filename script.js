@@ -19845,7 +19845,7 @@ measurePerformance(
 
 measurePerformance(
     "キャラクター基本情報表示",
-    () => updateCharacterBasicOutput()
+    () => requestCharacterBasicOutputUpdate()
 );
 }
 finally
@@ -20622,6 +20622,29 @@ function updateBaseStatBonusDisplays()
             }
         }
     );
+}
+// =======================================
+// 出力更新の重複予約を防止
+// =======================================
+
+let characterOutputUpdateFrame = null;
+
+function requestCharacterBasicOutputUpdate()
+{
+    if(characterOutputUpdateFrame !== null)
+    {
+        return;
+    }
+
+    characterOutputUpdateFrame =
+        requestAnimationFrame(
+            () =>
+            {
+                characterOutputUpdateFrame = null;
+
+                updateCharacterBasicOutput();
+            }
+        );
 }
 // =======================================
 // 出力タブ：各項目の更新・処理時間計測
@@ -39576,13 +39599,11 @@ function initializeCharacterBasicOutput()
 
     if(!inputView) return;
 
-    const refresh = () =>
-    {
-        requestAnimationFrame(
-            updateCharacterBasicOutput
-        );
-    };
-
+const refresh = () =>
+{
+    requestCharacterBasicOutputUpdate();
+};
+    
     inputView.addEventListener(
         "input",
         refresh
