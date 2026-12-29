@@ -17098,6 +17098,108 @@ async function recognizeGameScreenshot(file)
     return result.data.text;
 }
 // =======================================
+// OCR：テスト画面の初期化
+// =======================================
+
+function initializeGameOCRTest()
+{
+    const fileInput =
+        document.getElementById(
+            "gameOCRFileInput"
+        );
+
+    const button =
+        document.getElementById(
+            "gameOCRTestButton"
+        );
+
+    const status =
+        document.getElementById(
+            "gameOCRStatus"
+        );
+
+    const resultArea =
+        document.getElementById(
+            "gameOCRResult"
+        );
+
+    if(
+        !fileInput ||
+        !button ||
+        !status ||
+        !resultArea
+    )
+    {
+        return;
+    }
+
+    button.addEventListener(
+        "click",
+        async () =>
+        {
+            const file =
+                fileInput.files?.[0];
+
+            if(!file)
+            {
+                status.textContent =
+                    "画像を選択してください";
+                return;
+            }
+
+            button.disabled = true;
+
+            status.textContent =
+                "画像を解析しています...";
+
+            resultArea.value = "";
+
+            try
+            {
+                const text =
+                    await recognizeGameScreenshot(
+                        file
+                    );
+
+                resultArea.value = text;
+
+                status.textContent =
+                    "読み取り完了";
+
+                console.log(
+                    "OCR結果:",
+                    text
+                );
+            }
+            catch(error)
+            {
+                console.error(error);
+
+                status.textContent =
+                    "読み取りに失敗しました";
+            }
+            finally
+            {
+                button.disabled = false;
+            }
+        }
+    );
+}
+
+if(document.readyState === "loading")
+{
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeGameOCRTest,
+        { once: true }
+    );
+}
+else
+{
+    initializeGameOCRTest();
+}
+
+// =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
 
