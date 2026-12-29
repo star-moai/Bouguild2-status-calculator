@@ -21712,6 +21712,425 @@ if(
         beforeFloor
     };
 }
+
+// =======================================
+// 最大HPの独立計算
+// =======================================
+
+function calculateMaxHPFromValues({
+    level,
+    raceName,
+    vitality,
+    jobMultiplier,
+    equipmentMaxHP,
+
+    magicAttack,
+    magicHealing,
+    defense,
+    evasion,
+    attackPower,
+
+    sameGenderCount,
+    hasLeonAura,
+    activeSkillIds
+})
+{
+    const numbers = [
+        level,
+        vitality,
+        jobMultiplier,
+        equipmentMaxHP,
+        magicAttack,
+        magicHealing,
+        defense,
+        evasion,
+        attackPower,
+        sameGenderCount
+    ].map(Number);
+
+    if(numbers.some(x => !Number.isFinite(x)))
+    {
+        return null;
+    }
+
+    const [
+        lv,
+        vit,
+        jobFactor,
+        equipmentValue,
+        magicAttackValue,
+        magicHealingValue,
+        defenseValue,
+        evasionValue,
+        attackPowerValue,
+        sameCount
+    ] = numbers;
+
+    if(
+        !Number.isInteger(sameCount) ||
+        sameCount < 0
+    )
+    {
+        return null;
+    }
+
+    const levelBase =
+        calculateBattleStatLevelBase(
+            lv,
+            raceName
+        );
+
+    if(!Number.isFinite(levelBase))
+    {
+        return null;
+    }
+
+    const growthMultiplier =
+        calculateBattleStatGrowthMultiplier(
+            activeSkillIds
+        );
+
+    const activeIds = new Set(
+        (activeSkillIds ?? []).map(Number)
+    );
+
+    let talentBonus = 0;
+
+    // 変換率
+    let magicAttackConversionRate = 0;
+    let healingConversionRate = 0;
+    let defenseConversionRate = 0;
+    let evasionConversionRate = 0;
+    let attackConversionRate = 0;
+
+    // 除算加算
+    let attackDivisionConversion = 0;
+
+    // 最大HP割合上昇
+    let hpPercentageBonus = 0;
+
+    // 通常倍率
+    let statMultiplier = 1;
+
+    // 特殊倍率
+    let sameGenderMultiplier = 1;
+    let leonMultiplier = 1;
+
+    // ===================================
+    // スキル効果を集計
+    // ===================================
+
+    skillData.forEach(skill =>
+    {
+        const skillId =
+            Number(skill.id);
+
+        // ロードレオンの支援効果は
+        // 所持スキルとは別に判定する
+        const isLeonAura =
+            skillId === 60301 &&
+            hasLeonAura === true;
+
+        if(
+            !activeIds.has(skillId) &&
+            !isLeonAura
+        )
+        {
+            return;
+        }
+
+        const categories =
+            Array.isArray(skill.スキル分類)
+                ? skill.スキル分類
+                : [skill.スキル分類];
+
+        (skill.効果詳細 ?? []).forEach(effect =>
+        {
+            const effectValue =
+                Number(effect.効果);
+
+            if(!Number.isFinite(effectValue))
+            {
+                return;
+            }
+
+            // ===================================
+            // 才能補正
+            // ===================================
+
+            if(
+                effect.対象 === "最大HP" &&
+                categories.includes("才能スキル")
+            )
+            {
+                talentBonus += effectValue;
+            }
+
+            // ===================================
+            // HPへの変換
+            // ===================================
+
+            else if(
+                categories.includes("HPへの変換")
+            )
+            {
+                switch(effect.対象)
+                {
+                    case "魔攻変換":
+                        magicAttackConversionRate +=
+                            effectValue;
+                        break;
+
+                    case "回復変換":
+                        healingConversionRate +=
+                            effectValue;
+                        break;
+
+                    case "防御変換":
+                        defenseConversionRate +=
+                            effectValue;
+                        break;
+
+                    case "回避変換":
+                        evasionConversionRate +=
+                            effectValue;
+                        break;
+
+                    case "攻撃変換":
+
+                        if(
+                            effect.修飾タイプ ===
+                            "除算加算"
+                        )
+                        {
+                            if(effectValue !== 0)
+                            {
+                                attackDivisionConversion +=
+                                    attackPowerValue /
+                                    effectValue;
+                            }
+                        }
+                        else
+                        {
+                            attackConversionRate +=
+                                effectValue;
+                        }
+
+                        break;
+                }
+            }
+
+            // ===================================
+            // 最大HP割合上昇
+            // ===================================
+
+            else if(
+                categories.includes(
+                    "最大HP割合上昇"
+                )
+            )
+            {
+                if(
+                    effect.対象 === "最大HP"
+                )
+                {
+                    hpPercentageBonus +=
+                        effectValue;
+                }
+            }
+
+            // ===================================
+            // ステータス倍率
+            // ===================================
+
+            else if(
+                effect.対象 === "最大HP" &&
+                categories.includes(
+                    "ステータス倍率"
+                )
+            )
+            {
+                // 同性人数による倍率
+                if(skillId === 31601)
+                {
+                    sameGenderMultiplier *=
+                        Math.pow(
+                            effectValue,
+                            sameCount
+                        );
+                }
+
+                // ロードレオンの支援効果
+                else if(skillId === 60301)
+                {
+                    if(isLeonAura)
+                    {
+                        leonMultiplier *=
+                            effectValue;
+                    }
+                }
+
+                // 通常の乗算
+                else if(
+                    effect.修飾タイプ === "乗算"
+                )
+                {
+                    statMultiplier *=
+                        effectValue;
+                }
+
+                // 通常の除算
+                else if(
+                    effect.修飾タイプ === "除算" &&
+                    effectValue !== 0
+                )
+                {
+                    statMultiplier /=
+                        effectValue;
+                }
+            }
+        });
+    });
+
+    // ===================================
+    // 基本値
+    // ===================================
+
+    const levelFactor =
+        1 +
+        levelBase *
+        jobFactor *
+        10 *
+        growthMultiplier;
+
+    const base =
+        levelFactor * vit + 1;
+
+    // ===================================
+    // 才能補正
+    // ===================================
+
+    const talentFactor =
+        (100 + talentBonus) / 100;
+
+    const afterTalent =
+        base * talentFactor;
+
+    // ===================================
+    // 変換値
+    // ===================================
+
+    const magicAttackConversion =
+        magicAttackValue *
+        magicAttackConversionRate / 100;
+
+    const healingConversion =
+        magicHealingValue *
+        healingConversionRate / 100;
+
+    const defenseConversion =
+        defenseValue *
+        defenseConversionRate / 100;
+
+    const evasionConversion =
+        evasionValue *
+        evasionConversionRate / 100;
+
+    const attackConversion =
+        attackPowerValue *
+        attackConversionRate / 100;
+
+    const conversionAddition =
+        magicAttackConversion +
+        healingConversion +
+        defenseConversion +
+        evasionConversion +
+        attackConversion +
+        attackDivisionConversion;
+
+    // ===================================
+    // 装備・変換を加算
+    // ===================================
+
+    const beforeMultiplier =
+        afterTalent +
+        equipmentValue +
+        conversionAddition;
+
+    // ===================================
+    // 最大HP割合上昇
+    // ===================================
+
+    const hpPercentageFactor =
+        (100 + hpPercentageBonus) / 100;
+
+    const afterPercentage =
+        beforeMultiplier *
+        hpPercentageFactor;
+
+    // ===================================
+    // 最終倍率
+    // ===================================
+
+    const beforeFloor =
+        afterPercentage *
+        statMultiplier *
+        sameGenderMultiplier *
+        leonMultiplier + 10;
+
+    const rawValue =
+        Math.floor(beforeFloor);
+
+    const value =
+        Math.max(1, rawValue);
+
+    return {
+        value,
+        rawValue,
+
+        levelBase,
+        growthMultiplier,
+        jobFactor,
+        levelFactor,
+
+        vitality: vit,
+        base,
+
+        talentBonus,
+        talentFactor,
+        afterTalent,
+
+        equipmentValue,
+
+        magicAttackConversionRate,
+        healingConversionRate,
+        defenseConversionRate,
+        evasionConversionRate,
+        attackConversionRate,
+
+        magicAttackConversion,
+        healingConversion,
+        defenseConversion,
+        evasionConversion,
+        attackConversion,
+        attackDivisionConversion,
+        conversionAddition,
+
+        beforeMultiplier,
+
+        hpPercentageBonus,
+        hpPercentageFactor,
+        afterPercentage,
+
+        statMultiplier,
+        sameGenderMultiplier,
+        leonMultiplier,
+
+        hasLeonAura,
+        beforeFloor
+    };
+}
+
 // =======================================
 // 攻撃回数の独立計算
 // =======================================
