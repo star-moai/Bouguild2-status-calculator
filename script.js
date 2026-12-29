@@ -13209,6 +13209,58 @@ function getCurrentBattleActiveSkills()
     });
 }
 // =======================================
+// 逆引き用：現在の戦闘スキル状態
+// =======================================
+
+function getCurrentReverseBattleSkillStatus()
+{
+    const battleSkills =
+        getCurrentBattleActiveSkills();
+
+    if(!battleSkills)
+    {
+        return null;
+    }
+
+    const active = new Set(
+        battleSkills.active.map(Number)
+    );
+
+    const inactive = new Set(
+        battleSkills.inactive.map(Number)
+    );
+
+    // 命中精度の途中計算による条件判定
+    const accuracyResult =
+        calculateCurrentAccuracy();
+
+    if(accuracyResult?.accuracySkillStatus)
+    {
+        for(
+            const id of
+            accuracyResult.accuracySkillStatus.active
+        )
+        {
+            active.add(Number(id));
+            inactive.delete(Number(id));
+        }
+
+        for(
+            const id of
+            accuracyResult.accuracySkillStatus.inactive
+        )
+        {
+            active.delete(Number(id));
+            inactive.add(Number(id));
+        }
+    }
+
+    return {
+        active,
+        inactive
+    };
+}
+// =======================================
 // 保存キャラクターの戦闘用スキル判定
 // =======================================
 
