@@ -18992,6 +18992,9 @@ equipmentCandidates:
 // 称号境界の補正候補
 titleBoundaryCorrection:
     analysis.titleBoundaryCorrection ?? null,
+// 超レア称号からの再解析候補
+superRareReparseCandidates:
+    analysis.superRareReparseCandidates ?? [],
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -19669,6 +19672,87 @@ if(boundaryCorrection?.detected)
 
     equipmentField.appendChild(
         correctionArea
+    );
+}
+// =======================================
+// OCR確認：超レア称号からの再解析候補
+// =======================================
+
+const reparseCandidates =
+    selection.superRareReparseCandidates ?? [];
+
+if(reparseCandidates.length > 0)
+{
+    const reparseArea =
+        document.createElement("div");
+
+    reparseArea.className =
+        "game-ocr-boundary-correction";
+
+    const reparseLabel =
+        document.createElement("span");
+
+    reparseLabel.textContent =
+        "超レア再解析候補：";
+
+    reparseArea.appendChild(
+        reparseLabel
+    );
+
+    for(const candidate of reparseCandidates)
+    {
+        const button =
+            document.createElement("button");
+
+        button.type = "button";
+
+        button.className =
+            "game-ocr-boundary-correction-button";
+
+        button.textContent =
+            `${candidate.superRareName} / ` +
+            `${candidate.title} / ` +
+            `${candidate.itemName}`;
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                // 超レア称号
+                superRareField.setSelectedId(
+                    candidate.superRareId
+                );
+
+                // 通常称号
+                titleSelect.value =
+                    candidate.title;
+
+                selection.title =
+                    candidate.title;
+
+                // 装備本体
+                equipmentField.setSelectedId(
+                    candidate.itemId
+                );
+
+                // 確定状態を解除
+                invalidateOCRConfirmation();
+
+                status.textContent =
+                    "超レア再解析候補を反映しました";
+
+                row.dataset.status =
+                    "partial";
+            }
+        );
+
+        reparseArea.appendChild(
+            button
+        );
+    }
+
+    equipmentField.appendChild(
+        reparseArea
     );
 }
 // =======================================
