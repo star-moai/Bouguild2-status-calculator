@@ -17530,6 +17530,70 @@ const text = String(line ?? "")
             )
     );
 }
+
+// =======================================
+// OCR：装備分割の診断
+// =======================================
+
+function diagnoseGameOCRSplitting(text)
+{
+    const lines = String(text ?? "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    const results = lines.map(
+        (line, index) =>
+        {
+            const normalized =
+                normalizeGameEquipmentText(
+                    line
+                );
+
+            const isStart =
+                isGameEquipmentTextStart(
+                    line
+                );
+
+            const superRareCandidates =
+                findSimilarOCRSuperRareNames(
+                    line
+                );
+
+            const bestSuperRare =
+                superRareCandidates[0] ?? null;
+
+            return {
+                lineNumber: index + 1,
+                originalText: line,
+                normalizedText:
+                    normalized.normalizedText,
+                isStart,
+                superRareCandidate:
+                    bestSuperRare?.name ?? null,
+                superRareMatchType:
+                    bestSuperRare?.matchType ?? null,
+                superRareDistance:
+                    bestSuperRare?.distance ?? null
+            };
+        }
+    );
+
+    return {
+        lines: results,
+
+        detectedStarts:
+            results.filter(
+                item => item.isStart
+            ).length,
+
+        splitResult:
+            splitGameEquipmentTexts(
+                text
+            )
+    };
+}
 // =======================================
 // OCR：複数装備の文字列を分割
 // =======================================
