@@ -17283,6 +17283,199 @@ async function recognizeGameScreenshot(file)
 // =======================================
 
 let gameOCRReviewSelections = [];
+
+// =======================================
+// OCR確認：検索式の選択欄
+// =======================================
+
+function createGameOCRSearchField({
+    label,
+    items,
+    selectedId,
+    getName,
+    onChange
+})
+{
+    const area =
+        document.createElement("div");
+
+    area.className =
+        "game-ocr-review-field";
+
+    const labelElement =
+        document.createElement("label");
+
+    labelElement.textContent = label;
+
+    const input =
+        document.createElement("input");
+
+    input.type = "text";
+    input.className =
+        "game-ocr-review-search";
+
+    input.placeholder =
+        `${label}を検索`;
+
+    input.autocomplete = "off";
+
+    const results =
+        document.createElement("div");
+
+    results.className =
+        "game-ocr-review-search-results";
+
+    const selected =
+        items.find(
+            item =>
+                String(item.id) ===
+                String(selectedId)
+        );
+
+    input.value =
+        selected ? getName(selected) : "";
+
+    let currentId =
+        selected?.id ?? null;
+
+    function updateResults()
+    {
+        results.replaceChildren();
+
+        const keyword =
+            normalizeEquipmentText(
+                input.value
+            );
+
+        if(!keyword)
+        {
+            return;
+        }
+
+        const matches =
+            items.filter(item =>
+                normalizeEquipmentText(
+                    getName(item)
+                ).includes(keyword)
+            ).slice(0, 20);
+
+        matches.forEach(item =>
+        {
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+
+            button.className =
+                "game-ocr-review-search-result";
+
+            button.textContent =
+                getName(item);
+
+            button.addEventListener(
+                "click",
+                () =>
+                {
+                    currentId = item.id;
+
+                    input.value =
+                        getName(item);
+
+                    results.replaceChildren();
+
+                    onChange(currentId);
+                }
+            );
+
+            results.appendChild(button);
+        });
+    }
+
+    input.addEventListener(
+        "input",
+        () =>
+        {
+            currentId = null;
+
+            onChange(null);
+
+            updateResults();
+        }
+    );
+
+    input.addEventListener(
+        "keydown",
+        event =>
+        {
+            if(
+                event.isComposing ||
+                event.keyCode === 229
+            )
+            {
+                return;
+            }
+
+            if(event.key === "Escape")
+            {
+                results.replaceChildren();
+                return;
+            }
+
+            if(event.key === "Enter")
+            {
+                const candidates =
+                    results.querySelectorAll(
+                        ".game-ocr-review-search-result"
+                    );
+
+                if(candidates.length === 1)
+                {
+                    event.preventDefault();
+                    candidates[0].click();
+                }
+            }
+        }
+    );
+
+    const clearButton =
+        document.createElement("button");
+
+    clearButton.type = "button";
+    clearButton.textContent = "なし";
+
+    clearButton.addEventListener(
+        "click",
+        () =>
+        {
+            currentId = null;
+            input.value = "";
+
+            results.replaceChildren();
+
+            onChange(null);
+        }
+    );
+
+    const control =
+        document.createElement("div");
+
+    control.className =
+        "game-ocr-review-search-control";
+
+    control.append(
+        input,
+        clearButton,
+        results
+    );
+
+    area.append(
+        labelElement,
+        control
+    );
+
+    return area;
+}
+
 // =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
@@ -17534,6 +17727,73 @@ titleArea.append(
 );
 
 row.appendChild(titleArea);
+// =======================================
+// OCR確認：超レア称号の修正
+// =======================================
+
+const superRareField =
+    createGameOCRSearchField({
+        label: "超レア称号",
+
+        items: superRareData,
+
+        selectedId:
+            selection.superRareId,
+
+        getName:
+            item => item.超レア,
+
+        onChange:
+            id =>
+            {
+                selection.superRareId = id;
+                selection.modified = true;
+                selection.confirmed = false;
+
+                status.textContent =
+                    "超レア称号を修正済み";
+
+                row.dataset.status =
+                    "partial";
+            }
+    });
+
+row.appendChild(superRareField);
+// =======================================
+// OCR確認：宝石改造の修正
+// =======================================
+
+const gemField =
+    createGameOCRSearchField({
+        label: "宝石改造",
+
+        items: itemData.filter(
+            item =>
+                item.大分類 === "宝石"
+        ),
+
+        selectedId:
+            selection.gemId,
+
+        getName:
+            item => item.装備名,
+
+        onChange:
+            id =>
+            {
+                selection.gemId = id;
+                selection.modified = true;
+                selection.confirmed = false;
+
+                status.textContent =
+                    "宝石改造を修正済み";
+
+                row.dataset.status =
+                    "partial";
+            }
+    });
+
+row.appendChild(gemField);
 // ===================================
 // 装備本体の候補選択
 // ===================================
