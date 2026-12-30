@@ -18537,6 +18537,9 @@ itemId:
 // OCRで検出した装備本体の候補
 equipmentCandidates:
     analysis.equipmentCandidates ?? [],    
+// 称号境界の補正候補
+titleBoundaryCorrection:
+    analysis.titleBoundaryCorrection ?? null,
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -19141,6 +19144,81 @@ if(selection.equipmentCandidates.length > 0)
         candidateArea
     );
 }     
+// =======================================
+// OCR確認：称号境界の補正候補
+// =======================================
+
+const boundaryCorrection =
+    selection.titleBoundaryCorrection;
+
+if(boundaryCorrection?.detected)
+{
+    const correctionArea =
+        document.createElement("div");
+
+    correctionArea.className =
+        "game-ocr-boundary-correction";
+
+    const correctionLabel =
+        document.createElement("span");
+
+    correctionLabel.textContent =
+        `境界補正候補（除去文字：${boundaryCorrection.removedChar}）`;
+
+    const correctionButton =
+        document.createElement("button");
+
+    correctionButton.type = "button";
+
+    correctionButton.className =
+        "game-ocr-boundary-correction-button";
+
+    correctionButton.textContent =
+        `${boundaryCorrection.superRareName} / ` +
+        `${boundaryCorrection.title} / ` +
+        `${boundaryCorrection.itemName}`;
+
+    correctionButton.addEventListener(
+        "click",
+        () =>
+        {
+            // 超レア称号
+            superRareField.setSelectedId(
+                boundaryCorrection.superRareId
+            );
+
+            // 通常称号
+            titleSelect.value =
+                boundaryCorrection.title;
+
+            selection.title =
+                boundaryCorrection.title;
+
+            // 装備本体
+            equipmentField.setSelectedId(
+                boundaryCorrection.itemId
+            );
+
+            // 確定状態を解除
+            invalidateOCRConfirmation();
+
+            status.textContent =
+                "境界補正候補を反映しました";
+
+            row.dataset.status =
+                "partial";
+        }
+    );
+
+    correctionArea.append(
+        correctionLabel,
+        correctionButton
+    );
+
+    equipmentField.appendChild(
+        correctionArea
+    );
+}
 // =======================================
 // OCR確認：パンドラの設定
 // =======================================
