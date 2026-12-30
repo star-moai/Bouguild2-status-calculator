@@ -18576,13 +18576,36 @@ const confirmMessage =
 // OCR確認：確定状態を解除
 // =======================================
 
+// =======================================
+// OCR確認：確定状態・追加結果を解除
+// =======================================
+
 function invalidateOCRConfirmation()
 {
+    // 確定状態を解除
     selection.modified = true;
     selection.confirmed = false;
 
+    // 確定メッセージを消す
     confirmMessage.textContent = "";
 
+    // 過去の追加結果を解除
+    selection.importStatus = "unconfirmed";
+    selection.importSlot = null;
+
+    // 追加結果の表示を消す
+    const importStatusDisplay =
+        row.querySelector(
+            ".game-ocr-review-import-status"
+        );
+
+    if(importStatusDisplay)
+    {
+        importStatusDisplay.textContent = "";
+        delete importStatusDisplay.dataset.status;
+    }
+
+    // 行を未確定状態に戻す
     row.dataset.status = "partial";
 }
 confirmMessage.className =
