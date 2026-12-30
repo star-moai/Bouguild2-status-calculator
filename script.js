@@ -17291,6 +17291,198 @@ for(
     return results.slice(0, safeLimit);
 }
 // =======================================
+// OCR：超レア候補を使った後続解析
+// =======================================
+
+function findGameOCRSuperRareReparseCandidates(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    const value =
+        normalized.normalizedText;
+
+    // 超レア称号の類似候補
+    const rareCandidates =
+        findSimilarOCRSuperRareNames(
+            value,
+            20
+        ).filter(candidate =>
+            candidate.matchType === "similar"
+        );
+
+    if(rareCandidates.length === 0)
+    {
+        return [];
+    }
+
+    // 通常称号
+    const titles =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(title =>
+                title !== "(無称号)"
+            )
+            .sort((a, b) =>
+                b.length - a.length
+            );
+
+    const results = [];
+    const chars = Array.from(value);
+
+    for(const rare of rareCandidates)
+    {
+        const rareLength =
+            Array.from(
+                normalizeEquipmentText(
+                    rare.name
+                )
+            ).length;
+
+        // OCRで文字が増減した可能性を考慮
+        for(let offset = -2; offset <= 2; offset++)
+        {
+            const splitIndex =
+                rareLength + offset;
+
+            if(
+                splitIndex < 2 ||
+                splitIndex >= chars.length
+            )
+            {
+                continue;
+            }
+
+            const remaining =
+                chars.slice(splitIndex).join("");
+
+            // 通常称号を特定
+            const title =
+                titles.find(title =>
+                    remaining.startsWith(title)
+                );
+
+            if(!title)
+            {
+                continue;
+            }
+
+            let equipmentText =
+                remaining.slice(title.length);
+
+            // 宝石改造以降を分離
+            const bracketIndex =
+                equipmentText.indexOf("[");
+
+            if(bracketIndex >= 0)
+            {
+                equipmentText =
+                    equipmentText.slice(
+                        0,
+                        bracketIndex
+                    );
+            }
+
+            if(!equipmentText)
+            {
+                continue;
+            }
+
+            // 装備本体の候補
+            const equipmentCandidates =
+                itemData.filter(item =>
+                {
+                    if(item.大分類 === "宝石")
+                    {
+                        return false;
+                    }
+
+                    const name =
+                        normalizeEquipmentText(
+                            item.装備名
+                        );
+
+                    const keyword =
+                        normalizeEquipmentText(
+                            equipmentText
+                        );
+
+                    return (
+                        name === keyword ||
+                        name.startsWith(keyword)
+                    );
+                });
+
+            if(equipmentCandidates.length === 0)
+            {
+                continue;
+            }
+
+            // 宝石改造は既存の解析関数を利用
+            const gemResult =
+                findGameGemCandidates(text);
+
+            for(const equipment of equipmentCandidates)
+            {
+                results.push({
+                    superRareId:
+                        rare.superRareId,
+
+                    superRareName:
+                        rare.name,
+
+                    title,
+
+                    itemId:
+                        equipment.id,
+
+                    itemName:
+                        equipment.装備名,
+
+                    gemCandidates:
+                        gemResult.candidates ?? [],
+
+                    rareDistance:
+                        rare.distance,
+
+                    splitIndex,
+
+                    matchType:
+                        "superRareReparse"
+                });
+            }
+        }
+    }
+
+    // 同じ組み合わせの重複を除去
+    const unique = new Map();
+
+    results.forEach(result =>
+    {
+        const key = JSON.stringify([
+            result.superRareId,
+            result.title,
+            result.itemId
+        ]);
+
+        const previous = unique.get(key);
+
+        if(
+            !previous ||
+            result.rareDistance <
+                previous.rareDistance
+        )
+        {
+            unique.set(key, result);
+        }
+    });
+
+    return [...unique.values()]
+        .sort((a, b) =>
+            a.rareDistance - b.rareDistance
+        )
+        .slice(0, 20);
+}
+// =======================================
 // OCR：装備解析の統合
 // =======================================
 
@@ -17334,6 +17526,16 @@ const titleBoundaryCorrection =
     findGameOCRTitleBoundaryCorrection(
         text
     );
+// =======================================
+// OCR：超レア候補による後続の再解析
+// =======================================
+
+const superRareReparseCandidates =
+    equipmentResult.superRareId == null
+        ? findGameOCRSuperRareReparseCandidates(
+            text
+        )
+        : [];
 // =======================================
 // OCR：超レア称号の類似候補
 // =======================================
@@ -17430,7 +17632,8 @@ equipmentCandidates:
 
 // 称号境界の補正候補
 titleBoundaryCorrection,
-
+// 超レア称号から再解析した候補
+superRareReparseCandidates,
 gemResult,
 
 normalized
