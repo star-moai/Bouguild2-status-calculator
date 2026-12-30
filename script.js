@@ -17701,14 +17701,14 @@ gemId:
     ),
         
         // パンドラ：OCRではまだ判定しない
-        pandora: null,
+        pandora: false,
         
         // OCRの判定状態
         originalStatus:
             analysis.status,
 
         // 全項目の確認状態
-        confirmed: isMatched,
+        confirmed: false,
 
         // 手動修正したか
         modified: false
@@ -18163,6 +18163,19 @@ confirmArea.append(
 
 row.appendChild(confirmArea);
 
+// =======================================
+// OCR確認：入力欄の表示順序
+// =======================================
+
+row.append(
+    pandoraArea,
+    superRareField,
+    titleArea,
+    equipmentField,
+    gemField,
+    confirmArea
+);
+        
                 list.appendChild(row);
     });
 }
