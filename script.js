@@ -17542,9 +17542,9 @@ gameOCRReviewSelections = items.map(item =>
         gemId:
             equipment?.gemId ?? null,
 
-        // パンドラ
-        pandora: false,
-
+        // パンドラ：OCRではまだ判定しない
+        pandora: null,
+        
         // OCRの判定状態
         originalStatus:
             analysis.status,
@@ -17794,6 +17794,107 @@ const gemField =
     });
 
 row.appendChild(gemField);
+// =======================================
+// OCR確認：パンドラの設定
+// =======================================
+
+const pandoraArea =
+    document.createElement("div");
+
+pandoraArea.className =
+    "game-ocr-review-field";
+
+const pandoraLabel =
+    document.createElement("label");
+
+pandoraLabel.textContent =
+    "パンドラ";
+
+const pandoraSelect =
+    document.createElement("select");
+
+pandoraSelect.className =
+    "game-ocr-review-pandora";
+
+pandoraSelect.setAttribute(
+    "aria-label",
+    `装備${item.index}のパンドラ`
+);
+
+// ===================================
+// 選択肢
+// ===================================
+
+pandoraSelect.add(
+    new Option(
+        "未確認",
+        ""
+    )
+);
+
+pandoraSelect.add(
+    new Option(
+        "ON",
+        "true"
+    )
+);
+
+pandoraSelect.add(
+    new Option(
+        "OFF",
+        "false"
+    )
+);
+
+// ===================================
+// 現在の設定を反映
+// ===================================
+
+pandoraSelect.value =
+    selection.pandora === null
+        ? ""
+        : String(selection.pandora);
+
+// ===================================
+// パンドラ変更
+// ===================================
+
+pandoraSelect.addEventListener(
+    "change",
+    () =>
+    {
+        const value =
+            pandoraSelect.value;
+
+        if(value === "")
+        {
+            selection.pandora = null;
+        }
+        else
+        {
+            selection.pandora =
+                value === "true";
+        }
+
+        selection.modified = true;
+        selection.confirmed = false;
+
+        status.textContent =
+            selection.pandora === null
+                ? "パンドラ未確認"
+                : "パンドラを設定済み";
+
+        row.dataset.status =
+            "partial";
+    }
+);
+
+pandoraArea.append(
+    pandoraLabel,
+    pandoraSelect
+);
+
+row.appendChild(pandoraArea);
 // ===================================
 // 装備本体の候補選択
 // ===================================
