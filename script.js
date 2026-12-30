@@ -17387,31 +17387,101 @@ function findGameOCRSuperRareReparseCandidates(text)
                 continue;
             }
 
-            // 装備本体の候補
-            const equipmentCandidates =
-                itemData.filter(item =>
-                {
-                    if(item.大分類 === "宝石")
-                    {
-                        return false;
-                    }
+// =======================================
+// 装備本体：完全一致＋編集距離1
+// =======================================
 
-                    const name =
-                        normalizeEquipmentText(
-                            item.装備名
-                        );
+const keyword =
+    normalizeEquipmentText(
+        equipmentText
+    );
 
-                    const keyword =
-                        normalizeEquipmentText(
-                            equipmentText
-                        );
+// 編集距離を計算
+function getEquipmentDistance(a, b)
+{
+    const x = Array.from(a);
+    const y = Array.from(b);
 
-                    return (
-                        name === keyword ||
-                        name.startsWith(keyword)
-                    );
-                });
+    const dp = Array.from(
+        {length: y.length + 1},
+        (_, i) => i
+    );
 
+    for(let i = 1; i <= x.length; i++)
+    {
+        let previous = dp[0];
+        dp[0] = i;
+
+        for(let j = 1; j <= y.length; j++)
+        {
+            const old = dp[j];
+
+            dp[j] = Math.min(
+                dp[j] + 1,
+                dp[j - 1] + 1,
+                previous +
+                    (x[i - 1] === y[j - 1] ? 0 : 1)
+            );
+
+            previous = old;
+        }
+    }
+
+    return dp[y.length];
+}
+
+const equipmentCandidates =
+    itemData.filter(item =>
+    {
+        if(
+            item.大分類 === "宝石" ||
+            !item.装備名
+        )
+        {
+            return false;
+        }
+
+        const name =
+            normalizeEquipmentText(
+                item.装備名
+            );
+
+        if(!name || !keyword)
+        {
+            return false;
+        }
+
+        // 従来の完全一致・前方一致
+        if(
+            name === keyword ||
+            name.startsWith(keyword)
+        )
+        {
+            return true;
+        }
+
+        // 装備名の文字数分を比較
+        const comparison =
+            keyword.slice(
+                0,
+                name.length
+            );
+
+        if(
+            comparison.length <
+                Math.min(2, name.length)
+        )
+        {
+            return false;
+        }
+
+        // 編集距離1以内
+        return getEquipmentDistance(
+            comparison,
+            name
+        ) <= 1;
+    });
+            
             if(equipmentCandidates.length === 0)
             {
                 continue;
