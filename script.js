@@ -17166,6 +17166,28 @@ function analyzeGameEquipmentText(text)
     const equipmentCandidates =
         equipmentResult.candidates ?? [];
 
+// =======================================
+// OCR：超レア称号の類似候補
+// =======================================
+
+// 既存の解析で超レア称号を特定できたか
+const hasExactSuperRare =
+    equipmentResult.superRareId != null;
+
+// 完全一致できなかった場合だけ候補検索
+const superRareCandidates =
+    hasExactSuperRare
+        ? []
+        : findSimilarOCRSuperRareNames(
+            normalized.normalizedText
+        );
+
+// 類似候補だけを保持
+const similarSuperRareCandidates =
+    superRareCandidates.filter(
+        candidate =>
+            candidate.matchType === "similar"
+    );
     // ===================================
     // 宝石改造の候補を検索
     // ===================================
@@ -17215,28 +17237,33 @@ function analyzeGameEquipmentText(text)
         status = "ambiguous";
     }
 
-    return {
-        status,
+return {
+    status,
 
-        matchType:
-            candidates[0]?.matchType ?? null,
+    matchType:
+        candidates[0]?.matchType ?? null,
 
-        equipment: null,
+    equipment: null,
 
-        superRareId:
-            equipmentResult.superRareId ?? null,
+    // 従来の超レア称号判定
+    superRareId:
+        equipmentResult.superRareId ?? null,
 
-        title:
-            equipmentResult.title ??
-            "(無称号)",
+    // OCR誤認識による超レア候補
+    superRareCandidates:
+        similarSuperRareCandidates,
 
-        equipmentCandidates:
-            candidates,
+    title:
+        equipmentResult.title ??
+        "(無称号)",
 
-        gemResult,
+    equipmentCandidates:
+        candidates,
 
-        normalized
-    };
+    gemResult,
+
+    normalized
+};
 }
 // =======================================
 // OCR：装備の開始位置を判定
