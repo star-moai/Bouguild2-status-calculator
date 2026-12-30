@@ -17733,14 +17733,18 @@ function createGameOCRImportPlan()
             return;
         }
 
-        toAdd.push({
-            pandora: selection.pandora,
-            superRareId: selection.superRareId,
-            title: selection.title,
-            itemId: selection.itemId,
-            gemId: selection.gemId
-        });
+toAdd.push({
+    ocrIndex: selection.index,
 
+    equipment: {
+        pandora: selection.pandora,
+        superRareId: selection.superRareId,
+        title: selection.title,
+        itemId: selection.itemId,
+        gemId: selection.gemId
+    }
+});
+        
         remainingCounts.set(
             key,
             remaining - 1
@@ -17775,10 +17779,11 @@ function createGameOCRImportPlan()
         addCount: toAdd.length,
         skippedCount:
             confirmed.length - toAdd.length,
-        entries: toAdd.map((equipment, index) => ({
-            slotIndex: emptyIndices[index],
-            equipment
-        }))
+entries: toAdd.map((entry, index) => ({
+    slotIndex: emptyIndices[index],
+    ocrIndex: entry.ocrIndex,
+    equipment: entry.equipment
+}))
     };
 }
 // =======================================
@@ -17837,7 +17842,40 @@ function applyGameOCRImport()
             ...entry.equipment
         };
     });
+// =======================================
+// OCR確認：装備ごとの追加結果
+// =======================================
 
+const addedByOCRIndex = new Map(
+    plan.entries.map(entry => [
+        entry.ocrIndex,
+        entry.slotIndex + 1
+    ])
+);
+
+gameOCRReviewSelections.forEach(selection =>
+{
+    if(!selection.confirmed)
+    {
+        selection.importStatus = "unconfirmed";
+        selection.importSlot = null;
+        return;
+    }
+
+    const addedSlot =
+        addedByOCRIndex.get(selection.index);
+
+    if(addedSlot !== undefined)
+    {
+        selection.importStatus = "added";
+        selection.importSlot = addedSlot;
+    }
+    else
+    {
+        selection.importStatus = "skipped";
+        selection.importSlot = null;
+    }
+});
     // 既存の装備更新処理を利用
     state.selectedEquipmentIndex = null;
 
@@ -18053,6 +18091,49 @@ importButton.addEventListener(
 
         importMessage.dataset.success =
             String(result.success);
+
+        if(result.success)
+        {
+            list.querySelectorAll(
+                ".game-ocr-review-row"
+            ).forEach((row, index) =>
+            {
+                const selection =
+                    gameOCRReviewSelections[index];
+
+                const display =
+                    row.querySelector(
+                        ".game-ocr-review-import-status"
+                    );
+
+                if(!display || !selection)
+                {
+                    return;
+                }
+
+                if(selection.importStatus === "added")
+                {
+                    display.textContent =
+                        `追加済み（装備枠${selection.importSlot}）`;
+
+                    display.dataset.status =
+                        "added";
+                }
+                else if(selection.importStatus === "skipped")
+                {
+                    display.textContent =
+                        "重複スキップ";
+
+                    display.dataset.status =
+                        "skipped";
+                }
+                else
+                {
+                    display.textContent = "";
+                    delete display.dataset.status;
+                }
+            });
+        }
     }
 );
 
@@ -18105,7 +18186,40 @@ list.appendChild(importArea);
         // 判定
         const status =
             document.createElement("span");
+// =======================================
+// OCR確認：追加結果の表示欄
+// =======================================
 
+const importStatus =
+    document.createElement("span");
+
+importStatus.className =
+    "game-ocr-review-import-status";
+
+function updateImportStatus()
+{
+    if(selection.importStatus === "added")
+    {
+        importStatus.textContent =
+            `追加済み（装備枠${selection.importSlot}）`;
+
+        importStatus.dataset.status =
+            "added";
+    }
+    else if(selection.importStatus === "skipped")
+    {
+        importStatus.textContent =
+            "重複スキップ";
+
+        importStatus.dataset.status =
+            "skipped";
+    }
+    else
+    {
+        importStatus.textContent = "";
+        delete importStatus.dataset.status;
+    }
+}
         status.className =
             "game-ocr-review-status";
 
@@ -18123,6 +18237,7 @@ list.appendChild(importArea);
 row.append(
     number,
     status,
+    importStatus,
     text
 );
 // =======================================
