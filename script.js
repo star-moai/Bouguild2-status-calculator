@@ -17437,44 +17437,22 @@ normalized
 };
 }
 // =======================================
-// OCR：装備マーク誤認識の補正
+// OCR：装備開始位置の基本判定
 // =======================================
 
-function isGameOCRStartWithCorrectedMark(line)
+function isGameOCREquipmentStartCore(text)
 {
-    const text = String(line ?? "")
-        .normalize("NFKC")
-        .replace(/\s+/g, "")
-        .trim();
-
-    if(text.length < 2)
+    if(!text)
     {
         return false;
     }
 
-    const possibleMarks = [
-        "文",
-        "友",
-        "{"
-    ];
-
-    const firstChar =
-        text.charAt(0);
-
-    if(!possibleMarks.includes(firstChar))
-    {
-        return false;
-    }
-
-    const correctedText =
-        text.slice(1);
-
-    // 超レア称号で開始するか
+    // 超レア称号
     const hasSuperRare =
         superRareData.some(
             item =>
                 item.超レア &&
-                correctedText.startsWith(
+                text.startsWith(
                     item.超レア
                 )
         );
@@ -17493,15 +17471,13 @@ function isGameOCRStartWithCorrectedMark(line)
 
     for(const title of normalTitles)
     {
-        if(!correctedText.startsWith(title))
+        if(!text.startsWith(title))
         {
             continue;
         }
 
         const remaining =
-            correctedText.slice(
-                title.length
-            );
+            text.slice(title.length);
 
         const hasEquipment =
             itemData.some(
@@ -17530,105 +17506,6 @@ function isGameOCRStartWithCorrectedMark(line)
             item.大分類 !== "宝石" &&
             item.装備名 &&
             (
-                correctedText.startsWith(
-                    item.装備名
-                ) ||
-                item.装備名.startsWith(
-                    correctedText
-                )
-            )
-    );
-}
-// =======================================
-// OCR：装備の開始位置を判定
-// =======================================
-
-function isGameEquipmentTextStart(line)
-{
-// OCRで混入した空白を除去
-const text = String(line ?? "")
-    .normalize("NFKC")
-    .replace(/\s+/g, "")
-    .replace(/^[★☆+＋]\s*/, "")
-    .trim();
-
-    if(!text)
-    {
-        return false;
-    }
-
-    // ===================================
-    // 超レア称号
-    // ===================================
-
-    const hasSuperRare =
-        superRareData.some(
-            item =>
-                item.超レア &&
-                text.startsWith(item.超レア)
-        );
-
-    if(hasSuperRare)
-    {
-        return true;
-    }
-
-    // ===================================
-    // 通常称号
-    // ===================================
-
-    const normalTitles =
-        NORMAL_EQUIPMENT_TITLES.filter(
-            title =>
-                title !== "(無称号)"
-        );
-
-    for(const title of normalTitles)
-    {
-        if(!text.startsWith(title))
-        {
-            continue;
-        }
-
-        const remaining =
-            text.slice(title.length);
-
-        // 通常称号の後ろが装備名の先頭と一致
-        const hasEquipment =
-            itemData.some(
-                item =>
-                    item.大分類 !== "宝石" &&
-                    item.装備名 &&
-                    (
-                        remaining.startsWith(
-                            item.装備名
-                        ) ||
-                        item.装備名.startsWith(
-                            remaining
-                        )
-                    )
-            );
-
-        if(hasEquipment)
-        {
-            return true;
-        }
-    }
-
-    // ===================================
-    // 無称号の装備
-    // ===================================
-
-// =======================================
-// OCR：無称号の装備を確認
-// =======================================
-
-const hasEquipment =
-    itemData.some(
-        item =>
-            item.大分類 !== "宝石" &&
-            item.装備名 &&
-            (
                 text.startsWith(
                     item.装備名
                 ) ||
@@ -17637,19 +17514,62 @@ const hasEquipment =
                 )
             )
     );
-
-if(hasEquipment)
-{
-    return true;
 }
 
 // =======================================
-// OCR：先頭マークの誤認識を補正
+// OCR：先頭1文字の衍字を補正
 // =======================================
 
-return isGameOCRStartWithCorrectedMark(
-    line
-);
+function isGameOCRStartWithCorrectedMark(line)
+{
+    const text = String(line ?? "")
+        .normalize("NFKC")
+        .replace(/\s+/g, "")
+        .trim();
+
+    if(text.length < 2)
+    {
+        return false;
+    }
+
+    const correctedText =
+        text.slice(1);
+
+    return isGameOCREquipmentStartCore(
+        correctedText
+    );
+}
+// =======================================
+// OCR：装備の開始位置を判定
+// =======================================
+
+function isGameEquipmentTextStart(line)
+{
+    const text = String(line ?? "")
+        .normalize("NFKC")
+        .replace(/\s+/g, "")
+        .replace(/^[★☆†+＋]\s*/, "")
+        .trim();
+
+    if(!text)
+    {
+        return false;
+    }
+
+    // まず通常の開始判定
+    if(
+        isGameOCREquipmentStartCore(
+            text
+        )
+    )
+    {
+        return true;
+    }
+
+    // 先頭1文字を除去して再判定
+    return isGameOCRStartWithCorrectedMark(
+        text
+    );
 }
 
 // =======================================
