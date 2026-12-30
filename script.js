@@ -17454,7 +17454,86 @@ row.append(
     status,
     text
 );
+// =======================================
+// OCR確認：通常称号の修正
+// =======================================
 
+const titleArea =
+    document.createElement("div");
+
+titleArea.className =
+    "game-ocr-review-field";
+
+const titleLabel =
+    document.createElement("label");
+
+titleLabel.textContent =
+    "通常称号";
+
+const titleSelect =
+    document.createElement("select");
+
+titleSelect.className =
+    "game-ocr-review-title";
+
+titleSelect.setAttribute(
+    "aria-label",
+    `装備${item.index}の通常称号`
+);
+
+// 選択肢を生成
+NORMAL_EQUIPMENT_TITLES.forEach(title =>
+{
+    titleSelect.add(
+        new Option(title, title)
+    );
+});
+
+// 現在の解析結果を反映
+const selection =
+    gameOCRReviewSelections[
+        item.index - 1
+    ];
+
+titleSelect.value =
+    selection?.title ?? "(無称号)";
+
+// ===================================
+// 通常称号を変更
+// ===================================
+
+titleSelect.addEventListener(
+    "change",
+    () =>
+    {
+        if(!selection)
+        {
+            return;
+        }
+
+        selection.title =
+            titleSelect.value;
+
+        selection.modified = true;
+
+        // 他項目の確認が必要なので
+        // 全体の確定状態は解除
+        selection.confirmed = false;
+
+        status.textContent =
+            "通常称号を修正済み";
+
+        row.dataset.status =
+            "partial";
+    }
+);
+
+titleArea.append(
+    titleLabel,
+    titleSelect
+);
+
+row.appendChild(titleArea);
 // ===================================
 // 装備本体の候補選択
 // ===================================
