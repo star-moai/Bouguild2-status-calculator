@@ -16577,9 +16577,13 @@ function searchGemCandidates(searchText)
 // まず元の文字列で検索
 let candidates =
     searchGemCandidates(keyword);
-
+let matchType = "prefix";
 // 一致しなかった場合のみ、
 // 末尾の数字をOCR誤認識として補正
+// =======================================
+// OCR：末尾数字の誤認識補正
+// =======================================
+
 if(
     candidates.length === 0 &&
     /[0-9]$/.test(keyword)
@@ -16594,10 +16598,15 @@ if(
             searchGemCandidates(
                 correctedKeyword
             );
+
+        if(candidates.length > 0)
+        {
+            matchType = "corrected";
+        }
     }
 }
 // =======================================
-// OCR：宝石名の類似候補を検索
+// OCR：編集距離による類似検索
 // =======================================
 
 if(candidates.length === 0)
@@ -16606,30 +16615,49 @@ if(candidates.length === 0)
         findSimilarOCRGemNames(
             keyword
         );
+
+    if(candidates.length > 0)
+    {
+        matchType = "similar";
+    }
 }
     // ===================================
     // 判定結果
     // ===================================
 
-    let status = "notFound";
+// =======================================
+// OCR：一致方法を考慮した判定
+// =======================================
 
-    if(candidates.length === 1)
-    {
-        status = isComplete
+let status = "notFound";
+
+if(candidates.length === 1)
+{
+    const candidate = candidates[0];
+
+    const exactMatch =
+        matchType === "prefix" &&
+        normalizeEquipmentText(
+            candidate.name
+        ) === keyword;
+
+    status =
+        exactMatch && isComplete
             ? "matched"
             : "candidate";
-    }
-    else if(candidates.length > 1)
-    {
-        status = "ambiguous";
-    }
-
-    return {
-        status,
-        keyword: gemText,
-        isComplete,
-        candidates
-    };
+}
+else if(candidates.length > 1)
+{
+    status = "ambiguous";
+}
+    
+return {
+    status,
+    matchType,
+    keyword: gemText,
+    isComplete,
+    candidates
+};
 }
 // =======================================
 // OCR：文字列の編集距離
