@@ -18343,7 +18343,9 @@ itemId:
             equipment?.superRareId ??
             analysis.superRareId ??
             null,
-
+// OCRで検出した超レア称号の類似候補
+superRareCandidates:
+    analysis.superRareCandidates ?? [],
         // 通常称号
         title:
             equipment?.title ??
@@ -18700,6 +18702,69 @@ invalidateOCRConfirmation();
     });
 
 row.appendChild(superRareField);
+// =======================================
+// OCR確認：超レア称号の類似候補
+// =======================================
+
+if(selection.superRareCandidates.length > 0)
+{
+    const candidateArea =
+        document.createElement("div");
+
+    candidateArea.className =
+        "game-ocr-superrare-candidates";
+
+    const candidateLabel =
+        document.createElement("span");
+
+    candidateLabel.textContent =
+        "OCR候補：";
+
+    candidateArea.appendChild(
+        candidateLabel
+    );
+
+    selection.superRareCandidates.forEach(
+        candidate =>
+        {
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+
+            button.className =
+                "game-ocr-superrare-candidate-button";
+
+            button.textContent =
+                candidate.name;
+
+            button.addEventListener(
+                "click",
+                () =>
+                {
+                    selection.superRareId =
+                        candidate.superRareId;
+
+                    invalidateOCRConfirmation();
+
+                    status.textContent =
+                        "超レア称号を候補から選択";
+
+                    row.dataset.status =
+                        "partial";
+                }
+            );
+
+            candidateArea.appendChild(
+                button
+            );
+        }
+    );
+
+    superRareField.appendChild(
+        candidateArea
+    );
+}
 // =======================================
 // OCR確認：宝石改造の修正
 // =======================================
