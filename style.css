@@ -4962,3 +4962,18 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     font-size: 13px;
     color: #555;
 }
+
+/* =======================================
+   OCR確認：パンドラON候補
+======================================= */
+
+.game-ocr-pandora-candidate {
+    display: inline-block;
+    padding: 4px 8px;
+    border: 1px solid #d6a94f;
+    border-radius: 4px;
+    background: #fff7df;
+    color: #805500;
+    font-size: 12px;
+    font-weight: bold;
+}
