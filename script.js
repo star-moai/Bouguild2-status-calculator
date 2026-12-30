@@ -17437,6 +17437,134 @@ normalized
 };
 }
 // =======================================
+// OCR：超レア称号の類似開始判定
+// =======================================
+
+function isGameOCRSimilarSuperRareStart(text)
+{
+    const value = String(text ?? "")
+        .normalize("NFKC")
+        .replace(/\s+/g, "")
+        .trim();
+
+    if(value.length < 4)
+    {
+        return false;
+    }
+
+    const candidates =
+        findSimilarOCRSuperRareNames(
+            value,
+            10
+        ).filter(candidate =>
+            candidate.matchType === "similar"
+        );
+
+    if(candidates.length === 0)
+    {
+        return false;
+    }
+
+    const normalTitles =
+        NORMAL_EQUIPMENT_TITLES.filter(
+            title =>
+                title !== "(無称号)"
+        );
+
+    // 類似候補ごとに後続の装備情報を検証
+    return candidates.some(candidate =>
+    {
+        const rareLength =
+            Array.from(
+                normalizeEquipmentText(
+                    candidate.name
+                )
+            ).length;
+
+        const chars =
+            Array.from(
+                normalizeEquipmentText(
+                    value
+                )
+            );
+
+        // OCRで1文字増減した場合も確認
+        for(let offset = -1; offset <= 1; offset++)
+        {
+            const splitIndex =
+                rareLength + offset;
+
+            if(
+                splitIndex < 2 ||
+                splitIndex >= chars.length
+            )
+            {
+                continue;
+            }
+
+            const remaining =
+                chars.slice(
+                    splitIndex
+                ).join("");
+
+            for(const title of normalTitles)
+            {
+                const normalizedTitle =
+                    normalizeEquipmentText(
+                        title
+                    );
+
+                if(
+                    !remaining.startsWith(
+                        normalizedTitle
+                    )
+                )
+                {
+                    continue;
+                }
+
+                const equipmentText =
+                    remaining.slice(
+                        normalizedTitle.length
+                    );
+
+                // 装備本体の先頭部分と照合
+                const hasEquipment =
+                    itemData.some(item =>
+                    {
+                        if(
+                            item.大分類 === "宝石"
+                        )
+                        {
+                            return false;
+                        }
+
+                        const name =
+                            normalizeEquipmentText(
+                                item.装備名
+                            );
+
+                        return (
+                            equipmentText.startsWith(
+                                name
+                            ) ||
+                            name.startsWith(
+                                equipmentText
+                            )
+                        );
+                    });
+
+                if(hasEquipment)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    });
+}
+// =======================================
 // OCR：装備開始位置の基本判定
 // =======================================
 
@@ -17566,10 +17694,26 @@ function isGameEquipmentTextStart(line)
         return true;
     }
 
-    // 先頭1文字を除去して再判定
-    return isGameOCRStartWithCorrectedMark(
+// =======================================
+// OCR：超レア称号の類似開始判定
+// =======================================
+
+if(
+    isGameOCRSimilarSuperRareStart(
         text
-    );
+    )
+)
+{
+    return true;
+}
+
+// =======================================
+// OCR：先頭1文字の衍字を補正
+// =======================================
+
+return isGameOCRStartWithCorrectedMark(
+    text
+);
 }
 
 // =======================================
