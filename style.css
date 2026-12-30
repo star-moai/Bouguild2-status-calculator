@@ -4782,3 +4782,11 @@ body.split-view-active #splitOverwriteButton:focus-visible {
         font-size: 16px;
     }
 }
+
+/* =======================================
+   OCR：一部項目を確認済み
+======================================= */
+
+.game-ocr-review-row[data-status="partial"] {
+    border-left: 4px solid #0d9488;
+}
