@@ -17326,7 +17326,14 @@ function analyzeGameEquipmentText(text)
 
     const equipmentCandidates =
         equipmentResult.candidates ?? [];
+// =======================================
+// OCR：称号境界の補正候補
+// =======================================
 
+const titleBoundaryCorrection =
+    findGameOCRTitleBoundaryCorrection(
+        text
+    );
 // =======================================
 // OCR：超レア称号の類似候補
 // =======================================
@@ -17418,12 +17425,15 @@ return {
         equipmentResult.title ??
         "(無称号)",
 
-    equipmentCandidates:
-        candidates,
+equipmentCandidates:
+    candidates,
 
-    gemResult,
+// 称号境界の補正候補
+titleBoundaryCorrection,
 
-    normalized
+gemResult,
+
+normalized
 };
 }
 // =======================================
