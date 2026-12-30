@@ -17896,7 +17896,59 @@ function findGameOCRBeforeGemBoundaryCorrection(text)
     {
         return null;
     }
+// =======================================
+// OCR：補正前の装備名が完全一致する場合は除外
+// =======================================
 
+const titles =
+    NORMAL_EQUIPMENT_TITLES
+        .filter(title =>
+            title !== "(無称号)"
+        )
+        .sort((a, b) =>
+            b.length - a.length
+        );
+
+let equipmentText =
+    beforeBracket;
+
+// 通常称号を除去
+for(const title of titles)
+{
+    const normalizedTitle =
+        normalizeEquipmentText(
+            title
+        );
+
+    if(
+        equipmentText.startsWith(
+            normalizedTitle
+        )
+    )
+    {
+        equipmentText =
+            equipmentText.slice(
+                normalizedTitle.length
+            );
+
+        break;
+    }
+}
+
+// 装備本体がJSONに完全一致するか確認
+const hasExactEquipment =
+    itemData.some(item =>
+        item.大分類 !== "宝石" &&
+        item.装備名 &&
+        normalizeEquipmentText(
+            item.装備名
+        ) === equipmentText
+    );
+
+if(hasExactEquipment)
+{
+    return null;
+}
     // 括弧直前の1文字を除去
     const removedChar =
         beforeBracket.slice(-1);
