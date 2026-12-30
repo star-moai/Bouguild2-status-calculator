@@ -17822,19 +17822,6 @@ function findGameOCRGemBoundaryCandidates(text)
         return [];
     }
 
-    // まず通常の宝石検索
-    const originalResult =
-        findGameGemCandidates(
-            `[${gemText}]`
-        );
-
-    if(
-        originalResult.candidates?.length > 0
-    )
-    {
-        return [];
-    }
-
     // 先頭1文字を除去して再検索
     const removedChar =
         gemText.charAt(0);
