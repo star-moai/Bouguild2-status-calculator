@@ -18047,81 +18047,81 @@ const pandoraLabel =
 pandoraLabel.textContent =
     "パンドラ";
 
-const pandoraSelect =
-    document.createElement("select");
+// =======================================
+// OCR確認：パンドラのトグルボタン
+// =======================================
 
-pandoraSelect.className =
-    "game-ocr-review-pandora";
+const pandoraButton =
+    document.createElement("button");
 
-pandoraSelect.setAttribute(
+pandoraButton.type = "button";
+
+pandoraButton.className =
+    "game-ocr-review-pandora-toggle";
+
+pandoraButton.setAttribute(
     "aria-label",
-    `装備${item.index}のパンドラ`
+    `装備${item.index}のパンドラ切り替え`
 );
 
 // ===================================
-// 選択肢
+// ボタン表示を更新
 // ===================================
 
-pandoraSelect.add(
-    new Option(
-        "ON",
-        "true"
-    )
-);
+function updateOCRPandoraButton()
+{
+    const isOn =
+        selection.pandora === true;
 
-pandoraSelect.add(
-    new Option(
-        "OFF",
-        "false"
-    )
-);
+    pandoraButton.textContent =
+        isOn ? "ON" : "OFF";
+
+    pandoraButton.classList.toggle(
+        "is-on",
+        isOn
+    );
+
+    pandoraButton.setAttribute(
+        "aria-pressed",
+        String(isOn)
+    );
+
+    pandoraButton.title =
+        isOn
+            ? "パンドラをOFFにする"
+            : "パンドラをONにする";
+}
+
+// 初期表示
+updateOCRPandoraButton();
 
 // ===================================
-// 現在の設定を反映
+// クリックでON/OFF切り替え
 // ===================================
 
-pandoraSelect.value =
-    selection.pandora === null
-        ? ""
-        : String(selection.pandora);
-
-// ===================================
-// パンドラ変更
-// ===================================
-
-pandoraSelect.addEventListener(
-    "change",
+pandoraButton.addEventListener(
+    "click",
     () =>
     {
-        const value =
-            pandoraSelect.value;
+        selection.pandora =
+            selection.pandora !== true;
 
-        if(value === "")
-        {
-            selection.pandora = null;
-        }
-        else
-        {
-            selection.pandora =
-                value === "true";
-        }
+        updateOCRPandoraButton();
 
         selection.modified = true;
         selection.confirmed = false;
 
         status.textContent =
-            selection.pandora === null
-                ? "パンドラ未確認"
-                : "パンドラを設定済み";
+            "パンドラを変更しました";
 
         row.dataset.status =
             "partial";
     }
 );
-
+        
 pandoraArea.append(
     pandoraLabel,
-    pandoraSelect
+    pandoraButton
 );
 // =======================================
 // OCR確認：パンドラON候補の表示
