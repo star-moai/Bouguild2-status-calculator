@@ -4899,30 +4899,36 @@ body.split-view-active #splitOverwriteButton:focus-visible {
 }
 
 /* =======================================
-   OCR確認：パンドラ設定
+   OCR確認：パンドラトグル
 ======================================= */
 
-.game-ocr-review-pandora {
-    width: 130px;
-    max-width: 100%;
+.game-ocr-review-pandora-toggle {
+    min-width: 70px;
     min-height: 36px;
-    padding: 6px 8px;
+    padding: 6px 14px;
     box-sizing: border-box;
     border: 1px solid #aaa;
     border-radius: 4px;
-    background: white;
+    background: #f1f3f5;
+    color: #444;
     font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
 }
 
-.game-ocr-review-pandora:focus-visible {
+.game-ocr-review-pandora-toggle.is-on {
+    background: #dbeafe;
+    border-color: #2563eb;
+    color: #1d4ed8;
+}
+
+.game-ocr-review-pandora-toggle:hover {
+    border-color: #2563eb;
+}
+
+.game-ocr-review-pandora-toggle:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
-}
-
-@media (hover: none) and (pointer: coarse) {
-    .game-ocr-review-pandora {
-        font-size: 16px;
-    }
 }
 
 /* =======================================
