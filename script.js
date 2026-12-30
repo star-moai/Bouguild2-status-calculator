@@ -17640,7 +17640,25 @@ for(const value of values)
             value.slice(
                 normalizedTitle.length
             );
+// =======================================
+// OCR：通常称号と装備本体の境界補正
+// =======================================
 
+// 元の文字列と、先頭1文字を除去した文字列
+const equipmentTexts = [
+    {
+        text: remaining,
+        removedChar: null
+    }
+];
+
+if(remaining.length > 1)
+{
+    equipmentTexts.push({
+        text: remaining.slice(1),
+        removedChar: remaining.charAt(0)
+    });
+}
         // 宝石改造部分を除外
         const bracketIndex =
             remaining.indexOf("[");
@@ -17659,74 +17677,105 @@ for(const value of values)
             continue;
         }
 
-        const candidates = [];
+const candidates = [];
 
-        for(const item of itemData)
+for(const equipmentText of equipmentTexts)
+{
+    const keyword =
+        equipmentText.text;
+
+    for(const item of itemData)
+    {
+        if(
+            item.大分類 === "宝石" ||
+            !item.装備名
+        )
         {
-            if(
-                item.大分類 === "宝石" ||
-                !item.装備名
-            )
-            {
-                continue;
-            }
-
-            const itemName =
-                normalizeEquipmentText(
-                    item.装備名
-                );
-
-            const comparison =
-                remaining.slice(
-                    0,
-                    itemName.length
-                );
-
-            if(
-                comparison.length <
-                    Math.min(2, itemName.length)
-            )
-            {
-                continue;
-            }
-
-            const distance =
-                getDistance(
-                    comparison,
-                    itemName
-                );
-
-            if(distance <= 1)
-            {
-                candidates.push({
-                    id: item.id,
-                    name: item.装備名,
-                    distance,
-                    matchType:
-                        distance === 0
-                            ? "exact"
-                            : "similar"
-                });
-            }
+            continue;
         }
 
-        candidates.sort(
-            (a, b) =>
-                a.distance - b.distance
-        );
+        const itemName =
+            normalizeEquipmentText(
+                item.装備名
+            );
 
-        if(candidates.length > 0)
+        const comparison =
+            keyword.slice(
+                0,
+                itemName.length
+            );
+
+        if(
+            comparison.length <
+                Math.min(2, itemName.length)
+        )
         {
-            return {
-                title,
+            continue;
+        }
 
-                equipmentCandidates:
-                    candidates.slice(0, 20),
+        const distance =
+            getDistance(
+                comparison,
+                itemName
+            );
+
+        if(distance <= 1)
+        {
+            candidates.push({
+                id: item.id,
+                name: item.装備名,
+                distance,
+
+                removedChar:
+                    equipmentText.removedChar,
 
                 matchType:
-                    "titleEquipmentReparse"
-            };
+                    equipmentText.removedChar
+                        ? "boundaryCorrection"
+                        : distance === 0
+                            ? "exact"
+                            : "similar"
+            });
         }
+    }
+}
+
+// 同じ装備IDの候補を整理
+const uniqueCandidates =
+    [...new Map(
+        candidates
+            .sort((a, b) =>
+            {
+                // 補正なしを優先
+                const aCorrection =
+                    a.removedChar ? 1 : 0;
+
+                const bCorrection =
+                    b.removedChar ? 1 : 0;
+
+                return (
+                    aCorrection - bCorrection ||
+                    a.distance - b.distance
+                );
+            })
+            .map(candidate => [
+                candidate.id,
+                candidate
+            ])
+    ).values()];
+        
+if(uniqueCandidates.length > 0)
+{
+    return {
+        title,
+
+        equipmentCandidates:
+            uniqueCandidates.slice(0, 20),
+
+        matchType:
+            "titleEquipmentReparse"
+    };
+}
     }
 }
     return null;
