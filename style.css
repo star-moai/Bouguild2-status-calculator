@@ -4790,3 +4790,43 @@ body.split-view-active #splitOverwriteButton:focus-visible {
 .game-ocr-review-row[data-status="partial"] {
     border-left: 4px solid #0d9488;
 }
+/* =======================================
+   OCR確認：項目別の編集欄
+======================================= */
+
+.game-ocr-review-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.game-ocr-review-field label {
+    flex: 0 0 90px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.game-ocr-review-title {
+    width: 130px;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    background: white;
+    font-size: 14px;
+}
+
+.game-ocr-review-title:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .game-ocr-review-title {
+        font-size: 16px;
+    }
+}
