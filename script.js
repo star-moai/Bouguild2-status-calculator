@@ -16596,7 +16596,17 @@ if(
             );
     }
 }
-    
+// =======================================
+// OCR：宝石名の類似候補を検索
+// =======================================
+
+if(candidates.length === 0)
+{
+    candidates =
+        findSimilarOCRGemNames(
+            keyword
+        );
+}
     // ===================================
     // 判定結果
     // ===================================
@@ -16666,6 +16676,136 @@ function calculateOCRTextDistance(textA, textB)
     }
 
     return previous[b.length];
+}
+// =======================================
+// OCR：類似する宝石名を検索
+// =======================================
+
+function findSimilarOCRGemNames(
+    keyword,
+    limit = 5
+)
+{
+    const normalizedKeyword =
+        normalizeEquipmentText(keyword)
+            .trim();
+
+    if(normalizedKeyword.length < 2)
+    {
+        return [];
+    }
+
+    const results = [];
+
+    itemData.forEach(item =>
+    {
+        if(item.大分類 !== "宝石")
+        {
+            return;
+        }
+
+        const name =
+            normalizeEquipmentText(
+                item.装備名
+            );
+
+        // 完全一致
+        if(name === normalizedKeyword)
+        {
+            results.push({
+                gemId: item.id,
+                name: item.装備名,
+                distance: 0,
+                matchType: "exact"
+            });
+
+            return;
+        }
+
+        // 前方一致
+        if(name.startsWith(normalizedKeyword))
+        {
+            results.push({
+                gemId: item.id,
+                name: item.装備名,
+                distance: 0,
+                matchType: "prefix"
+            });
+
+            return;
+        }
+
+        // OCR誤認識を考慮した類似検索
+        const keywordLength =
+            Array.from(
+                normalizedKeyword
+            ).length;
+
+        const nameChars =
+            Array.from(name);
+
+        let distance = Infinity;
+
+        for(let extra = 0; extra <= 2; extra++)
+        {
+            const prefix =
+                nameChars
+                    .slice(
+                        0,
+                        keywordLength + extra
+                    )
+                    .join("");
+
+            distance = Math.min(
+                distance,
+                calculateOCRTextDistance(
+                    normalizedKeyword,
+                    prefix
+                )
+            );
+        }
+
+        const maxDistance =
+            keywordLength >= 8
+                ? 2
+                : 1;
+
+        if(distance <= maxDistance)
+        {
+            results.push({
+                gemId: item.id,
+                name: item.装備名,
+                distance,
+                matchType: "similar"
+            });
+        }
+    });
+
+    const priority = {
+        exact: 0,
+        prefix: 1,
+        similar: 2
+    };
+
+    results.sort((a, b) =>
+    {
+        return (
+            priority[a.matchType] -
+                priority[b.matchType] ||
+            a.distance - b.distance ||
+            a.name.length - b.name.length
+        );
+    });
+
+    const safeLimit = Math.max(
+        1,
+        Math.min(
+            20,
+            Math.trunc(Number(limit) || 5)
+        )
+    );
+
+    return results.slice(0, safeLimit);
 }
 // =======================================
 // OCR：類似する装備名を検索
