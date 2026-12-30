@@ -18163,6 +18163,15 @@ superRareReparseCandidates,
 titleEquipmentReparse,
 gemBoundaryCandidates,
 beforeGemBoundaryCorrection,
+correctionCandidates:
+    collectGameOCRCorrectionCandidates({
+        titleBoundaryCorrection,
+        superRareReparseCandidates,
+        titleEquipmentReparse,
+        gemBoundaryCandidates,
+        beforeGemBoundaryCorrection
+    }),
+    
 gemResult,
 
 normalized
@@ -19701,6 +19710,168 @@ function deduplicateGameOCRCorrectionCandidates(
     }
 
     return [...unique.values()];
+}
+// =======================================
+// OCR確認：補正候補を共通形式に統合
+// =======================================
+
+function collectGameOCRCorrectionCandidates(
+    analysis
+)
+{
+    const candidates = [];
+
+    // ===================================
+    // 超レア・通常称号の境界補正
+    // ===================================
+
+    const boundary =
+        analysis.titleBoundaryCorrection;
+
+    if(boundary?.detected)
+    {
+        candidates.push({
+            source: "titleBoundary",
+
+            superRareId:
+                boundary.superRareId,
+
+            title:
+                boundary.title,
+
+            itemId:
+                boundary.itemId,
+
+            gemId: null,
+
+            removedChar:
+                boundary.removedChar
+        });
+    }
+
+    // ===================================
+    // 超レア称号からの再解析
+    // ===================================
+
+    for(
+        const candidate of
+        analysis.superRareReparseCandidates ?? []
+    )
+    {
+        candidates.push({
+            source: "superRareReparse",
+
+            superRareId:
+                candidate.superRareId,
+
+            title:
+                candidate.title,
+
+            itemId:
+                candidate.itemId,
+
+            gemId: null,
+
+            removedChar: null
+        });
+    }
+
+    // ===================================
+    // 通常称号＋装備本体の再解析
+    // ===================================
+
+    const titleEquipment =
+        analysis.titleEquipmentReparse;
+
+    if(titleEquipment)
+    {
+        for(
+            const candidate of
+            titleEquipment.equipmentCandidates ?? []
+        )
+        {
+            candidates.push({
+                source: "titleEquipment",
+
+                superRareId: null,
+
+                title:
+                    titleEquipment.title,
+
+                itemId:
+                    candidate.id,
+
+                gemId: null,
+
+                removedChar:
+                    candidate.removedChar ?? null
+            });
+        }
+    }
+
+    // ===================================
+    // 宝石改造の境界補正
+    // ===================================
+
+    for(
+        const candidate of
+        analysis.gemBoundaryCandidates ?? []
+    )
+    {
+        candidates.push({
+            source: "gemBoundary",
+
+            superRareId: null,
+
+            title: null,
+
+            itemId: null,
+
+            gemId:
+                candidate.gemId,
+
+            removedChar:
+                candidate.removedChar
+        });
+    }
+
+    // ===================================
+    // 宝石括弧直前の境界補正
+    // ===================================
+
+    const beforeGem =
+        analysis.beforeGemBoundaryCorrection;
+
+    if(beforeGem)
+    {
+        for(
+            const candidate of
+            beforeGem.equipmentCandidates ?? []
+        )
+        {
+            candidates.push({
+                source: "beforeGem",
+
+                superRareId: null,
+
+                title:
+                    beforeGem.title,
+
+                itemId:
+                    candidate.id,
+
+                gemId: null,
+
+                removedChar:
+                    beforeGem.removedChar
+            });
+        }
+    }
+
+    // 重複を除去して返す
+    return deduplicateGameOCRCorrectionCandidates(
+        candidates
+    );
 }
 // =======================================
 // OCR：装備認識結果の一覧表示
