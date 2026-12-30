@@ -4924,3 +4924,41 @@ body.split-view-active #splitOverwriteButton:focus-visible {
         font-size: 16px;
     }
 }
+
+/* =======================================
+   OCR確認：装備確定ボタン
+======================================= */
+
+.game-ocr-review-confirm-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.game-ocr-review-confirm-button {
+    min-height: 36px;
+    padding: 7px 14px;
+    border: 1px solid #2563eb;
+    border-radius: 4px;
+    background: #2563eb;
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.game-ocr-review-confirm-button:hover {
+    background: #1d4ed8;
+}
+
+.game-ocr-review-confirm-button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+.game-ocr-review-confirm-message {
+    font-size: 13px;
+    color: #555;
+}
