@@ -17855,12 +17855,38 @@ function createGameOCRSearchField({
         results
     );
 
-    area.append(
-        labelElement,
-        control
-    );
+area.append(
+    labelElement,
+    control
+);
 
-    return area;
+// =======================================
+// OCR確認：外部から候補を設定
+// =======================================
+
+area.setSelectedId = function(id)
+{
+    const selected =
+        items.find(
+            item =>
+                String(item.id) ===
+                String(id)
+        );
+
+    currentId =
+        selected?.id ?? null;
+
+    input.value =
+        selected
+            ? getName(selected)
+            : "";
+
+    results.replaceChildren();
+
+    onChange(currentId);
+};
+
+return area;
 }
 
 // =======================================
@@ -18337,7 +18363,9 @@ itemId:
         analysis.equipmentCandidates,
         "itemId"
     ),
-        
+// OCRで検出した装備本体の候補
+equipmentCandidates:
+    analysis.equipmentCandidates ?? [],    
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -18359,7 +18387,9 @@ gemId:
         analysis.gemResult?.candidates,
         "gemId"
     ),
-        
+// OCRで検出した宝石改造の候補
+gemCandidates:
+    analysis.gemResult?.candidates ?? [],
         // パンドラ：OCRではまだ判定しない
         pandora: false,
 // パンドラマークの検出情報
@@ -18738,23 +18768,16 @@ if(selection.superRareCandidates.length > 0)
             button.textContent =
                 candidate.name;
 
-            button.addEventListener(
-                "click",
-                () =>
-                {
-                    selection.superRareId =
-                        candidate.superRareId;
-
-                    invalidateOCRConfirmation();
-
-                    status.textContent =
-                        "超レア称号を候補から選択";
-
-                    row.dataset.status =
-                        "partial";
-                }
-            );
-
+button.addEventListener(
+    "click",
+    () =>
+    {
+        superRareField.setSelectedId(
+            candidate.superRareId
+        );
+    }
+);
+            
             candidateArea.appendChild(
                 button
             );
@@ -18798,7 +18821,62 @@ invalidateOCRConfirmation();
     });
 
 row.appendChild(gemField);
+// =======================================
+// OCR確認：宝石改造の候補表示
+// =======================================
 
+if(selection.gemCandidates.length > 0)
+{
+    const candidateArea =
+        document.createElement("div");
+
+    candidateArea.className =
+        "game-ocr-gem-candidates";
+
+    const candidateLabel =
+        document.createElement("span");
+
+    candidateLabel.textContent =
+        "OCR候補：";
+
+    candidateArea.appendChild(
+        candidateLabel
+    );
+
+    selection.gemCandidates.forEach(
+        candidate =>
+        {
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+
+            button.className =
+                "game-ocr-gem-candidate-button";
+
+            button.textContent =
+                candidate.name;
+
+            button.addEventListener(
+                "click",
+                () =>
+                {
+                    gemField.setSelectedId(
+                        candidate.gemId
+                    );
+                }
+            );
+
+            candidateArea.appendChild(
+                button
+            );
+        }
+    );
+
+    gemField.appendChild(
+        candidateArea
+    );
+}
 // =======================================
 // OCR確認：装備本体の検索・修正
 // =======================================
@@ -18836,7 +18914,62 @@ invalidateOCRConfirmation();
     });
 
 row.appendChild(equipmentField);
-        
+// =======================================
+// OCR確認：装備本体の候補表示
+// =======================================
+
+if(selection.equipmentCandidates.length > 0)
+{
+    const candidateArea =
+        document.createElement("div");
+
+    candidateArea.className =
+        "game-ocr-equipment-candidates";
+
+    const candidateLabel =
+        document.createElement("span");
+
+    candidateLabel.textContent =
+        "OCR候補：";
+
+    candidateArea.appendChild(
+        candidateLabel
+    );
+
+    selection.equipmentCandidates.forEach(
+        candidate =>
+        {
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+
+            button.className =
+                "game-ocr-equipment-candidate-button";
+
+            button.textContent =
+                candidate.name;
+
+            button.addEventListener(
+                "click",
+                () =>
+                {
+                    equipmentField.setSelectedId(
+                        candidate.itemId
+                    );
+                }
+            );
+
+            candidateArea.appendChild(
+                button
+            );
+        }
+    );
+
+    equipmentField.appendChild(
+        candidateArea
+    );
+}     
 // =======================================
 // OCR確認：パンドラの設定
 // =======================================
