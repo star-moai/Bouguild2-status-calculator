@@ -19606,6 +19606,9 @@ superRareReparseCandidates:
 // 通常称号＋装備本体の再解析候補
 titleEquipmentReparse:
     analysis.titleEquipmentReparse ?? null,
+// 宝石改造の境界補正候補
+gemBoundaryCandidates:
+    analysis.gemBoundaryCandidates ?? [],
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -20115,6 +20118,73 @@ if(selection.gemCandidates.length > 0)
 
     gemField.appendChild(
         candidateArea
+    );
+}
+// =======================================
+// OCR確認：宝石改造の境界補正候補
+// =======================================
+
+const gemBoundaryCandidates =
+    selection.gemBoundaryCandidates ?? [];
+
+if(gemBoundaryCandidates.length > 0)
+{
+    const correctionArea =
+        document.createElement("div");
+
+    correctionArea.className =
+        "game-ocr-boundary-correction";
+
+    const correctionLabel =
+        document.createElement("span");
+
+    correctionLabel.textContent =
+        "宝石改造の境界補正候補：";
+
+    correctionArea.appendChild(
+        correctionLabel
+    );
+
+    for(const candidate of gemBoundaryCandidates)
+    {
+        const button =
+            document.createElement("button");
+
+        button.type = "button";
+
+        button.className =
+            "game-ocr-boundary-correction-button";
+
+        button.textContent =
+            `${candidate.name}（除去文字：${candidate.removedChar}）`;
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                // 宝石改造欄に反映
+                gemField.setSelectedId(
+                    candidate.gemId
+                );
+
+                // 確定状態を解除
+                invalidateOCRConfirmation();
+
+                status.textContent =
+                    "宝石改造の境界補正候補を反映しました";
+
+                row.dataset.status =
+                    "partial";
+            }
+        );
+
+        correctionArea.appendChild(
+            button
+        );
+    }
+
+    gemField.appendChild(
+        correctionArea
     );
 }
 // =======================================
