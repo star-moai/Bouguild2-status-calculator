@@ -17477,6 +17477,110 @@ function createGameOCRSearchField({
 }
 
 // =======================================
+// OCR確認：装備の確定条件
+// =======================================
+
+function validateGameOCRSelection(selection)
+{
+    if(!selection)
+    {
+        return {
+            valid: false,
+            message: "装備データがありません"
+        };
+    }
+
+    // 装備本体
+    if(selection.itemId == null)
+    {
+        return {
+            valid: false,
+            message: "装備本体を選択してください"
+        };
+    }
+
+    // 登録済み装備か確認
+    const itemExists = itemData.some(
+        item =>
+            String(item.id) ===
+            String(selection.itemId) &&
+            item.大分類 !== "宝石"
+    );
+
+    if(!itemExists)
+    {
+        return {
+            valid: false,
+            message: "装備本体が見つかりません"
+        };
+    }
+
+    // 超レア称号
+    if(selection.superRareId != null)
+    {
+        const exists = superRareData.some(
+            item =>
+                String(item.id) ===
+                String(selection.superRareId)
+        );
+
+        if(!exists)
+        {
+            return {
+                valid: false,
+                message: "超レア称号が見つかりません"
+            };
+        }
+    }
+
+    // 通常称号
+    if(
+        !NORMAL_EQUIPMENT_TITLES.includes(
+            selection.title
+        )
+    )
+    {
+        return {
+            valid: false,
+            message: "通常称号を確認してください"
+        };
+    }
+
+    // 宝石改造
+    if(selection.gemId != null)
+    {
+        const exists = itemData.some(
+            item =>
+                String(item.id) ===
+                String(selection.gemId) &&
+                item.大分類 === "宝石"
+        );
+
+        if(!exists)
+        {
+            return {
+                valid: false,
+                message: "宝石改造が見つかりません"
+            };
+        }
+    }
+
+    // パンドラ
+    if(typeof selection.pandora !== "boolean")
+    {
+        return {
+            valid: false,
+            message: "パンドラのON/OFFを確認してください"
+        };
+    }
+
+    return {
+        valid: true,
+        message: "確定できます"
+    };
+}
+
+// =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
 
@@ -17895,6 +17999,74 @@ pandoraArea.append(
 );
 
 row.appendChild(pandoraArea);
+
+// =======================================
+// OCR確認：装備を確定
+// =======================================
+
+const confirmArea =
+    document.createElement("div");
+
+confirmArea.className =
+    "game-ocr-review-confirm-area";
+
+const confirmButton =
+    document.createElement("button");
+
+confirmButton.type = "button";
+
+confirmButton.className =
+    "game-ocr-review-confirm-button";
+
+confirmButton.textContent =
+    "この装備を確定";
+
+const confirmMessage =
+    document.createElement("span");
+
+confirmMessage.className =
+    "game-ocr-review-confirm-message";
+
+// ===================================
+// 確定ボタン
+// ===================================
+
+confirmButton.addEventListener(
+    "click",
+    () =>
+    {
+        const result =
+            validateGameOCRSelection(
+                selection
+            );
+
+        if(!result.valid)
+        {
+            confirmMessage.textContent =
+                result.message;
+
+            return;
+        }
+
+        selection.confirmed = true;
+
+        status.textContent =
+            "確認済み";
+
+        row.dataset.status =
+            "confirmed";
+
+        confirmMessage.textContent =
+            "装備情報を確定しました";
+    }
+);
+
+confirmArea.append(
+    confirmButton,
+    confirmMessage
+);
+
+row.appendChild(confirmArea);
 // ===================================
 // 装備本体の候補選択
 // ===================================
