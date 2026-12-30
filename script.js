@@ -17503,12 +17503,45 @@ function findGameOCRTitleEquipmentCandidates(text)
                 b.length - a.length
             );
 
+    // 編集距離
+    function getDistance(a, b)
+    {
+        const x = Array.from(a);
+        const y = Array.from(b);
+
+        const dp = Array.from(
+            {length: y.length + 1},
+            (_, i) => i
+        );
+
+        for(let i = 1; i <= x.length; i++)
+        {
+            let previous = dp[0];
+
+            dp[0] = i;
+
+            for(let j = 1; j <= y.length; j++)
+            {
+                const old = dp[j];
+
+                dp[j] = Math.min(
+                    dp[j] + 1,
+                    dp[j - 1] + 1,
+                    previous +
+                        (x[i - 1] === y[j - 1] ? 0 : 1)
+                );
+
+                previous = old;
+            }
+        }
+
+        return dp[y.length];
+    }
+
     for(const title of titles)
     {
         const normalizedTitle =
-            normalizeEquipmentText(
-                title
-            );
+            normalizeEquipmentText(title);
 
         if(
             !value.startsWith(
@@ -17519,38 +17552,97 @@ function findGameOCRTitleEquipmentCandidates(text)
             continue;
         }
 
-        const remaining =
+        let remaining =
             value.slice(
                 normalizedTitle.length
             );
+
+        // 宝石改造部分を除外
+        const bracketIndex =
+            remaining.indexOf("[");
+
+        if(bracketIndex >= 0)
+        {
+            remaining =
+                remaining.slice(
+                    0,
+                    bracketIndex
+                );
+        }
 
         if(!remaining)
         {
             continue;
         }
 
-        // 通常称号を除いた文字列で既存の候補検索
-        const equipmentResult =
-            findGameEquipmentCandidates(
-                remaining
-            );
+        const candidates = [];
 
-        const candidates =
-            equipmentResult.candidates ?? [];
-
-        if(candidates.length === 0)
+        for(const item of itemData)
         {
-            continue;
+            if(
+                item.大分類 === "宝石" ||
+                !item.装備名
+            )
+            {
+                continue;
+            }
+
+            const itemName =
+                normalizeEquipmentText(
+                    item.装備名
+                );
+
+            const comparison =
+                remaining.slice(
+                    0,
+                    itemName.length
+                );
+
+            if(
+                comparison.length <
+                    Math.min(2, itemName.length)
+            )
+            {
+                continue;
+            }
+
+            const distance =
+                getDistance(
+                    comparison,
+                    itemName
+                );
+
+            if(distance <= 1)
+            {
+                candidates.push({
+                    id: item.id,
+                    name: item.装備名,
+                    distance,
+                    matchType:
+                        distance === 0
+                            ? "exact"
+                            : "similar"
+                });
+            }
         }
 
-        return {
-            title,
-            equipmentCandidates:
-                candidates,
+        candidates.sort(
+            (a, b) =>
+                a.distance - b.distance
+        );
 
-            matchType:
-                "titleEquipmentReparse"
-        };
+        if(candidates.length > 0)
+        {
+            return {
+                title,
+
+                equipmentCandidates:
+                    candidates.slice(0, 20),
+
+                matchType:
+                    "titleEquipmentReparse"
+            };
+        }
     }
 
     return null;
