@@ -16164,6 +16164,34 @@ value = value.replace(
     };
 }
 // =======================================
+// OCR：パンドラマークを検出
+// =======================================
+
+function detectGameOCRPandoraMark(text)
+{
+    const value = String(text ?? "")
+        .normalize("NFKC")
+        .trim();
+
+    // 先頭の★を除去
+    const withoutStar =
+        value.replace(
+            /^[★☆]\s*/,
+            ""
+        );
+
+    // パンドラマーク候補
+    const match =
+        withoutStar.match(
+            /^[†+＋]/
+        );
+
+    return {
+        detected: Boolean(match),
+        mark: match?.[0] ?? null
+    };
+}
+// =======================================
 // OCR：装備名をJSONデータと照合
 // =======================================
 
@@ -17661,6 +17689,11 @@ gameOCRReviewSelections = items.map(item =>
 
     const equipment =
         analysis.equipment;
+// パンドラマークの候補を検出
+const pandoraDetection =
+    detectGameOCRPandoraMark(
+        item.originalText
+    );
 
     const isMatched =
         analysis.status === "matched";
@@ -17702,7 +17735,12 @@ gemId:
         
         // パンドラ：OCRではまだ判定しない
         pandora: false,
-        
+// パンドラマークの検出情報
+pandoraCandidate:
+    pandoraDetection.detected,
+
+pandoraMark:
+    pandoraDetection.mark,
         // OCRの判定状態
         originalStatus:
             analysis.status,
@@ -18026,13 +18064,6 @@ pandoraSelect.setAttribute(
 
 pandoraSelect.add(
     new Option(
-        "未確認",
-        ""
-    )
-);
-
-pandoraSelect.add(
-    new Option(
         "ON",
         "true"
     )
@@ -18092,7 +18123,25 @@ pandoraArea.append(
     pandoraLabel,
     pandoraSelect
 );
+// =======================================
+// OCR確認：パンドラON候補の表示
+// =======================================
 
+if(selection.pandoraCandidate)
+{
+    const candidateNotice =
+        document.createElement("span");
+
+    candidateNotice.className =
+        "game-ocr-pandora-candidate";
+
+    candidateNotice.textContent =
+        `ON候補（認識記号：${selection.pandoraMark}）`;
+
+    pandoraArea.appendChild(
+        candidateNotice
+    );
+}
 row.appendChild(pandoraArea);
 
 // =======================================
