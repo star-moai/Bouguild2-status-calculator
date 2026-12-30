@@ -17843,13 +17843,27 @@ function applyGameOCRImport()
 
     updateNormalEquipmentArea();
 
-    return {
-        success: true,
-        message:
-            `${plan.addCount}件追加しました。` +
-            `重複スキップ：${plan.skippedCount}件`,
-        addedCount: plan.addCount
-    };
+// =======================================
+// OCR確認：追加結果を返す
+// =======================================
+
+const addedSlots =
+    plan.entries.map(
+        entry => entry.slotIndex + 1
+    );
+
+return {
+    success: true,
+
+    message:
+        `${plan.addCount}件追加しました。` +
+        `重複スキップ：${plan.skippedCount}件。` +
+        `追加先：装備枠 ${addedSlots.join(", ")}`,
+
+    addedCount: plan.addCount,
+    skippedCount: plan.skippedCount,
+    addedSlots
+};
 }
 // =======================================
 // OCR：単一候補のIDを取得
