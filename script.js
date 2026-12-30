@@ -19659,6 +19659,49 @@ function getSingleOCRCandidateId(
 
     return id ?? null;
 }
+
+// =======================================
+// OCR確認：補正候補の重複除去
+// =======================================
+
+function deduplicateGameOCRCorrectionCandidates(
+    candidates
+)
+{
+    const unique = new Map();
+
+    for(const candidate of candidates)
+    {
+        if(!candidate)
+        {
+            continue;
+        }
+
+        const key = JSON.stringify({
+            superRareId:
+                candidate.superRareId ?? null,
+
+            title:
+                candidate.title ?? null,
+
+            itemId:
+                candidate.itemId ?? null,
+
+            gemId:
+                candidate.gemId ?? null
+        });
+
+        if(!unique.has(key))
+        {
+            unique.set(
+                key,
+                candidate
+            );
+        }
+    }
+
+    return [...unique.values()];
+}
 // =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
