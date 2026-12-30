@@ -19319,6 +19319,9 @@ titleBoundaryCorrection:
 // 超レア称号からの再解析候補
 superRareReparseCandidates:
     analysis.superRareReparseCandidates ?? [],
+// 通常称号＋装備本体の再解析候補
+titleEquipmentReparse:
+    analysis.titleEquipmentReparse ?? null,
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -20064,6 +20067,87 @@ if(reparseCandidates.length > 0)
 
                 status.textContent =
                     "超レア再解析候補を反映しました";
+
+                row.dataset.status =
+                    "partial";
+            }
+        );
+
+        reparseArea.appendChild(
+            button
+        );
+    }
+
+    equipmentField.appendChild(
+        reparseArea
+    );
+}
+// =======================================
+// OCR確認：通常称号＋装備本体の再解析候補
+// =======================================
+
+const titleEquipmentReparse =
+    selection.titleEquipmentReparse;
+
+if(
+    titleEquipmentReparse?.equipmentCandidates
+        ?.length > 0
+)
+{
+    const reparseArea =
+        document.createElement("div");
+
+    reparseArea.className =
+        "game-ocr-boundary-correction";
+
+    const reparseLabel =
+        document.createElement("span");
+
+    reparseLabel.textContent =
+        "通常称号＋装備本体の再解析候補：";
+
+    reparseArea.appendChild(
+        reparseLabel
+    );
+
+    for(
+        const candidate of
+        titleEquipmentReparse.equipmentCandidates
+    )
+    {
+        const button =
+            document.createElement("button");
+
+        button.type = "button";
+
+        button.className =
+            "game-ocr-boundary-correction-button";
+
+        button.textContent =
+            `${titleEquipmentReparse.title} / ` +
+            `${candidate.name}`;
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                // 通常称号
+                titleSelect.value =
+                    titleEquipmentReparse.title;
+
+                selection.title =
+                    titleEquipmentReparse.title;
+
+                // 装備本体
+                equipmentField.setSelectedId(
+                    candidate.id
+                );
+
+                // 確定状態を解除
+                invalidateOCRConfirmation();
+
+                status.textContent =
+                    "通常称号と装備本体の再解析候補を反映しました";
 
                 row.dataset.status =
                     "partial";
