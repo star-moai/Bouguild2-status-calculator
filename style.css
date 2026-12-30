@@ -5028,3 +5028,30 @@ body.split-view-active #splitOverwriteButton:focus-visible {
 .game-ocr-import-message[data-success="false"] {
     color: #b42318;
 }
+
+/* =======================================
+   OCR確認：装備ごとの追加結果
+======================================= */
+
+.game-ocr-review-import-status {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.game-ocr-review-import-status:empty {
+    display: none;
+}
+
+.game-ocr-review-import-status[data-status="added"] {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.game-ocr-review-import-status[data-status="skipped"] {
+    background: #fef3c7;
+    color: #92400e;
+}
