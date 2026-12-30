@@ -18066,31 +18066,83 @@ function isGameOCRSimilarSuperRareStart(text)
                     );
 
                 // 装備本体の先頭部分と照合
-                const hasEquipment =
-                    itemData.some(item =>
-                    {
-                        if(
-                            item.大分類 === "宝石"
-                        )
-                        {
-                            return false;
-                        }
+const hasEquipment =
+    itemData.some(item =>
+    {
+        if(
+            item.大分類 === "宝石" ||
+            !item.装備名
+        )
+        {
+            return false;
+        }
 
-                        const name =
-                            normalizeEquipmentText(
-                                item.装備名
-                            );
+        const name =
+            normalizeEquipmentText(
+                item.装備名
+            );
 
-                        return (
-                            equipmentText.startsWith(
-                                name
-                            ) ||
-                            name.startsWith(
-                                equipmentText
-                            )
-                        );
-                    });
+        if(!name)
+        {
+            return false;
+        }
 
+        // 従来の完全一致・前方一致
+        if(
+            equipmentText.startsWith(name) ||
+            name.startsWith(equipmentText)
+        )
+        {
+            return true;
+        }
+
+        // 装備名の文字数分を比較
+        const comparison =
+            equipmentText.slice(
+                0,
+                name.length
+            );
+
+        if(
+            comparison.length <
+                Math.min(2, name.length)
+        )
+        {
+            return false;
+        }
+
+        // 編集距離1以内の類似一致
+        const x = Array.from(comparison);
+        const y = Array.from(name);
+
+        const dp = Array.from(
+            {length: y.length + 1},
+            (_, i) => i
+        );
+
+        for(let i = 1; i <= x.length; i++)
+        {
+            let previous = dp[0];
+            dp[0] = i;
+
+            for(let j = 1; j <= y.length; j++)
+            {
+                const old = dp[j];
+
+                dp[j] = Math.min(
+                    dp[j] + 1,
+                    dp[j - 1] + 1,
+                    previous +
+                        (x[i - 1] === y[j - 1] ? 0 : 1)
+                );
+
+                previous = old;
+            }
+        }
+
+        return dp[y.length] <= 1;
+    });
+                
                 if(hasEquipment)
                 {
                     return true;
