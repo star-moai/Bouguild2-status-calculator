@@ -17633,6 +17633,155 @@ function validateGameOCRSelection(selection)
     };
 }
 // =======================================
+// OCR確認：装備追加予定を作成
+// =======================================
+
+function createGameOCRImportPlan()
+{
+    const confirmed =
+        gameOCRReviewSelections.filter(
+            selection => selection.confirmed === true
+        );
+
+    const invalid =
+        confirmed.filter(
+            selection =>
+                !validateGameOCRSelection(selection).valid
+        );
+
+    if(invalid.length > 0)
+    {
+        return {
+            valid: false,
+            message: "確定済み装備に不正な設定があります"
+        };
+    }
+
+    // 装備の組み合わせを識別する
+    function getKey(equipment)
+    {
+        return JSON.stringify([
+            equipment.pandora === true,
+            equipment.superRareId == null
+                ? null
+                : String(equipment.superRareId),
+            equipment.title,
+            equipment.itemId == null
+                ? null
+                : String(equipment.itemId),
+            equipment.gemId == null
+                ? null
+                : String(equipment.gemId)
+        ]);
+    }
+
+    // 既存装備の個数
+    const existingCounts = new Map();
+
+    state.equipment.forEach(equipment =>
+    {
+        if(equipment.itemId == null)
+        {
+            return;
+        }
+
+        const key = getKey(equipment);
+
+        existingCounts.set(
+            key,
+            (existingCounts.get(key) ?? 0) + 1
+        );
+    });
+
+    // OCR画像内の装備個数
+    const requestedCounts = new Map();
+
+    confirmed.forEach(selection =>
+    {
+        const key = getKey(selection);
+
+        requestedCounts.set(
+            key,
+            (requestedCounts.get(key) ?? 0) + 1
+        );
+    });
+
+    // 既存装備の個数を差し引いて追加対象を決める
+    const remainingCounts = new Map();
+
+    requestedCounts.forEach((count, key) =>
+    {
+        remainingCounts.set(
+            key,
+            Math.max(
+                0,
+                count - (existingCounts.get(key) ?? 0)
+            )
+        );
+    });
+
+    const toAdd = [];
+
+    confirmed.forEach(selection =>
+    {
+        const key = getKey(selection);
+        const remaining =
+            remainingCounts.get(key) ?? 0;
+
+        if(remaining <= 0)
+        {
+            return;
+        }
+
+        toAdd.push({
+            pandora: selection.pandora,
+            superRareId: selection.superRareId,
+            title: selection.title,
+            itemId: selection.itemId,
+            gemId: selection.gemId
+        });
+
+        remainingCounts.set(
+            key,
+            remaining - 1
+        );
+    });
+
+    // 空き枠の位置
+    const emptyIndices = [];
+
+    state.equipment.forEach((equipment, index) =>
+    {
+        if(equipment.itemId == null)
+        {
+            emptyIndices.push(index);
+        }
+    });
+
+    if(toAdd.length > emptyIndices.length)
+    {
+        return {
+            valid: false,
+            message:
+                `空き枠が不足しています。` +
+                `追加予定${toAdd.length}件、` +
+                `空き枠${emptyIndices.length}件`
+        };
+    }
+
+    return {
+        valid: true,
+        confirmedCount: confirmed.length,
+        addCount: toAdd.length,
+        skippedCount:
+            confirmed.length - toAdd.length,
+        entries: toAdd.map((equipment, index) => ({
+            slotIndex: emptyIndices[index],
+            equipment
+        }))
+    };
+}
+// =======================================
 // OCR：単一候補のIDを取得
 // =======================================
 
