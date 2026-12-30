@@ -4897,3 +4897,30 @@ body.split-view-active #splitOverwriteButton:focus-visible {
         font-size: 16px;
     }
 }
+
+/* =======================================
+   OCR確認：パンドラ設定
+======================================= */
+
+.game-ocr-review-pandora {
+    width: 130px;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    background: white;
+    font-size: 14px;
+}
+
+.game-ocr-review-pandora:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .game-ocr-review-pandora {
+        font-size: 16px;
+    }
+}
