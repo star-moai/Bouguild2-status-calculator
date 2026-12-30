@@ -17782,6 +17782,76 @@ function createGameOCRImportPlan()
     };
 }
 // =======================================
+// OCR確認：確定済み装備を一括追加
+// =======================================
+
+function applyGameOCRImport()
+{
+    const plan = createGameOCRImportPlan();
+
+    if(!plan.valid)
+    {
+        return {
+            success: false,
+            message: plan.message
+        };
+    }
+
+    if(plan.confirmedCount === 0)
+    {
+        return {
+            success: false,
+            message: "確定済みの装備がありません"
+        };
+    }
+
+    if(plan.addCount === 0)
+    {
+        return {
+            success: true,
+            message: "追加対象の装備はありません（重複済み）"
+        };
+    }
+
+    // 書き込み直前に全件検証
+    const canApply = plan.entries.every(entry =>
+        Number.isInteger(entry.slotIndex) &&
+        entry.slotIndex >= 0 &&
+        entry.slotIndex < state.equipment.length &&
+        state.equipment[entry.slotIndex]?.itemId == null
+    );
+
+    if(!canApply)
+    {
+        return {
+            success: false,
+            message: "装備枠の状態が変化しました。再確認してください"
+        };
+    }
+
+    // 装備を追加
+    plan.entries.forEach(entry =>
+    {
+        state.equipment[entry.slotIndex] = {
+            ...createEmptyEquipment(),
+            ...entry.equipment
+        };
+    });
+
+    // 既存の装備更新処理を利用
+    state.selectedEquipmentIndex = null;
+
+    updateNormalEquipmentArea();
+
+    return {
+        success: true,
+        message:
+            `${plan.addCount}件追加しました。` +
+            `重複スキップ：${plan.skippedCount}件`,
+        addedCount: plan.addCount
+    };
+}
+// =======================================
 // OCR：単一候補のIDを取得
 // =======================================
 
@@ -17931,6 +18001,55 @@ pandoraMark:
         `複数候補 ${counts.ambiguous}件 / ` +
         `未特定 ${counts.notFound}件`;
 
+// =======================================
+// OCR確認：一括追加ボタン
+// =======================================
+
+const importArea =
+    document.createElement("div");
+
+importArea.className =
+    "game-ocr-import-area";
+
+const importButton =
+    document.createElement("button");
+
+importButton.type = "button";
+importButton.className =
+    "game-ocr-import-button";
+
+importButton.textContent =
+    "確認済み装備を一括追加";
+
+const importMessage =
+    document.createElement("span");
+
+importMessage.className =
+    "game-ocr-import-message";
+
+importButton.addEventListener(
+    "click",
+    () =>
+    {
+        const result =
+            applyGameOCRImport();
+
+        importMessage.textContent =
+            result.message;
+
+        importMessage.dataset.success =
+            String(result.success);
+    }
+);
+
+importArea.append(
+    importButton,
+    importMessage
+);
+
+// 確認一覧の上部に表示
+list.appendChild(importArea);
+    
     // ===================================
     // 装備ごとの表示
     // ===================================
@@ -18052,12 +18171,8 @@ titleSelect.addEventListener(
         selection.title =
             titleSelect.value;
 
-        selection.modified = true;
-
-        // 他項目の確認が必要なので
-        // 全体の確定状態は解除
-        selection.confirmed = false;
-
+invalidateOCRConfirmation();
+        
         status.textContent =
             "通常称号を修正済み";
 
@@ -18092,9 +18207,7 @@ const superRareField =
             id =>
             {
                 selection.superRareId = id;
-                selection.modified = true;
-                selection.confirmed = false;
-
+invalidateOCRConfirmation();
                 status.textContent =
                     "超レア称号を修正済み";
 
@@ -18127,9 +18240,7 @@ const gemField =
             id =>
             {
                 selection.gemId = id;
-                selection.modified = true;
-                selection.confirmed = false;
-
+invalidateOCRConfirmation();
                 status.textContent =
                     "宝石改造を修正済み";
 
@@ -18165,9 +18276,7 @@ const equipmentField =
             id =>
             {
                 selection.itemId = id;
-                selection.modified = true;
-                selection.confirmed = false;
-
+invalidateOCRConfirmation();
                 status.textContent =
                     id !== null
                         ? "装備本体を選択済み"
@@ -18257,9 +18366,7 @@ pandoraButton.addEventListener(
 
         updateOCRPandoraButton();
 
-        selection.modified = true;
-        selection.confirmed = false;
-
+invalidateOCRConfirmation();
         status.textContent =
             "パンドラを変更しました";
 
@@ -18316,7 +18423,19 @@ confirmButton.textContent =
 
 const confirmMessage =
     document.createElement("span");
+// =======================================
+// OCR確認：確定状態を解除
+// =======================================
 
+function invalidateOCRConfirmation()
+{
+    selection.modified = true;
+    selection.confirmed = false;
+
+    confirmMessage.textContent = "";
+
+    row.dataset.status = "partial";
+}
 confirmMessage.className =
     "game-ocr-review-confirm-message";
 
