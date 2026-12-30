@@ -4983,3 +4983,48 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     font-size: 12px;
     font-weight: bold;
 }
+
+/* =======================================
+   OCR確認：一括追加
+======================================= */
+
+.game-ocr-import-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 16px;
+}
+
+.game-ocr-import-button {
+    min-height: 38px;
+    padding: 8px 16px;
+    border: 1px solid #16803c;
+    border-radius: 4px;
+    background: #16803c;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.game-ocr-import-button:hover {
+    background: #11632e;
+}
+
+.game-ocr-import-button:focus-visible {
+    outline: 2px solid #16803c;
+    outline-offset: 3px;
+}
+
+.game-ocr-import-message {
+    font-size: 13px;
+}
+
+.game-ocr-import-message[data-success="true"] {
+    color: #16803c;
+}
+
+.game-ocr-import-message[data-success="false"] {
+    color: #b42318;
+}
