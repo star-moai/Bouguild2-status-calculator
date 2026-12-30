@@ -16836,6 +16836,145 @@ function findSimilarOCRGemNames(
     return results.slice(0, safeLimit);
 }
 // =======================================
+// OCR：超レア称号の類似候補検索
+// =======================================
+
+function findSimilarOCRSuperRareNames(
+    text,
+    limit = 5
+)
+{
+    const normalizedText =
+        normalizeEquipmentText(text)
+            .replace(/^[★☆†+＋]\s*/, "")
+            .trim();
+
+    if(normalizedText.length < 2)
+    {
+        return [];
+    }
+
+    const results = [];
+
+    superRareData.forEach(item =>
+    {
+        const name =
+            normalizeEquipmentText(
+                item.超レア
+            );
+
+        if(!name)
+        {
+            return;
+        }
+
+        // 装備文字列の先頭と比較
+        const nameLength =
+            Array.from(name).length;
+
+        const textChars =
+            Array.from(normalizedText);
+
+        // 完全な超レア称号が先頭にある
+        if(normalizedText.startsWith(name))
+        {
+            results.push({
+                superRareId: item.id,
+                name: item.超レア,
+                distance: 0,
+                matchType: "exact"
+            });
+
+            return;
+        }
+
+        // 超レア称号の一部まで読めている
+        if(name.startsWith(normalizedText))
+        {
+            results.push({
+                superRareId: item.id,
+                name: item.超レア,
+                distance: 0,
+                matchType: "prefix"
+            });
+
+            return;
+        }
+
+        // OCR誤認識を考慮した類似検索
+        let distance = Infinity;
+
+        for(let extra = -2; extra <= 2; extra++)
+        {
+            const length =
+                nameLength + extra;
+
+            if(length < 2)
+            {
+                continue;
+            }
+
+            const prefix =
+                textChars
+                    .slice(0, length)
+                    .join("");
+
+            const currentDistance =
+                calculateOCRTextDistance(
+                    name,
+                    prefix
+                );
+
+            distance = Math.min(
+                distance,
+                currentDistance
+            );
+        }
+
+        const maxDistance =
+            nameLength >= 8
+                ? 2
+                : 1;
+
+        if(distance <= maxDistance)
+        {
+            results.push({
+                superRareId: item.id,
+                name: item.超レア,
+                distance,
+                matchType: "similar"
+            });
+        }
+    });
+
+    // 一致方法と編集距離で並べ替え
+    const priority = {
+        exact: 0,
+        prefix: 1,
+        similar: 2
+    };
+
+    results.sort((a, b) =>
+    {
+        return (
+            priority[a.matchType] -
+                priority[b.matchType] ||
+            a.distance - b.distance ||
+            b.name.length - a.name.length
+        );
+    });
+
+    const safeLimit = Math.max(
+        1,
+        Math.min(
+            20,
+            Math.trunc(Number(limit) || 5)
+        )
+    );
+
+    return results.slice(0, safeLimit);
+}
+// =======================================
 // OCR：類似する装備名を検索
 // =======================================
 
