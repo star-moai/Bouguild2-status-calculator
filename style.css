@@ -5055,3 +5055,34 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     background: #fef3c7;
     color: #92400e;
 }
+
+/* =======================================
+   OCR確認：超レア称号の類似候補
+======================================= */
+
+.game-ocr-superrare-candidates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.game-ocr-superrare-candidate-button {
+    padding: 5px 10px;
+    border: 1px solid #d6a94f;
+    border-radius: 4px;
+    background: #fff7df;
+    color: #805500;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.game-ocr-superrare-candidate-button:hover {
+    background: #ffedb3;
+}
+
+.game-ocr-superrare-candidate-button:focus-visible {
+    outline: 2px solid #d6a94f;
+    outline-offset: 2px;
+}
