@@ -17308,19 +17308,61 @@ function renderGameOCRReview(analysisResult)
 
     const items =
         analysisResult.equipmentList ?? [];
-// 新しい解析結果の選択状態を初期化
-gameOCRReviewSelections = items.map(
-    item => ({
+// =======================================
+// OCR：装備確認データの初期化
+// =======================================
+
+gameOCRReviewSelections = items.map(item =>
+{
+    const analysis = item.analysis;
+
+    const equipment =
+        analysis.equipment;
+
+    const isMatched =
+        analysis.status === "matched";
+
+    return {
         index: item.index,
 
+        // 元のOCR文字列
+        originalText:
+            item.originalText,
+
+        // 装備本体
         itemId:
-            item.analysis.equipment?.itemId ??
+            equipment?.itemId ?? null,
+
+        // 超レア称号
+        superRareId:
+            equipment?.superRareId ??
+            analysis.superRareId ??
             null,
 
-        confirmed:
-            item.analysis.status === "matched"
-    })
-);
+        // 通常称号
+        title:
+            equipment?.title ??
+            analysis.title ??
+            "(無称号)",
+
+        // 宝石改造
+        gemId:
+            equipment?.gemId ?? null,
+
+        // パンドラ
+        pandora: false,
+
+        // OCRの判定状態
+        originalStatus:
+            analysis.status,
+
+        // 全項目の確認状態
+        confirmed: isMatched,
+
+        // 手動修正したか
+        modified: false
+    };
+});
     const counts = {
         matched: 0,
         candidate: 0,
@@ -17465,23 +17507,31 @@ if(candidates.length > 0)
                 return;
             }
 
-            selection.itemId =
-                select.value === ""
-                    ? null
-                    : Number(select.value);
+// ===================================
+// 装備本体の選択結果を保存
+// ===================================
 
-            selection.confirmed =
-                select.value !== "";
+selection.itemId =
+    select.value === ""
+        ? null
+        : Number(select.value);
 
-            status.textContent =
-                selection.confirmed
-                    ? "確認済み"
-                    : "候補あり";
+// 手動変更を記録
+selection.modified = true;
 
-            row.dataset.status =
-                selection.confirmed
-                    ? "confirmed"
-                    : analysis.status;
+// ほかの項目は未確認なので、
+// 装備全体はまだ確定しない
+selection.confirmed = false;
+
+status.textContent =
+    selection.itemId !== null
+        ? "装備本体を選択済み"
+        : "候補あり";
+
+row.dataset.status =
+    selection.itemId !== null
+        ? "partial"
+        : analysis.status;
         }
     );
 
