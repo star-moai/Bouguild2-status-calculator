@@ -19732,6 +19732,9 @@ titleEquipmentReparse:
 // 宝石改造の境界補正候補
 gemBoundaryCandidates:
     analysis.gemBoundaryCandidates ?? [],
+// 宝石括弧直前の境界補正候補
+beforeGemBoundaryCorrection:
+    analysis.beforeGemBoundaryCorrection ?? null,
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -20638,6 +20641,87 @@ if(
 
     equipmentField.appendChild(
         reparseArea
+    );
+}
+// =======================================
+// OCR確認：宝石括弧直前の境界補正候補
+// =======================================
+
+const beforeGemCorrection =
+    selection.beforeGemBoundaryCorrection;
+
+if(
+    beforeGemCorrection?.equipmentCandidates
+        ?.length > 0
+)
+{
+    const correctionArea =
+        document.createElement("div");
+
+    correctionArea.className =
+        "game-ocr-boundary-correction";
+
+    const correctionLabel =
+        document.createElement("span");
+
+    correctionLabel.textContent =
+        `宝石括弧直前の境界補正（除去文字：${beforeGemCorrection.removedChar}）：`;
+
+    correctionArea.appendChild(
+        correctionLabel
+    );
+
+    for(
+        const candidate of
+        beforeGemCorrection.equipmentCandidates
+    )
+    {
+        const button =
+            document.createElement("button");
+
+        button.type = "button";
+
+        button.className =
+            "game-ocr-boundary-correction-button";
+
+        button.textContent =
+            `${beforeGemCorrection.title} / ` +
+            `${candidate.name}`;
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                // 通常称号
+                titleSelect.value =
+                    beforeGemCorrection.title;
+
+                selection.title =
+                    beforeGemCorrection.title;
+
+                // 装備本体
+                equipmentField.setSelectedId(
+                    candidate.id
+                );
+
+                // 確定状態を解除
+                invalidateOCRConfirmation();
+
+                status.textContent =
+                    "宝石括弧直前の境界補正を反映しました";
+
+                row.dataset.status =
+                    "partial";
+            }
+        );
+
+        correctionArea.appendChild(
+            button
+        );
+    }
+
+    equipmentField.appendChild(
+        correctionArea
     );
 }
 // =======================================
