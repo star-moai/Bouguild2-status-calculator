@@ -16357,6 +16357,167 @@ function matchGameEquipmentText(text)
     };
 }
 // =======================================
+// OCR：称号境界の余計な1文字を検出
+// =======================================
+
+function findGameOCRTitleBoundaryCorrection(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    let remaining =
+        normalized.normalizedText;
+
+    // ===================================
+    // 超レア称号を特定
+    // ===================================
+
+    const superRareCandidates =
+        superRareData
+            .filter(item =>
+                remaining.startsWith(
+                    item.超レア
+                )
+            )
+            .sort((a, b) =>
+                b.超レア.length -
+                a.超レア.length
+            );
+
+    if(superRareCandidates.length === 0)
+    {
+        return null;
+    }
+
+    const superRare =
+        superRareCandidates[0];
+
+    remaining = remaining.slice(
+        superRare.超レア.length
+    );
+
+    // ===================================
+    // 通常称号が正常に一致する場合は補正しない
+    // ===================================
+
+    const normalTitles =
+        NORMAL_EQUIPMENT_TITLES.filter(
+            title =>
+                title !== "(無称号)"
+        );
+
+    if(
+        normalTitles.some(
+            title =>
+                remaining.startsWith(title)
+        )
+    )
+    {
+        return null;
+    }
+
+    // ===================================
+    // 先頭1文字を除去して確認
+    // ===================================
+
+    if(remaining.length < 2)
+    {
+        return null;
+    }
+
+    const removedChar =
+        remaining.charAt(0);
+
+    const corrected =
+        remaining.slice(1);
+
+    // ===================================
+    // 通常称号を検索
+    // ===================================
+
+    const title =
+        normalTitles.find(
+            title =>
+                corrected.startsWith(title)
+        );
+
+    if(!title)
+    {
+        return null;
+    }
+
+    // ===================================
+    // 装備本体を検索
+    // ===================================
+
+    let equipmentText =
+        corrected.slice(
+            title.length
+        );
+
+    // 宝石改造部分を除外
+    const bracketIndex =
+        equipmentText.indexOf("[");
+
+    if(bracketIndex >= 0)
+    {
+        equipmentText =
+            equipmentText.slice(
+                0,
+                bracketIndex
+            );
+    }
+
+    // ===================================
+    // JSON内の装備と完全一致
+    // ===================================
+
+    const matches =
+        itemData.filter(
+            item =>
+                item.大分類 !== "宝石" &&
+                normalizeEquipmentText(
+                    item.装備名
+                ) ===
+                normalizeEquipmentText(
+                    equipmentText
+                )
+        );
+
+    if(matches.length !== 1)
+    {
+        return null;
+    }
+
+    // ===================================
+    // 補正候補を返す
+    // ===================================
+
+    return {
+        detected: true,
+
+        superRareId:
+            superRare.id,
+
+        superRareName:
+            superRare.超レア,
+
+        title,
+
+        itemId:
+            matches[0].id,
+
+        itemName:
+            matches[0].装備名,
+
+        removedChar,
+
+        correctedText:
+            superRare.超レア +
+            corrected
+    };
+}
+// =======================================
 // OCR：見切れた装備名の候補検索
 // =======================================
 
