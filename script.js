@@ -17810,14 +17810,34 @@ function applyGameOCRImport()
         };
     }
 
-    if(plan.addCount === 0)
-    {
-        return {
-            success: true,
-            message: "追加対象の装備はありません（重複済み）"
-        };
-    }
+// =======================================
+// OCR確認：追加対象が0件の場合
+// =======================================
 
+if(plan.addCount === 0)
+{
+    gameOCRReviewSelections.forEach(selection =>
+    {
+        if(selection.confirmed)
+        {
+            selection.importStatus = "skipped";
+            selection.importSlot = null;
+        }
+        else
+        {
+            selection.importStatus = "unconfirmed";
+            selection.importSlot = null;
+        }
+    });
+
+    return {
+        success: true,
+        message: "追加対象の装備はありません（重複済み）",
+        addedCount: 0,
+        skippedCount: plan.skippedCount,
+        addedSlots: []
+    };
+}
     // 書き込み直前に全件検証
     const canApply = plan.entries.every(entry =>
         Number.isInteger(entry.slotIndex) &&
