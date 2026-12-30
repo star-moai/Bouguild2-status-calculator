@@ -17488,12 +17488,24 @@ function findGameOCRSuperRareReparseCandidates(text)
 
 function findGameOCRTitleEquipmentCandidates(text)
 {
-    const normalized =
-        normalizeGameEquipmentText(text);
+const normalized =
+    normalizeGameEquipmentText(text);
 
-    const value =
-        normalized.normalizedText;
+const originalValue =
+    normalized.normalizedText;
 
+// 通常の文字列と先頭1文字を除去した文字列
+const values = [
+    originalValue
+];
+
+if(originalValue.length > 1)
+{
+    values.push(
+        originalValue.slice(1)
+    );
+}
+    
     const titles =
         NORMAL_EQUIPMENT_TITLES
             .filter(title =>
@@ -17538,7 +17550,9 @@ function findGameOCRTitleEquipmentCandidates(text)
         return dp[y.length];
     }
 
-    for(const title of titles)
+for(const value of values)
+{
+ for(const title of titles)
     {
         const normalizedTitle =
             normalizeEquipmentText(title);
@@ -17644,7 +17658,7 @@ function findGameOCRTitleEquipmentCandidates(text)
             };
         }
     }
-
+}
     return null;
 }
 // =======================================
