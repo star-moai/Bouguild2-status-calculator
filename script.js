@@ -17781,6 +17781,86 @@ if(uniqueCandidates.length > 0)
     return null;
 }
 // =======================================
+// OCR：宝石改造の境界補正候補
+// =======================================
+
+function findGameOCRGemBoundaryCandidates(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    const value =
+        normalized.normalizedText;
+
+    const bracketIndex =
+        value.indexOf("[");
+
+    if(bracketIndex < 0)
+    {
+        return [];
+    }
+
+    const afterBracket =
+        value.slice(bracketIndex + 1);
+
+    if(afterBracket.length < 2)
+    {
+        return [];
+    }
+
+    // 宝石改造の閉じ括弧以降を除外
+    const closeIndex =
+        afterBracket.indexOf("]");
+
+    const gemText =
+        closeIndex >= 0
+            ? afterBracket.slice(0, closeIndex)
+            : afterBracket;
+
+    if(gemText.length < 2)
+    {
+        return [];
+    }
+
+    // まず通常の宝石検索
+    const originalResult =
+        findGameGemCandidates(
+            `[${gemText}]`
+        );
+
+    if(
+        originalResult.candidates?.length > 0
+    )
+    {
+        return [];
+    }
+
+    // 先頭1文字を除去して再検索
+    const removedChar =
+        gemText.charAt(0);
+
+    const correctedGemText =
+        gemText.slice(1);
+
+    const correctedResult =
+        findGameGemCandidates(
+            `[${correctedGemText}]`
+        );
+
+    return (
+        correctedResult.candidates ?? []
+    ).map(candidate => ({
+        ...candidate,
+
+        removedChar,
+
+        correctedGemText,
+
+        matchType:
+            "gemBoundaryCorrection"
+    }));
+}
+// =======================================
 // OCR：装備解析の統合
 // =======================================
 
@@ -17840,6 +17920,14 @@ const superRareReparseCandidates =
 
 const titleEquipmentReparse =
     findGameOCRTitleEquipmentCandidates(
+        text
+    );
+// =======================================
+// OCR：宝石改造の境界補正候補
+// =======================================
+
+const gemBoundaryCandidates =
+    findGameOCRGemBoundaryCandidates(
         text
     );
 // =======================================
@@ -17941,6 +18029,8 @@ titleBoundaryCorrection,
 // 超レア称号から再解析した候補
 superRareReparseCandidates,
 titleEquipmentReparse,
+gemBoundaryCandidates,
+
 gemResult,
 
 normalized
