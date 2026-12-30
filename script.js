@@ -17870,6 +17870,69 @@ if(hasExactGem)
     }));
 }
 // =======================================
+// OCR：宝石括弧直前の衍字を検出
+// =======================================
+
+function findGameOCRBeforeGemBoundaryCorrection(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    const value =
+        normalized.normalizedText;
+
+    const bracketIndex =
+        value.indexOf("[");
+
+    if(bracketIndex < 0)
+    {
+        return null;
+    }
+
+    const beforeBracket =
+        value.slice(0, bracketIndex);
+
+    if(beforeBracket.length < 2)
+    {
+        return null;
+    }
+
+    // 括弧直前の1文字を除去
+    const removedChar =
+        beforeBracket.slice(-1);
+
+    const correctedText =
+        beforeBracket.slice(0, -1);
+
+    // 補正後の装備を解析
+    const result =
+        findGameOCRTitleEquipmentCandidates(
+            correctedText
+        );
+
+    if(
+        !result?.equipmentCandidates?.length
+    )
+    {
+        return null;
+    }
+
+    return {
+        removedChar,
+
+        correctedText,
+
+        title:
+            result.title,
+
+        equipmentCandidates:
+            result.equipmentCandidates,
+
+        matchType:
+            "beforeGemBoundaryCorrection"
+    };
+}
+// =======================================
 // OCR：装備解析の統合
 // =======================================
 
@@ -17937,6 +18000,14 @@ const titleEquipmentReparse =
 
 const gemBoundaryCandidates =
     findGameOCRGemBoundaryCandidates(
+        text
+    );
+// =======================================
+// OCR：宝石括弧直前の境界補正
+// =======================================
+
+const beforeGemBoundaryCorrection =
+    findGameOCRBeforeGemBoundaryCorrection(
         text
     );
 // =======================================
@@ -18039,7 +18110,7 @@ titleBoundaryCorrection,
 superRareReparseCandidates,
 titleEquipmentReparse,
 gemBoundaryCandidates,
-
+beforeGemBoundaryCorrection,
 gemResult,
 
 normalized
