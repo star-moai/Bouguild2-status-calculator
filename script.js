@@ -17579,7 +17579,28 @@ function validateGameOCRSelection(selection)
         message: "確定できます"
     };
 }
+// =======================================
+// OCR：単一候補のIDを取得
+// =======================================
 
+function getSingleOCRCandidateId(
+    candidates,
+    idKey
+)
+{
+    if(
+        !Array.isArray(candidates) ||
+        candidates.length !== 1
+    )
+    {
+        return null;
+    }
+
+    const id =
+        candidates[0]?.[idKey];
+
+    return id ?? null;
+}
 // =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
@@ -17626,10 +17647,14 @@ gameOCRReviewSelections = items.map(item =>
         originalText:
             item.originalText,
 
-        // 装備本体
-        itemId:
-            equipment?.itemId ?? null,
-
+// 装備本体
+itemId:
+    equipment?.itemId ??
+    getSingleOCRCandidateId(
+        analysis.equipmentCandidates,
+        "itemId"
+    ),
+        
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -17642,10 +17667,14 @@ gameOCRReviewSelections = items.map(item =>
             analysis.title ??
             "(無称号)",
 
-        // 宝石改造
-        gemId:
-            equipment?.gemId ?? null,
-
+// 宝石改造
+gemId:
+    equipment?.gemId ??
+    getSingleOCRCandidateId(
+        analysis.gemResult?.candidates,
+        "gemId"
+    ),
+        
         // パンドラ：OCRではまだ判定しない
         pandora: null,
         
