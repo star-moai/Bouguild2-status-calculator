@@ -17821,6 +17821,28 @@ function findGameOCRGemBoundaryCandidates(text)
     {
         return [];
     }
+// =======================================
+// OCR：正常な宝石名の完全一致を優先
+// =======================================
+
+const normalizedGemText =
+    normalizeEquipmentText(
+        gemText
+    );
+
+const hasExactGem =
+    itemData.some(item =>
+        item.大分類 === "宝石" &&
+        item.装備名 &&
+        normalizeEquipmentText(
+            item.装備名
+        ) === normalizedGemText
+    );
+
+if(hasExactGem)
+{
+    return [];
+}
 
     // 先頭1文字を除去して再検索
     const removedChar =
