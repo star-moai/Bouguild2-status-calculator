@@ -5057,10 +5057,12 @@ body.split-view-active #splitOverwriteButton:focus-visible {
 }
 
 /* =======================================
-   OCR確認：超レア称号の類似候補
+   OCR確認：候補表示（共通）
 ======================================= */
 
-.game-ocr-superrare-candidates {
+.game-ocr-superrare-candidates,
+.game-ocr-equipment-candidates,
+.game-ocr-gem-candidates {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -5068,7 +5070,9 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     margin-top: 6px;
 }
 
-.game-ocr-superrare-candidate-button {
+.game-ocr-superrare-candidate-button,
+.game-ocr-equipment-candidate-button,
+.game-ocr-gem-candidate-button {
     padding: 5px 10px;
     border: 1px solid #d6a94f;
     border-radius: 4px;
@@ -5078,11 +5082,15 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     cursor: pointer;
 }
 
-.game-ocr-superrare-candidate-button:hover {
+.game-ocr-superrare-candidate-button:hover,
+.game-ocr-equipment-candidate-button:hover,
+.game-ocr-gem-candidate-button:hover {
     background: #ffedb3;
 }
 
-.game-ocr-superrare-candidate-button:focus-visible {
+.game-ocr-superrare-candidate-button:focus-visible,
+.game-ocr-equipment-candidate-button:focus-visible,
+.game-ocr-gem-candidate-button:focus-visible {
     outline: 2px solid #d6a94f;
     outline-offset: 2px;
 }
