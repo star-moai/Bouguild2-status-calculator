@@ -17898,6 +17898,47 @@ const gemField =
     });
 
 row.appendChild(gemField);
+
+// =======================================
+// OCR確認：装備本体の検索・修正
+// =======================================
+
+const equipmentField =
+    createGameOCRSearchField({
+        label: "装備本体",
+
+        // 宝石以外の装備データ
+        items: itemData.filter(
+            item =>
+                item.大分類 !== "宝石"
+        ),
+
+        // 完全一致した場合は初期表示
+        selectedId:
+            selection.itemId,
+
+        getName:
+            item => item.装備名,
+
+        onChange:
+            id =>
+            {
+                selection.itemId = id;
+                selection.modified = true;
+                selection.confirmed = false;
+
+                status.textContent =
+                    id !== null
+                        ? "装備本体を選択済み"
+                        : "装備本体を確認してください";
+
+                row.dataset.status =
+                    "partial";
+            }
+    });
+
+row.appendChild(equipmentField);
+        
 // =======================================
 // OCR確認：パンドラの設定
 // =======================================
@@ -18067,89 +18108,8 @@ confirmArea.append(
 );
 
 row.appendChild(confirmArea);
-// ===================================
-// 装備本体の候補選択
-// ===================================
 
-const candidates =
-    analysis.equipmentCandidates ?? [];
-
-if(candidates.length > 0)
-{
-    const select =
-        document.createElement("select");
-
-    select.className =
-        "game-ocr-review-select";
-
-    select.setAttribute(
-        "aria-label",
-        `装備${item.index}の候補`
-    );
-
-    // 初期状態
-    select.add(
-        new Option(
-            "装備候補を選択",
-            ""
-        )
-    );
-
-    candidates.forEach(candidate =>
-    {
-        select.add(
-            new Option(
-                candidate.name,
-                String(candidate.itemId)
-            )
-        );
-    });
-
-    select.addEventListener(
-        "change",
-        () =>
-        {
-            const selection =
-                gameOCRReviewSelections[
-                    item.index - 1
-                ];
-
-            if(!selection)
-            {
-                return;
-            }
-
-// ===================================
-// 装備本体の選択結果を保存
-// ===================================
-
-selection.itemId =
-    select.value === ""
-        ? null
-        : Number(select.value);
-
-// 手動変更を記録
-selection.modified = true;
-
-// ほかの項目は未確認なので、
-// 装備全体はまだ確定しない
-selection.confirmed = false;
-
-status.textContent =
-    selection.itemId !== null
-        ? "装備本体を選択済み"
-        : "候補あり";
-
-row.dataset.status =
-    selection.itemId !== null
-        ? "partial"
-        : analysis.status;
-        }
-    );
-
-    row.appendChild(select);
-}
-        list.appendChild(row);
+                list.appendChild(row);
     });
 }
 // =======================================
