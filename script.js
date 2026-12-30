@@ -17640,6 +17640,152 @@ normalized
 };
 }
 // =======================================
+// OCR：通常称号＋装備本体の類似開始判定
+// =======================================
+
+function isGameOCRSimilarEquipmentStart(text)
+{
+    const value = normalizeEquipmentText(
+        String(text ?? "")
+            .normalize("NFKC")
+            .replace(/\s+/g, "")
+    );
+
+    if(!value)
+    {
+        return false;
+    }
+
+    const titles =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(title =>
+                title !== "(無称号)"
+            )
+            .sort((a, b) =>
+                b.length - a.length
+            );
+
+    // 装備名との編集距離を計算
+    function getDistance(a, b)
+    {
+        const x = Array.from(a);
+        const y = Array.from(b);
+
+        const dp = Array.from(
+            {length: y.length + 1},
+            (_, i) => i
+        );
+
+        for(let i = 1; i <= x.length; i++)
+        {
+            let previous = dp[0];
+
+            dp[0] = i;
+
+            for(let j = 1; j <= y.length; j++)
+            {
+                const old = dp[j];
+
+                dp[j] = Math.min(
+                    dp[j] + 1,
+                    dp[j - 1] + 1,
+                    previous +
+                        (x[i - 1] === y[j - 1] ? 0 : 1)
+                );
+
+                previous = old;
+            }
+        }
+
+        return dp[y.length];
+    }
+
+    // 宝石改造部分を除外
+    const bracketIndex =
+        value.indexOf("[");
+
+    const equipmentPart =
+        bracketIndex >= 0
+            ? value.slice(0, bracketIndex)
+            : value;
+
+    // 通常称号＋装備本体を検証
+    for(const title of titles)
+    {
+        const normalizedTitle =
+            normalizeEquipmentText(title);
+
+        if(
+            !equipmentPart.startsWith(
+                normalizedTitle
+            )
+        )
+        {
+            continue;
+        }
+
+        const remaining =
+            equipmentPart.slice(
+                normalizedTitle.length
+            );
+
+        if(!remaining)
+        {
+            continue;
+        }
+
+        for(const item of itemData)
+        {
+            if(
+                item.大分類 === "宝石" ||
+                !item.装備名
+            )
+            {
+                continue;
+            }
+
+            const itemName =
+                normalizeEquipmentText(
+                    item.装備名
+                );
+
+            if(!itemName)
+            {
+                continue;
+            }
+
+            // 装備名の前方部分を比較
+            const comparison =
+                remaining.slice(
+                    0,
+                    itemName.length
+                );
+
+            if(
+                comparison.length <
+                    Math.min(2, itemName.length)
+            )
+            {
+                continue;
+            }
+
+            const distance =
+                getDistance(
+                    comparison,
+                    itemName
+                );
+
+            // 編集距離1以内なら開始候補
+            if(distance <= 1)
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+// =======================================
 // OCR：超レア称号の類似開始判定
 // =======================================
 
@@ -17897,10 +18043,7 @@ function isGameEquipmentTextStart(line)
         return true;
     }
 
-// =======================================
-// OCR：超レア称号の類似開始判定
-// =======================================
-
+// 超レア称号の類似開始判定
 if(
     isGameOCRSimilarSuperRareStart(
         text
@@ -17910,10 +18053,17 @@ if(
     return true;
 }
 
-// =======================================
-// OCR：先頭1文字の衍字を補正
-// =======================================
+// 通常称号＋装備本体の類似開始判定
+if(
+    isGameOCRSimilarEquipmentStart(
+        text
+    )
+)
+{
+    return true;
+}
 
+// 先頭1文字の衍字を補正
 return isGameOCRStartWithCorrectedMark(
     text
 );
