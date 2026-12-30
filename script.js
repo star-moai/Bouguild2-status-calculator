@@ -16527,23 +16527,48 @@ function findGameGemCandidates(text)
         };
     }
 
-    // ===================================
-    // 宝石データと照合
-    // ===================================
+// ===================================
+// 宝石データと照合
+// ===================================
 
-    const candidates =
-        itemData
-            .filter(item =>
-                item.大分類 === "宝石" &&
-                normalizeEquipmentText(
-                    item.装備名
-                ).startsWith(keyword)
-            )
-            .map(item => ({
-                gemId: item.id,
-                name: item.装備名
-            }));
+function searchGemCandidates(searchText)
+{
+    return itemData
+        .filter(item =>
+            item.大分類 === "宝石" &&
+            normalizeEquipmentText(
+                item.装備名
+            ).startsWith(searchText)
+        )
+        .map(item => ({
+            gemId: item.id,
+            name: item.装備名
+        }));
+}
 
+// まず元の文字列で検索
+let candidates =
+    searchGemCandidates(keyword);
+
+// 一致しなかった場合のみ、
+// 末尾の数字をOCR誤認識として補正
+if(
+    candidates.length === 0 &&
+    /[0-9]$/.test(keyword)
+)
+{
+    const correctedKeyword =
+        keyword.replace(/[0-9]+$/, "");
+
+    if(correctedKeyword)
+    {
+        candidates =
+            searchGemCandidates(
+                correctedKeyword
+            );
+    }
+}
+    
     // ===================================
     // 判定結果
     // ===================================
