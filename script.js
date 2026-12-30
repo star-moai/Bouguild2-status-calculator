@@ -17483,6 +17483,79 @@ function findGameOCRSuperRareReparseCandidates(text)
         .slice(0, 20);
 }
 // =======================================
+// OCR：通常称号から装備本体を再検索
+// =======================================
+
+function findGameOCRTitleEquipmentCandidates(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    const value =
+        normalized.normalizedText;
+
+    const titles =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(title =>
+                title !== "(無称号)"
+            )
+            .sort((a, b) =>
+                b.length - a.length
+            );
+
+    for(const title of titles)
+    {
+        const normalizedTitle =
+            normalizeEquipmentText(
+                title
+            );
+
+        if(
+            !value.startsWith(
+                normalizedTitle
+            )
+        )
+        {
+            continue;
+        }
+
+        const remaining =
+            value.slice(
+                normalizedTitle.length
+            );
+
+        if(!remaining)
+        {
+            continue;
+        }
+
+        // 通常称号を除いた文字列で既存の候補検索
+        const equipmentResult =
+            findGameEquipmentCandidates(
+                remaining
+            );
+
+        const candidates =
+            equipmentResult.candidates ?? [];
+
+        if(candidates.length === 0)
+        {
+            continue;
+        }
+
+        return {
+            title,
+            equipmentCandidates:
+                candidates,
+
+            matchType:
+                "titleEquipmentReparse"
+        };
+    }
+
+    return null;
+}
+// =======================================
 // OCR：装備解析の統合
 // =======================================
 
@@ -17536,6 +17609,14 @@ const superRareReparseCandidates =
             text
         )
         : [];
+// =======================================
+// OCR：通常称号＋装備本体の再検索
+// =======================================
+
+const titleEquipmentReparse =
+    findGameOCRTitleEquipmentCandidates(
+        text
+    );
 // =======================================
 // OCR：超レア称号の類似候補
 // =======================================
@@ -17634,6 +17715,7 @@ equipmentCandidates:
 titleBoundaryCorrection,
 // 超レア称号から再解析した候補
 superRareReparseCandidates,
+titleEquipmentReparse,
 gemResult,
 
 normalized
