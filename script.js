@@ -21814,9 +21814,6 @@ if(selection.equipmentCandidates.length > 0)
         }
     );
 
-row.appendChild(
-    correctionArea
-);
 }     
 
 // =======================================
@@ -22060,10 +22057,10 @@ candidateArea.appendChild(
     button
 );
     }
+row.appendChild(
+    correctionArea
+);
 
-    equipmentField.appendChild(
-        correctionArea
-    );
 }
 // =======================================
 // OCR確認：パンドラの設定
