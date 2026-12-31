@@ -20229,6 +20229,24 @@ function getGameOCREquipmentCandidateIds(analysis)
     return ids;
 }
 // =======================================
+// OCR：宝石改造の括弧が未完了か判定
+// =======================================
+
+function hasGameOCRUnclosedGemBracket(text)
+{
+    const value =
+        String(text ?? "")
+            .normalize("NFKC");
+
+    const openCount =
+        (value.match(/\[/g) ?? []).length;
+
+    const closeCount =
+        (value.match(/\]/g) ?? []).length;
+
+    return openCount > closeCount;
+}
+// =======================================
 // OCR：改行をまたぐ装備文字列の連結判定
 // =======================================
 
@@ -20250,15 +20268,24 @@ function shouldGameOCRJoinEquipmentLines(
             currentText + nextLine
         );
 
-    // ===================================
-    // 完全一致は最優先で保護
-    // ===================================
+// ===================================
+// 未完了の宝石改造は連結を優先
+// ===================================
 
-    if(before.status === "matched")
-    {
-        return false;
-    }
+if(hasGameOCRUnclosedGemBracket(currentText))
+{
+    return true;
+}
 
+// ===================================
+// 完全一致した装備は保護
+// ===================================
+
+if(before.status === "matched")
+{
+    return false;
+}
+    
     // ===================================
     // 解析状態の評価
     // ===================================
