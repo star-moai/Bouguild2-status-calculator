@@ -20500,78 +20500,46 @@ function preprocessEquipmentSetOCRText(text)
 const removedFooter = [];
 
 // =======================================
-// OCR：画面下部のUI文字列を除外
+// OCR：画面下部の不要文字列を除外
 // =======================================
 
-// 画面下部のメニューが存在するか確認
-const hasBottomMenu =
-    equipmentLines.some(line =>
-    {
-        const compact =
-            String(line ?? "")
-                .normalize("NFKC")
-                .replace(/\s+/g, "");
+// 元のOCR行から安全な切り離し位置を取得
+const safeCutIndex =
+    findGameOCRSafeFooterCutIndex(
+        lines.join("\n")
+    );
 
-        return (
-            compact.includes("物語") &&
-            compact.includes("ギルド") &&
-            compact.includes("冒険")
-        );
-    });
-
-if(hasBottomMenu)
+if(safeCutIndex >= 0)
 {
-    // 最後に装備開始と判定された行
-    let lastEquipmentIndex = -1;
+    // safeCutIndexは元のlines基準なので、
+    // equipmentLines内の位置に変換する
+    const relativeCutIndex =
+        safeCutIndex - firstEquipmentIndex;
 
-    for(
-        let i = 0;
-        i < equipmentLines.length;
-        i++
+    if(
+        relativeCutIndex > 0 &&
+        relativeCutIndex < equipmentLines.length
     )
     {
-        if(
-            isGameEquipmentTextStart(
-                equipmentLines[i]
-            )
-        )
-        {
-            lastEquipmentIndex = i;
-        }
-    }
-
-    if(lastEquipmentIndex >= 0)
-    {
-        const lastEquipmentText =
-            normalizeGameEquipmentText(
-                equipmentLines[lastEquipmentIndex]
-            ).normalizedText;
-
-        // 今回は末尾の宝石装備だけを対象にする
-        if(
-            lastEquipmentText.startsWith(
-                "[宝石]"
-            )
-        )
-        {
-            const removed =
-                equipmentLines.splice(
-                    lastEquipmentIndex + 1
-                );
-
-            removedFooter.push(
-                ...removed
+        // 切り離し位置以降を除外
+        const removed =
+            equipmentLines.splice(
+                relativeCutIndex
             );
 
-            if(removed.length > 0)
-            {
-                warnings.push(
-                    "画面下部のUI文字列を除外しました"
-                );
-            }
+        removedFooter.push(
+            ...removed
+        );
+
+        if(removed.length > 0)
+        {
+            warnings.push(
+                "画面下部の不要文字列を除外しました"
+            );
         }
     }
 }
+
     
 // OCRの空白を除去して判定
 function compactFooterText(line)
