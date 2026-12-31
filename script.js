@@ -18054,6 +18054,95 @@ if(hasExactEquipment)
     };
 }
 // =======================================
+// OCR：宝石装備の後続解析候補
+// =======================================
+
+function findGameOCRGemEquipmentReparseCandidates(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    const value =
+        normalized.normalizedText;
+
+    // [宝石]識別子を検出
+    const prefix =
+        findGameOCRGemEquipmentPrefix(value);
+
+    if(!prefix?.detected)
+    {
+        return [];
+    }
+
+    // 識別子より後ろを通常解析
+    const analysis =
+        analyzeGameEquipmentText(
+            prefix.remaining
+        );
+
+    if(!analysis)
+    {
+        return [];
+    }
+
+    // 装備本体候補を取得
+    const equipmentCandidates =
+        analysis.equipmentCandidates ?? [];
+
+    const results = [];
+
+    for(const candidate of equipmentCandidates)
+    {
+        const item =
+            itemData.find(item =>
+                String(item.id) ===
+                String(candidate.itemId)
+            );
+
+        // 宝石装備だけを対象にする
+        if(
+            item?.大分類 !== "宝石" ||
+            !isGameOCREquippableItem(item)
+        )
+        {
+            continue;
+        }
+
+        results.push({
+            source: "gemEquipment",
+
+            superRareId:
+                analysis.superRareId ?? null,
+
+            title:
+                analysis.title ?? "(無称号)",
+
+            itemId:
+                item.id,
+
+            gemId: null,
+
+            removedChar: null,
+
+            prefixMatchType:
+                prefix.matchType,
+
+            originalPrefix:
+                prefix.originalPrefix,
+
+            equipmentMatchType:
+                candidate.matchType,
+
+            correctionType:
+                "gemEquipmentReparse"
+        });
+    }
+
+    return deduplicateGameOCRCorrectionCandidates(
+        results
+    );
+}
+// =======================================
 // OCR：宝石装備の解析結果を通常形式へ変換
 // =======================================
 
@@ -18387,6 +18476,53 @@ correctionCandidates:
         normalized
     };
 }
+// =======================================
+// OCR：宝石装備の後続解析候補
+// =======================================
+
+const gemEquipmentReparseCandidates =
+    findGameOCRGemEquipmentReparseCandidates(
+        text
+    );
+
+if(gemEquipmentReparseCandidates.length > 0)
+{
+    return {
+        status: "candidate",
+
+        matchType:
+            "gemEquipmentReparse",
+
+        equipment: null,
+
+        // 装備本体の候補
+        equipmentCandidates:
+            gemEquipmentReparseCandidates.map(
+                candidate => ({
+                    itemId:
+                        candidate.itemId,
+
+                    name:
+                        itemData.find(item =>
+                            String(item.id) ===
+                            String(candidate.itemId)
+                        )?.装備名 ?? "",
+
+                    matchType:
+                        candidate.equipmentMatchType
+                })
+            ),
+
+        // 統合補正候補
+        correctionCandidates:
+            gemEquipmentReparseCandidates,
+
+        candidates: [],
+
+        normalized
+    };
+}
+    
     // ===================================
     // まず完全一致を試す
     // ===================================
