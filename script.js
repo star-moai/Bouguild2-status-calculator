@@ -19583,18 +19583,31 @@ return isGameOCRStartWithCorrectedMark(
 
 function isGameOCREquippableItem(item)
 {
-    if(
-        !item ||
-        !item.装備名
-    )
+    if(!item)
     {
         return false;
     }
 
-    return (
-        item.装備条件 !== "装備不可" &&
-        item.装備条件 !== "絶対装備不可"
-    );
+    // 文字列・配列の両方に対応
+    const conditions =
+        Array.isArray(item.装備条件)
+            ? item.装備条件
+            : [item.装備条件];
+
+    // 装備不可条件が1つでも含まれていれば除外
+    const isUnEquippable =
+        conditions.some(condition =>
+        {
+            const text =
+                String(condition ?? "").trim();
+
+            return (
+                text === "装備不可" ||
+                text === "絶対装備不可"
+            );
+        });
+
+    return !isUnEquippable;
 }
 // =======================================
 // OCR：宝石装備識別子を検出
