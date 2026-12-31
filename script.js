@@ -18963,6 +18963,42 @@ correctionCandidates:
         beforeGemBoundaryCorrection,
         leadingCharCandidates,
         normalTitleSimilarCandidates,
+    }).filter(candidate =>
+    {
+        // 通常称号＋装備本体の再解析候補だけ対象
+        if(candidate.source !== "titleEquipment")
+        {
+            return true;
+        }
+
+        // 独自の補正がある場合は残す
+        if(
+            candidate.removedChar != null ||
+            candidate.gemId != null ||
+            candidate.superRareId != null
+        )
+        {
+            return true;
+        }
+
+        // 通常称号が一致しなければ残す
+        if(
+            candidate.title !==
+            equipmentResult.title
+        )
+        {
+            return true;
+        }
+
+        // 自動入力される装備候補と一致するか
+        const alreadyExists =
+            equipmentCandidates.some(item =>
+                String(item.itemId) ===
+                String(candidate.itemId)
+            );
+
+        // 同じ組み合わせなら除外
+        return !alreadyExists;
     }),
     
 gemResult,
