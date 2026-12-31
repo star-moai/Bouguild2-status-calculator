@@ -18857,6 +18857,18 @@ const similarSuperRareCandidates =
         candidate =>
             candidate.matchType === "similar"
     );
+// =======================================
+// OCR：超レア候補直後の通常称号を取得
+// =======================================
+
+const independentNormalTitle =
+    equipmentResult.title &&
+    equipmentResult.title !== "(無称号)"
+        ? null
+        : findGameOCRNormalTitleAfterSuperRare(
+            text,
+            similarSuperRareCandidates
+        );
     // ===================================
     // 宝石改造の候補を検索
     // ===================================
@@ -18922,10 +18934,14 @@ return {
     superRareCandidates:
         similarSuperRareCandidates,
 
-    title:
-        equipmentResult.title ??
-        "(無称号)",
-
+title:
+    equipmentResult.title &&
+    equipmentResult.title !== "(無称号)"
+        ? equipmentResult.title
+        : independentNormalTitle?.title ??
+          equipmentResult.title ??
+          "(無称号)",
+    
 equipmentCandidates:
     candidates,
 
