@@ -18865,7 +18865,40 @@ function analyzeGameOCRGemEquipment(text)
 
     let remaining =
         prefixResult.remaining;
+// =======================================
+// OCR：識別子直後の余計な1文字を補正
+// =======================================
 
+let removedPrefixChar = null;
+
+// まず元の文字列を優先
+const originalRemaining =
+    remaining;
+
+// 識別子の類似一致時に余計な文字が残る場合
+if(
+    prefixResult.matchType === "similar" &&
+    remaining.length > 1
+)
+{
+    const correctedRemaining =
+        remaining.slice(1);
+
+    // 補正後に宝石装備として成立するか確認
+    const correctedResult =
+        analyzeGameOCRGemEquipment(
+            "[宝石]" + correctedRemaining
+        );
+
+    if(correctedResult?.detected)
+    {
+        removedPrefixChar =
+            remaining.charAt(0);
+
+        remaining =
+            correctedRemaining;
+    }
+}
     // ===================================
     // 宝石改造部分を分離
     // ===================================
@@ -18989,7 +19022,7 @@ function analyzeGameOCRGemEquipment(text)
 
         prefixDistance:
             prefixResult.distance,
-
+        removedPrefixChar,
         superRareId,
         superRareName,
 
