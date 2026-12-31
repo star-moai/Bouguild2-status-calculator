@@ -17753,29 +17753,69 @@ for(const equipmentText of equipmentTexts)
     }
 }
 
-// 同じ装備IDの候補を整理
-const uniqueCandidates =
-    [...new Map(
-        candidates
-            .sort((a, b) =>
-            {
-                // 補正なしを優先
-                const aCorrection =
-                    a.removedChar ? 1 : 0;
+// =======================================
+// OCR：装備候補の優先順位を整理
+// =======================================
 
-                const bCorrection =
-                    b.removedChar ? 1 : 0;
+// 同じ装備IDは最良候補だけ残す
+const unique = new Map();
 
-                return (
-                    aCorrection - bCorrection ||
-                    a.distance - b.distance
-                );
-            })
-            .map(candidate => [
-                candidate.id,
-                candidate
-            ])
-    ).values()];
+for(const candidate of candidates)
+{
+    const previous =
+        unique.get(candidate.id);
+
+    if(
+        !previous ||
+        candidate.distance <
+            previous.distance ||
+        (
+            candidate.distance ===
+                previous.distance &&
+            previous.removedChar != null &&
+            candidate.removedChar == null
+        )
+    )
+    {
+        unique.set(
+            candidate.id,
+            candidate
+        );
+    }
+}
+
+let uniqueCandidates =
+    [...unique.values()];
+
+// 完全一致候補を取得
+const exactCandidates =
+    uniqueCandidates.filter(
+        candidate =>
+            candidate.distance === 0 &&
+            candidate.removedChar == null
+    );
+
+// 補正なしの完全一致があれば、それだけ採用
+if(exactCandidates.length > 0)
+{
+    uniqueCandidates =
+        exactCandidates;
+}
+
+// 候補を並べ替え
+uniqueCandidates.sort((a, b) =>
+{
+    const aCorrection =
+        a.removedChar == null ? 0 : 1;
+
+    const bCorrection =
+        b.removedChar == null ? 0 : 1;
+
+    return (
+        a.distance - b.distance ||
+        aCorrection - bCorrection
+    );
+});
         
 if(uniqueCandidates.length > 0)
 {
