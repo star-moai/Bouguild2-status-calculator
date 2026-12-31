@@ -20719,20 +20719,91 @@ const correctionCandidates =
 
 if(correctionCandidates.length > 0)
 {
-    const correctionArea =
+// =======================================
+// 統合補正候補の表示領域
+// =======================================
+
+const correctionArea =
+    document.createElement("div");
+
+correctionArea.className =
+    "game-ocr-boundary-correction";
+
+const correctionLabel =
+    document.createElement("span");
+
+correctionLabel.textContent =
+    "統合補正候補：";
+
+correctionArea.appendChild(
+    correctionLabel
+);
+
+// 優先度別に分類
+const groupedCandidates =
+    groupGameOCRCorrectionCandidates(
+        correctionCandidates
+    );
+
+// 高優先度：常時表示
+const highArea =
+    document.createElement("div");
+
+highArea.className =
+    "game-ocr-correction-buttons";
+
+correctionArea.appendChild(
+    highArea
+);
+
+// 中・低優先度：折りたたみ表示
+function createCorrectionDetails(label, count)
+{
+    if(count === 0)
+    {
+        return null;
+    }
+
+    const details =
+        document.createElement("details");
+
+    details.className =
+        "game-ocr-correction-details";
+
+    const summary =
+        document.createElement("summary");
+
+    summary.textContent =
+        `${label}（${count}件）`;
+
+    const content =
         document.createElement("div");
 
-    correctionArea.className =
-        "game-ocr-boundary-correction";
+    content.className =
+        "game-ocr-correction-buttons";
 
-    const correctionLabel =
-        document.createElement("span");
-
-    correctionLabel.textContent =
-        "統合補正候補：";
+    details.append(
+        summary,
+        content
+    );
 
     correctionArea.appendChild(
-        correctionLabel
+        details
+    );
+
+    return content;
+}
+
+const mediumArea =
+    createCorrectionDetails(
+        "その他の補正候補・中",
+        groupedCandidates.medium.length
+    );
+
+const lowArea =
+    createCorrectionDetails(
+        "その他の補正候補・低",
+        groupedCandidates.low.length
     );
 const groupedCandidates =
     groupGameOCRCorrectionCandidates(
@@ -20862,9 +20933,26 @@ for(const candidate of orderedCandidates)
             }
         );
 
-        correctionArea.appendChild(
-            button
-        );
+// =======================================
+// 優先度に応じた表示先
+// =======================================
+
+const priority =
+    candidate.priority ??
+    getGameOCRCorrectionPriority(
+        candidate
+    );
+
+const targetArea =
+    priority <= 20
+        ? highArea
+        : priority <= 35
+            ? mediumArea
+            : lowArea;
+
+targetArea.appendChild(
+    button
+);
     }
 
     equipmentField.appendChild(
