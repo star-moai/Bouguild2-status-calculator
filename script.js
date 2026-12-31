@@ -21714,14 +21714,16 @@ button.textContent =
 // 超レア称号の更新
 // =======================================
 
-// 先頭1文字補正は超レアの有無まで確定する候補
-if(candidate.source === "leadingChar")
+// 先頭文字補正・宝石装備補正は「なし」も反映
+if(
+    candidate.source === "leadingChar" ||
+    candidate.source === "gemEquipment"
+)
 {
     superRareField.setSelectedId(
         candidate.superRareId
     );
 }
-// その他の候補は値がある場合だけ更新
 else if(candidate.superRareId != null)
 {
     superRareField.setSelectedId(
@@ -21747,14 +21749,20 @@ else if(candidate.superRareId != null)
                     );
                 }
 
-                // 宝石改造
-                if(candidate.gemId != null)
-                {
-                    gemField.setSelectedId(
-                        candidate.gemId
-                    );
-                }
-
+// 宝石装備補正では「宝石改造なし」も反映
+if(candidate.source === "gemEquipment")
+{
+    gemField.setSelectedId(
+        candidate.gemId
+    );
+}
+else if(candidate.gemId != null)
+{
+    gemField.setSelectedId(
+        candidate.gemId
+    );
+}
+                
                 // 確定状態を解除
                 invalidateOCRConfirmation();
 
