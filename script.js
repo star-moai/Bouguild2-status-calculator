@@ -20416,19 +20416,44 @@ function findGameOCRSafeFooterCutIndex(text)
         }
     }
 
-    // 元の候補が連結後にも残っているか
-    const candidateSurvives =
-        [...baseCandidates].some(
-            id => combinedCandidates.has(id)
-        );
+// =======================================
+// OCR：連結による解析精度の低下を確認
+// =======================================
 
-    if(candidateSurvives)
-    {
-        return -1;
-    }
+// 装備行単独では完全一致している
+const baseIsMatched =
+    baseAnalysis.status === "matched";
 
-    // 最後の装備開始行の次から切り離す
+// 連結後は完全一致ではなくなった
+const combinedIsNotMatched =
+    combinedAnalysis.status !== "matched";
+
+// 完全一致から候補一致・未特定へ悪化した場合
+if(
+    baseIsMatched &&
+    combinedIsNotMatched
+)
+{
     return lastEquipmentIndex + 1;
+}
+
+// =======================================
+// OCR：従来の候補消失判定
+// =======================================
+
+// 元の候補が連結後にも残っているか
+const candidateSurvives =
+    [...baseCandidates].some(
+        id => combinedCandidates.has(id)
+    );
+
+if(candidateSurvives)
+{
+    return -1;
+}
+
+// 元の候補が消えた場合
+return lastEquipmentIndex + 1;
 }
 // =======================================
 // OCR：装備セット確認画面の前処理
