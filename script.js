@@ -18029,6 +18029,72 @@ if(hasExactEquipment)
     };
 }
 // =======================================
+// OCR：宝石装備の解析結果を通常形式へ変換
+// =======================================
+
+function convertGameOCRGemEquipmentResult(
+    gemEquipment
+)
+{
+    if(!gemEquipment?.detected)
+    {
+        return null;
+    }
+
+    // ===================================
+    // 宝石改造を確認
+    // ===================================
+
+    let gemId = null;
+
+    if(gemEquipment.gemModificationText)
+    {
+        const gemText =
+            gemEquipment.gemModificationText;
+
+        const match =
+            gemText.match(/^\[([^\]]+)\]$/);
+
+        if(match)
+        {
+            const gemName =
+                normalizeEquipmentText(
+                    match[1]
+                );
+
+            const gem =
+                itemData.find(item =>
+                    item.大分類 === "宝石" &&
+                    normalizeEquipmentText(
+                        item.装備名
+                    ) === gemName
+                );
+
+            gemId =
+                gem?.id ?? null;
+        }
+    }
+
+    // ===================================
+    // 既存の装備データ形式へ変換
+    // ===================================
+
+    return {
+        pandora: false,
+
+        superRareId:
+            gemEquipment.superRareId ?? null,
+
+        title:
+            gemEquipment.title ?? "(無称号)",
+
+        itemId:
+            gemEquipment.itemId,
+
+        gemId
+    };
+}
+// =======================================
 // OCR：装備解析の統合
 // =======================================
 
@@ -18036,7 +18102,108 @@ function analyzeGameEquipmentText(text)
 {
     const normalized =
         normalizeGameEquipmentText(text);
+// =======================================
+// OCR：宝石装備の専用解析
+// =======================================
 
+const gemEquipment =
+    analyzeGameOCRGemEquipment(
+        normalized.normalizedText
+    );
+
+if(gemEquipment?.detected)
+{
+    const converted =
+        convertGameOCRGemEquipmentResult(
+            gemEquipment
+        );
+
+    // ===================================
+    // 識別子が完全一致し、追加補正もない場合
+    // ===================================
+
+    const isExactPrefix =
+        gemEquipment.prefixMatchType === "exact" &&
+        gemEquipment.removedPrefixChar == null;
+
+    // 宝石改造がある場合は、その認識も確認
+    const hasValidGem =
+        !gemEquipment.gemModificationText ||
+        converted.gemId != null;
+
+    if(isExactPrefix && hasValidGem)
+    {
+        return {
+            status: "matched",
+
+            matchType: "gemEquipment",
+
+            equipment:
+                converted,
+
+            candidates: [],
+
+            normalized
+        };
+    }
+
+    // ===================================
+    // 誤認識がある場合は候補として返す
+    // ===================================
+
+    return {
+        status: "candidate",
+
+        matchType:
+            "gemEquipmentCorrection",
+
+        equipment: null,
+
+        equipmentCandidates: [
+            {
+                itemId:
+                    gemEquipment.itemId,
+
+                name:
+                    gemEquipment.itemName,
+
+                matchType:
+                    "gemEquipment"
+            }
+        ],
+
+        superRareId:
+            gemEquipment.superRareId,
+
+        title:
+            gemEquipment.title,
+
+        gemResult: {
+            candidates:
+                converted.gemId != null
+                    ? [
+                        {
+                            gemId:
+                                converted.gemId,
+
+                            name:
+                                itemData.find(item =>
+                                    String(item.id) ===
+                                    String(converted.gemId)
+                                )?.装備名 ?? ""
+                        }
+                    ]
+                    : []
+        },
+
+        gemEquipmentCorrection:
+            gemEquipment,
+
+        candidates: [],
+
+        normalized
+    };
+}
     // ===================================
     // まず完全一致を試す
     // ===================================
