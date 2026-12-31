@@ -21814,9 +21814,9 @@ if(selection.equipmentCandidates.length > 0)
         }
     );
 
-    equipmentField.appendChild(
-        candidateArea
-    );
+row.appendChild(
+    correctionArea
+);
 }     
 
 // =======================================
@@ -22282,6 +22282,18 @@ row.appendChild(confirmArea);
 // =======================================
 // OCR確認：入力欄の表示順序
 // =======================================
+
+const correctionAreaElement =
+    row.querySelector(
+        ".game-ocr-boundary-correction"
+    );
+
+if(correctionAreaElement)
+{
+    row.appendChild(
+        correctionAreaElement
+    );
+}
 
 row.append(
     pandoraArea,
