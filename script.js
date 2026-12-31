@@ -18668,7 +18668,34 @@ function isGameEquipmentTextStart(line)
     {
         return false;
     }
+// =======================================
+// OCR：宝石装備の開始判定
+// =======================================
 
+// まず元の文字列を確認
+const gemEquipment =
+    analyzeGameOCRGemEquipment(
+        text
+    );
+
+if(gemEquipment?.detected)
+{
+    return true;
+}
+
+// 先頭に余計な1文字がある場合も確認
+if(text.length > 1)
+{
+    const correctedGemEquipment =
+        analyzeGameOCRGemEquipment(
+            text.slice(1)
+        );
+
+    if(correctedGemEquipment?.detected)
+    {
+        return true;
+    }
+}
     // まず通常の開始判定
     if(
         isGameOCREquipmentStartCore(
