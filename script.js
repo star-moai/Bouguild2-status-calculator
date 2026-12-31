@@ -20130,6 +20130,88 @@ function findGameOCRFooterStartIndex(lines)
 
     return -1;
 }
+
+// =======================================
+// OCR：画面下部のUI行を判定
+// =======================================
+
+function isGameOCRFooterUILine(line)
+{
+    const text = String(line ?? "")
+        .normalize("NFKC")
+        .replace(/\s+/g, "")
+        .trim();
+
+    if(!text)
+    {
+        return false;
+    }
+
+    // ===================================
+    // 下部メニュー
+    // ===================================
+
+    const menuKeywords = [
+        "物語",
+        "ギルド",
+        "冒険",
+        "商店",
+        "記録"
+    ];
+
+    const menuCount =
+        menuKeywords.filter(keyword =>
+            text.includes(keyword)
+        ).length;
+
+    if(menuCount >= 3)
+    {
+        return true;
+    }
+
+    // ===================================
+    // RP・GPなどの数値表示
+    // ===================================
+
+    if(
+        /RP\d{3,}/i.test(text) ||
+        /GP\d{3,}/i.test(text)
+    )
+    {
+        return true;
+    }
+
+    // ===================================
+    // 日時・時刻表示
+    // ===================================
+
+    if(
+        /\d{1,2}月\d{1,2}日/.test(text) ||
+        /\d{1,2}:\d{2}:\d{2}/.test(text)
+    )
+    {
+        return true;
+    }
+
+    // ===================================
+    // ゲーム画面下部の倍率表示
+    // ===================================
+
+    if(
+        /\d+(?:\.\d+)?倍/.test(text) &&
+        (
+            text.includes("記録") ||
+            text.includes("速度") ||
+            text.includes("Time")
+        )
+    )
+    {
+        return true;
+    }
+
+    return false;
+}
+
 // =======================================
 // OCR：最後の装備とUIの間を診断
 // =======================================
@@ -20181,22 +20263,44 @@ function diagnoseGameOCRFooterBoundary(text)
             footerIndex
         );
 
-    return {
-        detected: true,
+// =======================================
+// OCR：装備後方の行を分類
+// =======================================
 
-        lastEquipmentIndex,
-        lastEquipmentLine:
-            lines[lastEquipmentIndex],
+const classifiedLines =
+    betweenLines.map((line, index) => ({
+        index:
+            lastEquipmentIndex + index + 1,
 
-        footerIndex,
-        footerLine:
-            lines[footerIndex],
+        text: line,
 
-        betweenLines,
+        isFooterUI:
+            isGameOCRFooterUILine(line),
 
-        betweenCount:
-            betweenLines.length
-    };
+        isEquipmentStart:
+            isGameEquipmentTextStart(line)
+    }));
+
+return {
+    detected: true,
+
+    lastEquipmentIndex,
+
+    lastEquipmentLine:
+        lines[lastEquipmentIndex],
+
+    footerIndex,
+
+    footerLine:
+        lines[footerIndex],
+
+    betweenLines,
+
+    betweenCount:
+        betweenLines.length,
+
+    classifiedLines
+};
 }
 // =======================================
 // OCR：装備セット確認画面の前処理
