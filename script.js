@@ -20303,6 +20303,134 @@ return {
 };
 }
 // =======================================
+// OCR：最後の装備と不要UI文字列の境界を判定
+// =======================================
+
+function findGameOCRSafeFooterCutIndex(text)
+{
+    const diagnosis =
+        diagnoseGameOCRFooterBoundary(text);
+
+    if(!diagnosis.detected)
+    {
+        return -1;
+    }
+
+    const {
+        lastEquipmentIndex,
+        lastEquipmentLine,
+        betweenLines
+    } = diagnosis;
+
+    // 装備開始行の後ろに文字列がない
+    if(betweenLines.length === 0)
+    {
+        return -1;
+    }
+
+    // 最後の装備行だけで解析
+    const baseAnalysis =
+        analyzeGameEquipmentText(
+            lastEquipmentLine
+        );
+
+    const baseCandidates = new Set();
+
+    if(baseAnalysis.equipment?.itemId != null)
+    {
+        baseCandidates.add(
+            String(baseAnalysis.equipment.itemId)
+        );
+    }
+
+    for(
+        const candidate of
+        baseAnalysis.equipmentCandidates ?? []
+    )
+    {
+        if(candidate.itemId != null)
+        {
+            baseCandidates.add(
+                String(candidate.itemId)
+            );
+        }
+    }
+
+    // 統合補正候補も確認
+    for(
+        const candidate of
+        baseAnalysis.correctionCandidates ?? []
+    )
+    {
+        if(candidate.itemId != null)
+        {
+            baseCandidates.add(
+                String(candidate.itemId)
+            );
+        }
+    }
+
+    if(baseCandidates.size === 0)
+    {
+        return -1;
+    }
+
+    // 次の行を連結して解析
+    const combinedAnalysis =
+        analyzeGameEquipmentText(
+            lastEquipmentLine + betweenLines[0]
+        );
+
+    const combinedCandidates = new Set();
+
+    if(combinedAnalysis.equipment?.itemId != null)
+    {
+        combinedCandidates.add(
+            String(combinedAnalysis.equipment.itemId)
+        );
+    }
+
+    for(
+        const candidate of
+        combinedAnalysis.equipmentCandidates ?? []
+    )
+    {
+        if(candidate.itemId != null)
+        {
+            combinedCandidates.add(
+                String(candidate.itemId)
+            );
+        }
+    }
+
+    for(
+        const candidate of
+        combinedAnalysis.correctionCandidates ?? []
+    )
+    {
+        if(candidate.itemId != null)
+        {
+            combinedCandidates.add(
+                String(candidate.itemId)
+            );
+        }
+    }
+
+    // 元の候補が連結後にも残っているか
+    const candidateSurvives =
+        [...baseCandidates].some(
+            id => combinedCandidates.has(id)
+        );
+
+    if(candidateSurvives)
+    {
+        return -1;
+    }
+
+    // 最後の装備開始行の次から切り離す
+    return lastEquipmentIndex + 1;
+}
+// =======================================
 // OCR：装備セット確認画面の前処理
 // =======================================
 
