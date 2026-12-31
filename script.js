@@ -20068,6 +20068,69 @@ function analyzeGameEquipmentList(text)
     );
 }
 // =======================================
+// OCR：画面下部UIの開始位置を検出
+// =======================================
+
+function findGameOCRFooterStartIndex(lines)
+{
+    if(!Array.isArray(lines) || lines.length === 0)
+    {
+        return -1;
+    }
+
+    // 画面下部で出現する文字列
+    const footerKeywords = [
+        "物語",
+        "ギルド",
+        "冒険",
+        "商店",
+        "記録"
+    ];
+
+    // 最後の装備開始位置
+    let lastEquipmentIndex = -1;
+
+    for(let i = 0; i < lines.length; i++)
+    {
+        if(isGameEquipmentTextStart(lines[i]))
+        {
+            lastEquipmentIndex = i;
+        }
+    }
+
+    if(lastEquipmentIndex < 0)
+    {
+        return -1;
+    }
+
+    // 最後の装備より後ろを確認
+    for(
+        let i = lastEquipmentIndex + 1;
+        i < lines.length;
+        i++
+    )
+    {
+        const text =
+            String(lines[i] ?? "")
+                .normalize("NFKC")
+                .replace(/\s+/g, "");
+
+        const matchCount =
+            footerKeywords.filter(
+                keyword =>
+                    text.includes(keyword)
+            ).length;
+
+        // メニュー項目が3種類以上あればUIと判定
+        if(matchCount >= 3)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+// =======================================
 // OCR：装備セット確認画面の前処理
 // =======================================
 
