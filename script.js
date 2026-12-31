@@ -18847,7 +18847,10 @@ function findGameOCRGemEquipmentPrefix(text)
 // OCR：宝石装備の後続文字列を解析
 // =======================================
 
-function analyzeGameOCRGemEquipment(text)
+function analyzeGameOCRGemEquipment(
+    text,
+    allowPrefixCorrection = true
+)
 {
     // ===================================
     // [宝石] 識別子を検出
@@ -18871,14 +18874,20 @@ function analyzeGameOCRGemEquipment(text)
 
 let removedPrefixChar = null;
 
-if(remaining.length > 1)
+// 補正は最初の呼び出しでのみ実行
+if(
+    allowPrefixCorrection &&
+    remaining.length > 1
+)
 {
     const correctedRemaining =
         remaining.slice(1);
 
+    // 再帰先では追加補正を禁止
     const correctedResult =
         analyzeGameOCRGemEquipment(
-            "[宝石]" + correctedRemaining
+            "[宝石]" + correctedRemaining,
+            false
         );
 
     if(correctedResult?.detected)
