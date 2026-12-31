@@ -22226,12 +22226,34 @@ else if(candidate.superRareId != null)
                     );
                 }
 
-// 宝石装備補正では「宝石改造なし」も反映
+// =======================================
+// OCR：宝石改造の更新
+// =======================================
+
 if(candidate.source === "gemEquipment")
 {
-    gemField.setSelectedId(
-        candidate.gemId
-    );
+    // 宝石改造が特定されている
+    if(candidate.gemId != null)
+    {
+        gemField.setSelectedId(
+            candidate.gemId
+        );
+    }
+    // 宝石改造が存在しないと判定できる
+    else if(
+        candidate.hasGemModification === false ||
+        (
+            candidate.hasGemModification == null &&
+            candidate.correctionType ===
+                "gemEquipmentCorrection"
+        )
+    )
+    {
+        gemField.setSelectedId(null);
+    }
+
+    // 宝石改造が存在するが未特定の場合は
+    // 現在の選択内容を維持する
 }
 else if(candidate.gemId != null)
 {
