@@ -19765,6 +19765,52 @@ function deduplicateGameOCRCorrectionCandidates(
     return [...unique.values()];
 }
 // =======================================
+// OCR確認：補正候補の優先度
+// =======================================
+
+function getGameOCRCorrectionPriority(candidate)
+{
+    if(!candidate)
+    {
+        return 999;
+    }
+
+    // 補正元による基本優先度
+    const sourcePriority = {
+        titleBoundary: 10,
+        beforeGem: 20,
+        gemBoundary: 20,
+        titleEquipment: 30,
+        superRareReparse: 40
+    };
+
+    let priority =
+        sourcePriority[candidate.source] ?? 100;
+
+    // 先頭・境界の1文字補正
+    if(candidate.removedChar != null)
+    {
+        priority -= 5;
+    }
+
+    // 複数項目をまとめて補正
+    const correctedFields = [
+        candidate.superRareId,
+        candidate.title,
+        candidate.itemId,
+        candidate.gemId
+    ].filter(value =>
+        value != null
+    ).length;
+
+    if(correctedFields >= 3)
+    {
+        priority += 5;
+    }
+
+    return priority;
+}
+// =======================================
 // OCR確認：補正候補を共通形式に統合
 // =======================================
 
@@ -19921,9 +19967,24 @@ function collectGameOCRCorrectionCandidates(
         }
     }
 
-    // 重複を除去して返す
-    return deduplicateGameOCRCorrectionCandidates(
+// 重複を除去
+const uniqueCandidates =
+    deduplicateGameOCRCorrectionCandidates(
         candidates
+    );
+
+// 優先度を付けて並べ替え
+return uniqueCandidates
+    .map(candidate => ({
+        ...candidate,
+
+        priority:
+            getGameOCRCorrectionPriority(
+                candidate
+            )
+    }))
+    .sort((a, b) =>
+        a.priority - b.priority
     );
 }
 // =======================================
