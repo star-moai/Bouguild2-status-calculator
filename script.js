@@ -20745,67 +20745,17 @@ const groupedCandidates =
         correctionCandidates
     );
 
-// 高優先度：常時表示
-const highArea =
+// 統合補正候補はすべて常時表示
+const candidateArea =
     document.createElement("div");
 
-highArea.className =
+candidateArea.className =
     "game-ocr-correction-buttons";
 
 correctionArea.appendChild(
-    highArea
+    candidateArea
 );
-
-// 中・低優先度：折りたたみ表示
-function createCorrectionDetails(label, count)
-{
-    if(count === 0)
-    {
-        return null;
-    }
-
-    const details =
-        document.createElement("details");
-
-    details.className =
-        "game-ocr-correction-details";
-
-    const summary =
-        document.createElement("summary");
-
-    summary.textContent =
-        `${label}（${count}件）`;
-
-    const content =
-        document.createElement("div");
-
-    content.className =
-        "game-ocr-correction-buttons";
-
-    details.append(
-        summary,
-        content
-    );
-
-    correctionArea.appendChild(
-        details
-    );
-
-    return content;
-}
-
-const mediumArea =
-    createCorrectionDetails(
-        "その他の補正候補・中",
-        groupedCandidates.medium.length
-    );
-
-const lowArea =
-    createCorrectionDetails(
-        "その他の補正候補・低",
-        groupedCandidates.low.length
-    );
-
+    
 const orderedCandidates = [
     ...groupedCandidates.high,
     ...groupedCandidates.medium,
@@ -20933,20 +20883,7 @@ for(const candidate of orderedCandidates)
 // 優先度に応じた表示先
 // =======================================
 
-const priority =
-    candidate.priority ??
-    getGameOCRCorrectionPriority(
-        candidate
-    );
-
-const targetArea =
-    priority <= 20
-        ? highArea
-        : priority <= 35
-            ? mediumArea
-            : lowArea;
-
-targetArea.appendChild(
+candidateArea.appendChild(
     button
 );
     }
