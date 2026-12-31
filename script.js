@@ -18844,6 +18844,170 @@ function findGameOCRGemEquipmentPrefix(text)
     return null;
 }
 // =======================================
+// OCR：宝石装備の後続文字列を解析
+// =======================================
+
+function analyzeGameOCRGemEquipment(text)
+{
+    // ===================================
+    // [宝石] 識別子を検出
+    // ===================================
+
+    const prefixResult =
+        findGameOCRGemEquipmentPrefix(
+            text
+        );
+
+    if(!prefixResult?.detected)
+    {
+        return null;
+    }
+
+    let remaining =
+        prefixResult.remaining;
+
+    // ===================================
+    // 宝石改造部分を分離
+    // ===================================
+
+    let gemModificationText = null;
+
+    const bracketIndex =
+        remaining.indexOf("[");
+
+    if(bracketIndex >= 0)
+    {
+        gemModificationText =
+            remaining.slice(bracketIndex);
+
+        remaining =
+            remaining.slice(0, bracketIndex);
+    }
+
+    // ===================================
+    // 超レア称号を検出
+    // ===================================
+
+    let superRareId = null;
+    let superRareName = null;
+
+    const superRareMatches =
+        superRareData
+            .filter(item =>
+                item.超レア &&
+                remaining.startsWith(
+                    item.超レア
+                )
+            )
+            .sort((a, b) =>
+                b.超レア.length -
+                a.超レア.length
+            );
+
+    if(superRareMatches.length > 0)
+    {
+        const rare =
+            superRareMatches[0];
+
+        superRareId =
+            rare.id;
+
+        superRareName =
+            rare.超レア;
+
+        remaining =
+            remaining.slice(
+                rare.超レア.length
+            );
+    }
+
+    // ===================================
+    // 通常称号を検出
+    // ===================================
+
+    let title = "(無称号)";
+
+    const normalTitles =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(value =>
+                value !== "(無称号)"
+            )
+            .sort((a, b) =>
+                b.length - a.length
+            );
+
+    for(const candidate of normalTitles)
+    {
+        if(
+            remaining.startsWith(
+                candidate
+            )
+        )
+        {
+            title =
+                candidate;
+
+            remaining =
+                remaining.slice(
+                    candidate.length
+                );
+
+            break;
+        }
+    }
+
+    // ===================================
+    // 宝石装備本体を検索
+    // ===================================
+
+    const equipment =
+        itemData.find(item =>
+            item.大分類 === "宝石" &&
+            isGameOCREquippableItem(item) &&
+            normalizeEquipmentText(
+                item.装備名
+            ) ===
+            normalizeEquipmentText(
+                remaining
+            )
+        );
+
+    if(!equipment)
+    {
+        return null;
+    }
+
+    // ===================================
+    // 結果を返す
+    // ===================================
+
+    return {
+        detected: true,
+
+        prefixMatchType:
+            prefixResult.matchType,
+
+        prefixDistance:
+            prefixResult.distance,
+
+        superRareId,
+        superRareName,
+
+        title,
+
+        itemId:
+            equipment.id,
+
+        itemName:
+            equipment.装備名,
+
+        gemModificationText,
+
+        matchType:
+            "gemEquipment"
+    };
+}
+// =======================================
 // OCR：装備分割の診断
 // =======================================
 
