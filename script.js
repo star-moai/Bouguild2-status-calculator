@@ -16518,6 +16518,118 @@ const matches =
     };
 }
 // =======================================
+// OCR：超レア候補直後の通常称号を認識
+// =======================================
+
+function findGameOCRNormalTitleAfterSuperRare(
+    text,
+    superRareCandidates
+)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    let value =
+        normalized.normalizedText;
+
+    // 宝石装備の識別子を除去
+    const gemPrefix =
+        findGameOCRGemEquipmentPrefix(value);
+
+    if(gemPrefix?.detected)
+    {
+        value = gemPrefix.remaining;
+    }
+
+    if(
+        !Array.isArray(superRareCandidates) ||
+        superRareCandidates.length === 0
+    )
+    {
+        return null;
+    }
+
+    const titles =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(title =>
+                title !== "(無称号)"
+            )
+            .sort((a, b) =>
+                b.length - a.length
+            );
+
+    const results = [];
+
+    for(const candidate of superRareCandidates)
+    {
+        const superRareName =
+            normalizeEquipmentText(
+                candidate.name
+            );
+
+        // 超レア候補の長さの前後1文字を調べる
+        for(
+            let offset = -1;
+            offset <= 1;
+            offset++
+        )
+        {
+            const boundary =
+                superRareName.length + offset;
+
+            if(
+                boundary < 1 ||
+                boundary >= value.length
+            )
+            {
+                continue;
+            }
+
+            const remaining =
+                value.slice(boundary);
+
+            for(const title of titles)
+            {
+                if(
+                    remaining.startsWith(
+                        normalizeEquipmentText(title)
+                    )
+                )
+                {
+                    results.push({
+                        title,
+
+                        superRareId:
+                            candidate.superRareId,
+
+                        boundary,
+
+                        offset
+                    });
+                }
+            }
+        }
+    }
+
+    // 同じ通常称号だけが見つかった場合
+    const uniqueTitles =
+        [...new Set(
+            results.map(result =>
+                result.title
+            )
+        )];
+
+    if(uniqueTitles.length !== 1)
+    {
+        return null;
+    }
+
+    return {
+        title: uniqueTitles[0],
+        candidates: results
+    };
+}
+// =======================================
 // OCR：見切れた装備名の候補検索
 // =======================================
 
