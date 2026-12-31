@@ -18102,47 +18102,95 @@ function analyzeGameEquipmentText(text)
 {
     const normalized =
         normalizeGameEquipmentText(text);
-// =======================================
-// OCR：宝石装備の専用解析
-// =======================================
 
 // =======================================
 // OCR：宝石装備の専用解析
 // =======================================
 
-// まず元の文字列を解析
-let gemEquipment =
-    analyzeGameOCRGemEquipment(
-        normalized.normalizedText
-    );
+const gemOCRText =
+    normalized.normalizedText;
 
-// [宝石] より前の余計な1文字
+let gemEquipment = null;
 let removedLeadingChar = null;
 
-// 元の文字列で認識できなかった場合だけ試す
+// =======================================
+// ① 元の文字列で完全一致を確認
+// =======================================
+
+const originalResult =
+    analyzeGameOCRGemEquipment(
+        gemOCRText
+    );
+
 if(
-    !gemEquipment?.detected &&
-    normalized.normalizedText.length > 1
+    originalResult?.detected &&
+    originalResult.prefixMatchType === "exact"
 )
 {
-    const originalText =
-        normalized.normalizedText;
+    gemEquipment = originalResult;
+}
 
+// =======================================
+// ② 先頭1文字を除去して完全一致を確認
+// =======================================
+
+if(
+    !gemEquipment &&
+    gemOCRText.length > 1
+)
+{
     const correctedText =
-        originalText.slice(1);
+        gemOCRText.slice(1);
 
     const correctedResult =
         analyzeGameOCRGemEquipment(
             correctedText
         );
 
-    if(correctedResult?.detected)
+    if(
+        correctedResult?.detected &&
+        correctedResult.prefixMatchType === "exact"
+    )
     {
-        gemEquipment =
-            correctedResult;
+        gemEquipment = correctedResult;
 
         removedLeadingChar =
-            originalText.charAt(0);
+            gemOCRText.charAt(0);
+    }
+}
+
+// =======================================
+// ③ 元の文字列で類似一致を確認
+// =======================================
+
+if(
+    !gemEquipment &&
+    originalResult?.detected
+)
+{
+    gemEquipment = originalResult;
+}
+
+// =======================================
+// ④ 先頭1文字除去後の類似一致
+// =======================================
+
+if(
+    !gemEquipment &&
+    gemOCRText.length > 1
+)
+{
+    const correctedResult =
+        analyzeGameOCRGemEquipment(
+            gemOCRText.slice(1)
+        );
+
+    if(correctedResult?.detected)
+    {
+        gemEquipment = correctedResult;
+
+        removedLeadingChar =
+            gemOCRText.charAt(0);
     }
 }
     
