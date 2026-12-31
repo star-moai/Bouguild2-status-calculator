@@ -20186,6 +20186,73 @@ function diagnoseGameOCRSplitting(text)
     };
 }
 // =======================================
+// OCR：改行をまたぐ装備文字列の連結判定
+// =======================================
+
+function shouldGameOCRJoinEquipmentLines(
+    currentText,
+    nextLine
+)
+{
+    if(!currentText || !nextLine)
+    {
+        return false;
+    }
+
+    const before =
+        analyzeGameEquipmentText(currentText);
+
+    const after =
+        analyzeGameEquipmentText(
+            currentText + nextLine
+        );
+
+    // ===================================
+    // 完全一致は最優先で保護
+    // ===================================
+
+    if(before.status === "matched")
+    {
+        return false;
+    }
+
+    // ===================================
+    // 解析状態の評価
+    // ===================================
+
+    const statusScore = {
+        notFound: 0,
+        ambiguous: 1,
+        candidate: 2,
+        matched: 3
+    };
+
+    const beforeScore =
+        statusScore[before.status] ?? 0;
+
+    const afterScore =
+        statusScore[after.status] ?? 0;
+
+    // 解析状態が改善した場合
+    if(afterScore > beforeScore)
+    {
+        return true;
+    }
+
+    // 悪化した場合
+    if(afterScore < beforeScore)
+    {
+        return false;
+    }
+
+    // ===================================
+    // 同じ判定状態の場合
+    // ===================================
+
+    // まずは安全側に倒して連結しない
+    return false;
+}
+// =======================================
 // OCR：複数装備の文字列を分割
 // =======================================
 
