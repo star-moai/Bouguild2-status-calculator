@@ -20191,6 +20191,67 @@ function groupGameOCRCorrectionCandidates(
 
     return groups;
 }
+
+// =======================================
+// OCR：先頭1文字の衍字補正候補
+// =======================================
+
+function findGameOCRLeadingCharCorrection(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    const value =
+        normalized.normalizedText;
+
+    if(value.length < 2)
+    {
+        return [];
+    }
+
+    const correctedText =
+        value.slice(1);
+
+    // 先頭1文字を除去した文字列を再解析
+    const analysis =
+        analyzeGameEquipmentText(
+            correctedText
+        );
+
+    if(!analysis)
+    {
+        return [];
+    }
+
+    const candidates = [];
+
+    // 装備本体の候補
+    const equipmentCandidates =
+        analysis.equipmentCandidates ?? [];
+
+    for(const equipment of equipmentCandidates)
+    {
+        candidates.push({
+            source: "leadingChar",
+
+            superRareId:
+                analysis.superRareId ?? null,
+
+            title:
+                analysis.title ?? null,
+
+            itemId:
+                equipment.id,
+
+            gemId: null,
+
+            removedChar:
+                value.charAt(0)
+        });
+    }
+
+    return candidates;
+}
 // =======================================
 // OCR確認：補正候補を共通形式に統合
 // =======================================
