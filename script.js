@@ -20354,37 +20354,55 @@ function splitGameEquipmentTexts(text)
     }
 
     const results = [];
-
     let current = "";
 
-    // ===================================
-    // 新しい装備の開始位置を判定
-    // ===================================
-
-function isEquipmentStart(line)
-{
-    return isGameEquipmentTextStart(line);
-}
-    
     // ===================================
     // 行単位で処理
     // ===================================
 
-    lines.forEach(line =>
+    for(const line of lines)
     {
-        if(
-            current &&
-            isEquipmentStart(line)
-        )
+        // 最初の行
+        if(!current)
+        {
+            current = line;
+            continue;
+        }
+
+        // ===================================
+        // 新しい装備の開始位置
+        // ===================================
+
+        if(isGameEquipmentTextStart(line))
         {
             results.push(current);
             current = line;
+            continue;
+        }
+
+        // ===================================
+        // 改行連結の判定
+        // ===================================
+
+        if(
+            shouldGameOCRJoinEquipmentLines(
+                current,
+                line
+            )
+        )
+        {
+            // 解析結果が改善する場合だけ連結
+            current += line;
         }
         else
         {
-            current += line;
+            // 改善しない行は連結しない
+            // 装備開始と判定できないため、
+            // この段階では独立行として保持
+            results.push(current);
+            current = line;
         }
-    });
+    }
 
     if(current)
     {
