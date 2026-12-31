@@ -20186,6 +20186,49 @@ function diagnoseGameOCRSplitting(text)
     };
 }
 // =======================================
+// OCR：解析結果の装備候補IDを取得
+// =======================================
+
+function getGameOCREquipmentCandidateIds(analysis)
+{
+    const ids = new Set();
+
+    if(analysis?.equipment?.itemId != null)
+    {
+        ids.add(
+            String(analysis.equipment.itemId)
+        );
+    }
+
+    for(
+        const candidate of
+        analysis?.equipmentCandidates ?? []
+    )
+    {
+        if(candidate.itemId != null)
+        {
+            ids.add(
+                String(candidate.itemId)
+            );
+        }
+    }
+
+    for(
+        const candidate of
+        analysis?.correctionCandidates ?? []
+    )
+    {
+        if(candidate.itemId != null)
+        {
+            ids.add(
+                String(candidate.itemId)
+            );
+        }
+    }
+
+    return ids;
+}
+// =======================================
 // OCR：改行をまたぐ装備文字列の連結判定
 // =======================================
 
@@ -20245,12 +20288,53 @@ function shouldGameOCRJoinEquipmentLines(
         return false;
     }
 
-    // ===================================
-    // 同じ判定状態の場合
-    // ===================================
+// ===================================
+// 同じ判定状態の場合
+// ===================================
 
-    // まずは安全側に倒して連結しない
+const beforeIds =
+    getGameOCREquipmentCandidateIds(
+        before
+    );
+
+const afterIds =
+    getGameOCREquipmentCandidateIds(
+        after
+    );
+
+// 候補がなければ比較できない
+if(
+    beforeIds.size === 0 ||
+    afterIds.size === 0
+)
+{
     return false;
+}
+
+// 連結前の候補が連結後にも残っているか
+const commonIds =
+    [...beforeIds].filter(
+        id => afterIds.has(id)
+    );
+
+// 共通候補がない場合は連結しない
+if(commonIds.length === 0)
+{
+    return false;
+}
+
+// ===================================
+// 候補数が減った場合
+// ===================================
+
+// 同じ候補を維持しながら候補数が減った
+if(afterIds.size < beforeIds.size)
+{
+    return true;
+}
+
+// 候補数が同じ、または増えた場合
+return false;
 }
 // =======================================
 // OCR：複数装備の文字列を分割
