@@ -19949,6 +19949,9 @@ gemBoundaryCandidates:
 // 宝石括弧直前の境界補正候補
 beforeGemBoundaryCorrection:
     analysis.beforeGemBoundaryCorrection ?? null,
+// 統合されたOCR補正候補
+correctionCandidates:
+    analysis.correctionCandidates ?? [],
         // 超レア称号
         superRareId:
             equipment?.superRareId ??
@@ -20923,6 +20926,158 @@ if(
 
                 status.textContent =
                     "宝石括弧直前の境界補正を反映しました";
+
+                row.dataset.status =
+                    "partial";
+            }
+        );
+
+        correctionArea.appendChild(
+            button
+        );
+    }
+
+    equipmentField.appendChild(
+        correctionArea
+    );
+}
+// =======================================
+// OCR確認：統合補正候補
+// =======================================
+
+const correctionCandidates =
+    selection.correctionCandidates ?? [];
+
+if(correctionCandidates.length > 0)
+{
+    const correctionArea =
+        document.createElement("div");
+
+    correctionArea.className =
+        "game-ocr-boundary-correction";
+
+    const correctionLabel =
+        document.createElement("span");
+
+    correctionLabel.textContent =
+        "統合補正候補：";
+
+    correctionArea.appendChild(
+        correctionLabel
+    );
+
+    for(const candidate of correctionCandidates)
+    {
+        const button =
+            document.createElement("button");
+
+        button.type = "button";
+
+        button.className =
+            "game-ocr-boundary-correction-button";
+
+        const parts = [];
+
+        if(candidate.superRareId != null)
+        {
+            const rare =
+                superRareData.find(item =>
+                    String(item.id) ===
+                    String(candidate.superRareId)
+                );
+
+            if(rare)
+            {
+                parts.push(rare.超レア);
+            }
+        }
+
+        if(candidate.title != null)
+        {
+            parts.push(candidate.title);
+        }
+
+        if(candidate.itemId != null)
+        {
+            const equipment =
+                itemData.find(item =>
+                    String(item.id) ===
+                    String(candidate.itemId)
+                );
+
+            if(equipment)
+            {
+                parts.push(equipment.装備名);
+            }
+        }
+
+        if(candidate.gemId != null)
+        {
+            const gem =
+                itemData.find(item =>
+                    String(item.id) ===
+                    String(candidate.gemId)
+                );
+
+            if(gem)
+            {
+                parts.push(
+                    `[${gem.装備名}]`
+                );
+            }
+        }
+
+        button.textContent =
+            parts.join(" / ") +
+            (
+                candidate.removedChar
+                    ? `（除去：${candidate.removedChar}）`
+                    : ""
+            );
+
+        button.addEventListener(
+            "click",
+            () =>
+            {
+                // 超レア称号
+                if(candidate.superRareId != null)
+                {
+                    superRareField.setSelectedId(
+                        candidate.superRareId
+                    );
+                }
+
+                // 通常称号
+                if(candidate.title != null)
+                {
+                    titleSelect.value =
+                        candidate.title;
+
+                    selection.title =
+                        candidate.title;
+                }
+
+                // 装備本体
+                if(candidate.itemId != null)
+                {
+                    equipmentField.setSelectedId(
+                        candidate.itemId
+                    );
+                }
+
+                // 宝石改造
+                if(candidate.gemId != null)
+                {
+                    gemField.setSelectedId(
+                        candidate.gemId
+                    );
+                }
+
+                // 確定状態を解除
+                invalidateOCRConfirmation();
+
+                status.textContent =
+                    "統合補正候補を反映しました";
 
                 row.dataset.status =
                     "partial";
