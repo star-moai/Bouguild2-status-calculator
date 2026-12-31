@@ -17901,18 +17901,43 @@ if(hasExactGem)
             `[${correctedGemText}]`
         );
 
-    return (
-        correctedResult.candidates ?? []
-    ).map(candidate => ({
-        ...candidate,
+// =======================================
+// OCR：補正前と同じ宝石候補を除外
+// =======================================
 
-        removedChar,
+// 補正前のOCR候補
+const originalResult =
+    findGameGemCandidates(
+        `[${gemText}]`
+    );
 
-        correctedGemText,
+const originalGemIds =
+    new Set(
+        (originalResult.candidates ?? [])
+            .map(candidate =>
+                String(candidate.gemId)
+            )
+    );
 
-        matchType:
-            "gemBoundaryCorrection"
-    }));
+// 補正後に新しく見つかった候補だけ残す
+const newCandidates =
+    (correctedResult.candidates ?? [])
+        .filter(candidate =>
+            !originalGemIds.has(
+                String(candidate.gemId)
+            )
+        );
+
+return newCandidates.map(candidate => ({
+    ...candidate,
+
+    removedChar,
+
+    correctedGemText,
+
+    matchType:
+        "gemBoundaryCorrection"
+}));
 }
 // =======================================
 // OCR：宝石括弧直前の衍字を検出
