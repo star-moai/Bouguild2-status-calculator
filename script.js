@@ -20805,10 +20805,6 @@ const lowArea =
         "その他の補正候補・低",
         groupedCandidates.low.length
     );
-const groupedCandidates =
-    groupGameOCRCorrectionCandidates(
-        correctionCandidates
-    );
 
 const orderedCandidates = [
     ...groupedCandidates.high,
