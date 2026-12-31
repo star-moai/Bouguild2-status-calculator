@@ -19270,6 +19270,41 @@ if(text.length > 1)
         return true;
     }
 }
+// =======================================
+// OCR：宝石識別子による開始判定
+// =======================================
+
+// まず先頭の [宝石] を確認
+const gemPrefix =
+    findGameOCRGemEquipmentPrefix(
+        text
+    );
+
+if(
+    gemPrefix?.detected &&
+    gemPrefix.remaining.length >= 2
+)
+{
+    return true;
+}
+
+// 先頭1文字の衍字も確認
+if(text.length > 1)
+{
+    const correctedPrefix =
+        findGameOCRGemEquipmentPrefix(
+            text.slice(1)
+        );
+
+    if(
+        correctedPrefix?.detected &&
+        correctedPrefix.remaining.length >= 2
+    )
+    {
+        return true;
+    }
+}
+    
     // まず通常の開始判定
     if(
         isGameOCREquipmentStartCore(
