@@ -18440,7 +18440,14 @@ const leadingCharCandidates =
     findGameOCRLeadingCharCorrection(
         text
     );
-    
+// =======================================
+// OCR：通常称号の類似補正候補
+// =======================================
+
+const normalTitleSimilarCandidates =
+    findGameOCRSimilarNormalTitleCandidates(
+        text
+    );
 // =======================================
 // OCR：超レア称号の類似候補
 // =======================================
@@ -18543,6 +18550,7 @@ titleEquipmentReparse,
 gemBoundaryCandidates,
 beforeGemBoundaryCorrection,
 leadingCharCandidates,
+normalTitleSimilarCandidates,
 correctionCandidates:
     collectGameOCRCorrectionCandidates({
         titleBoundaryCorrection,
@@ -18551,6 +18559,7 @@ correctionCandidates:
         gemBoundaryCandidates,
         beforeGemBoundaryCorrection,
         leadingCharCandidates,
+        normalTitleSimilarCandidates,
     }),
     
 gemResult,
@@ -20697,6 +20706,7 @@ const sourcePriority = {
     gemBoundary: 20,
     leadingChar: 25,
     titleEquipment: 30,
+    normalTitleSimilar: 35,
     superRareReparse: 40
 };
 
@@ -21066,7 +21076,19 @@ for(
         ...candidate
     });
 }
-    
+// =======================================
+// OCR：通常称号の類似補正候補
+// =======================================
+
+for(
+    const candidate of
+    analysis.normalTitleSimilarCandidates ?? []
+)
+{
+    candidates.push({
+        ...candidate
+    });
+}    
 // 重複を除去
 const uniqueCandidates =
     deduplicateGameOCRCorrectionCandidates(
@@ -21890,6 +21912,11 @@ if(candidate.correctionType === "superRareSubstitution")
 {
     correctionNote =
         `（${candidate.originalChar} → 超）`;
+}
+else if(candidate.source === "normalTitleSimilar")
+{
+    correctionNote =
+        `（称号補正：${candidate.recognizedTitle} → ${candidate.title}）`;
 }
 else if(candidate.source === "gemEquipment")
 {
