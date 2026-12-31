@@ -20131,6 +20131,74 @@ function findGameOCRFooterStartIndex(lines)
     return -1;
 }
 // =======================================
+// OCR：最後の装備とUIの間を診断
+// =======================================
+
+function diagnoseGameOCRFooterBoundary(text)
+{
+    const lines =
+        String(text ?? "")
+            .replace(/\r\n?/g, "\n")
+            .split("\n")
+            .map(line => line.trim())
+            .filter(Boolean);
+
+    const footerIndex =
+        findGameOCRFooterStartIndex(
+            lines
+        );
+
+    if(footerIndex < 0)
+    {
+        return {
+            detected: false,
+            reason: "UI開始位置が見つかりません"
+        };
+    }
+
+    // 最後の装備開始位置
+    let lastEquipmentIndex = -1;
+
+    for(let i = 0; i < footerIndex; i++)
+    {
+        if(isGameEquipmentTextStart(lines[i]))
+        {
+            lastEquipmentIndex = i;
+        }
+    }
+
+    if(lastEquipmentIndex < 0)
+    {
+        return {
+            detected: false,
+            reason: "最後の装備開始位置が見つかりません"
+        };
+    }
+
+    const betweenLines =
+        lines.slice(
+            lastEquipmentIndex + 1,
+            footerIndex
+        );
+
+    return {
+        detected: true,
+
+        lastEquipmentIndex,
+        lastEquipmentLine:
+            lines[lastEquipmentIndex],
+
+        footerIndex,
+        footerLine:
+            lines[footerIndex],
+
+        betweenLines,
+
+        betweenCount:
+            betweenLines.length
+    };
+}
+// =======================================
 // OCR：装備セット確認画面の前処理
 // =======================================
 
