@@ -18073,7 +18073,31 @@ function findGameOCRGemEquipmentReparseCandidates(text)
     {
         return [];
     }
+// =======================================
+// OCR：宝石装備の宝石改造候補
+// =======================================
 
+const gemResult =
+    findGameGemCandidates(
+        prefix.remaining
+    );
+
+const gemCandidates =
+    gemResult.candidates ?? [];
+
+// 宝石改造が記載されているか
+const hasGemModification =
+    /\[[^\]]+\]$/.test(
+        prefix.remaining
+    );
+
+// 候補が一意の場合だけIDを採用
+const resolvedGemId =
+    hasGemModification &&
+    gemCandidates.length === 1
+        ? gemCandidates[0].gemId
+        : null;
+    
     // 識別子より後ろを通常解析
     const analysis =
         analyzeGameEquipmentText(
@@ -18120,7 +18144,14 @@ function findGameOCRGemEquipmentReparseCandidates(text)
             itemId:
                 item.id,
 
-            gemId: null,
+gemId:
+    resolvedGemId,
+
+// 宝石改造の候補一覧
+gemCandidates,
+
+// 宝石改造の記載があるか
+hasGemModification,
 
             removedChar: null,
 
