@@ -16310,7 +16310,7 @@ function matchGameEquipmentText(text)
     const equipmentCandidates =
         itemData.filter(
             item =>
-                item.大分類 !== "宝石" &&
+                isGameOCREquippableItem(item) &&
                 normalizeEquipmentText(
                     item.装備名
                 ) === normalizeEquipmentText(
@@ -16472,18 +16472,18 @@ function findGameOCRTitleBoundaryCorrection(text)
     // JSON内の装備と完全一致
     // ===================================
 
-    const matches =
-        itemData.filter(
-            item =>
-                item.大分類 !== "宝石" &&
-                normalizeEquipmentText(
-                    item.装備名
-                ) ===
-                normalizeEquipmentText(
-                    equipmentText
-                )
-        );
-
+const matches =
+    itemData.filter(
+        item =>
+            isGameOCREquippableItem(item) &&
+            normalizeEquipmentText(
+                item.装備名
+            ) ===
+            normalizeEquipmentText(
+                equipmentText
+            )
+    );
+    
     if(matches.length !== 1)
     {
         return null;
@@ -16627,7 +16627,7 @@ function findGameEquipmentCandidates(text)
     const candidates =
         itemData
             .filter(item =>
-                item.大分類 !== "宝石" &&
+                isGameOCREquippableItem(item) &&
                 normalizeEquipmentText(
                     item.装備名
                 ).startsWith(keyword)
@@ -17158,7 +17158,7 @@ function findSimilarOCREquipmentNames(
 
     itemData.forEach(item =>
     {
-        if(item.大分類 === "宝石")
+        if(!isGameOCREquippableItem(item))
         {
             return;
         }
@@ -17433,14 +17433,10 @@ function getEquipmentDistance(a, b)
 const equipmentCandidates =
     itemData.filter(item =>
     {
-        if(
-            item.大分類 === "宝石" ||
-            !item.装備名
-        )
-        {
-            return false;
-        }
-
+if(!isGameOCREquippableItem(item))
+{
+    return false;
+}
         const name =
             normalizeEquipmentText(
                 item.装備名
@@ -17699,14 +17695,10 @@ for(const equipmentText of equipmentTexts)
 
     for(const item of itemData)
     {
-        if(
-            item.大分類 === "宝石" ||
-            !item.装備名
-        )
-        {
-            continue;
-        }
-
+if(!isGameOCREquippableItem(item))
+{
+    continue;
+}
         const itemName =
             normalizeEquipmentText(
                 item.装備名
@@ -17991,13 +17983,12 @@ for(const title of titles)
 // 装備本体がJSONに完全一致するか確認
 const hasExactEquipment =
     itemData.some(item =>
-        item.大分類 !== "宝石" &&
-        item.装備名 &&
+        isGameOCREquippableItem(item) &&
         normalizeEquipmentText(
             item.装備名
         ) === equipmentText
     );
-
+    
 if(hasExactEquipment)
 {
     return null;
@@ -18327,14 +18318,10 @@ function isGameOCRSimilarEquipmentStart(text)
 
         for(const item of itemData)
         {
-            if(
-                item.大分類 === "宝石" ||
-                !item.装備名
-            )
-            {
-                continue;
-            }
-
+if(!isGameOCREquippableItem(item))
+{
+    continue;
+}
             const itemName =
                 normalizeEquipmentText(
                     item.装備名
@@ -18472,14 +18459,10 @@ function isGameOCRSimilarSuperRareStart(text)
 const hasEquipment =
     itemData.some(item =>
     {
-        if(
-            item.大分類 === "宝石" ||
-            !item.装備名
-        )
-        {
-            return false;
-        }
-
+if(!isGameOCREquippableItem(item))
+{
+    return false;
+}
         const name =
             normalizeEquipmentText(
                 item.装備名
@@ -18599,21 +18582,20 @@ function isGameOCREquipmentStartCore(text)
         const remaining =
             text.slice(title.length);
 
-        const hasEquipment =
-            itemData.some(
-                item =>
-                    item.大分類 !== "宝石" &&
-                    item.装備名 &&
-                    (
-                        remaining.startsWith(
-                            item.装備名
-                        ) ||
-                        item.装備名.startsWith(
-                            remaining
-                        )
-                    )
-            );
-
+const hasEquipment =
+    itemData.some(
+        item =>
+            isGameOCREquippableItem(item) &&
+            (
+                remaining.startsWith(
+                    item.装備名
+                ) ||
+                item.装備名.startsWith(
+                    remaining
+                )
+            )
+    );
+        
         if(hasEquipment)
         {
             return true;
@@ -18621,19 +18603,18 @@ function isGameOCREquipmentStartCore(text)
     }
 
     // 無称号の装備
-    return itemData.some(
-        item =>
-            item.大分類 !== "宝石" &&
-            item.装備名 &&
-            (
-                text.startsWith(
-                    item.装備名
-                ) ||
-                item.装備名.startsWith(
-                    text
-                )
+return itemData.some(
+    item =>
+        isGameOCREquippableItem(item) &&
+        (
+            text.startsWith(
+                item.装備名
+            ) ||
+            item.装備名.startsWith(
+                text
             )
-    );
+        )
+);
 }
 
 // =======================================
@@ -19672,13 +19653,13 @@ function validateGameOCRSelection(selection)
     }
 
     // 登録済み装備か確認
-    const itemExists = itemData.some(
-        item =>
-            String(item.id) ===
+const itemExists = itemData.some(
+    item =>
+        String(item.id) ===
             String(selection.itemId) &&
-            item.大分類 !== "宝石"
-    );
-
+        isGameOCREquippableItem(item)
+);
+    
     if(!itemExists)
     {
         return {
@@ -21028,12 +21009,12 @@ const equipmentField =
     createGameOCRSearchField({
         label: "装備本体",
 
-        // 宝石以外の装備データ
-        items: itemData.filter(
-            item =>
-                item.大分類 !== "宝石"
-        ),
-
+// 装備可能なアイテムを対象にする
+items: itemData.filter(
+    item =>
+        isGameOCREquippableItem(item)
+),
+        
         // 完全一致した場合は初期表示
         selectedId:
             selection.itemId,
