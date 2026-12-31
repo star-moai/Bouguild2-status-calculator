@@ -18707,14 +18707,38 @@ const normalTitleSimilarCandidates =
 const hasExactSuperRare =
     equipmentResult.superRareId != null;
 
+// =======================================
+// OCR：宝石識別子を除いた超レア候補検索
+// =======================================
+
+let superRareSearchText =
+    normalized.normalizedText;
+
+// 宝石装備の識別子が検出されている場合
+if(
+    gemEquipmentReparseCandidates.length === 0
+)
+{
+    const gemPrefix =
+        findGameOCRGemEquipmentPrefix(
+            superRareSearchText
+        );
+
+    if(gemPrefix?.detected)
+    {
+        superRareSearchText =
+            gemPrefix.remaining;
+    }
+}
+
 // 完全一致できなかった場合だけ候補検索
 const superRareCandidates =
     hasExactSuperRare
         ? []
         : findSimilarOCRSuperRareNames(
-            normalized.normalizedText
+            superRareSearchText
         );
-
+    
 // 類似候補だけを保持
 const similarSuperRareCandidates =
     superRareCandidates.filter(
@@ -22922,9 +22946,6 @@ confirmButton.textContent =
 
 const confirmMessage =
     document.createElement("span");
-// =======================================
-// OCR確認：確定状態を解除
-// =======================================
 
 // =======================================
 // OCR確認：確定状態・追加結果を解除
