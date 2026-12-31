@@ -18559,6 +18559,124 @@ normalized
 };
 }
 // =======================================
+// OCR：通常称号の類似補正候補
+// =======================================
+
+function findGameOCRSimilarNormalTitleCandidates(text)
+{
+    const value =
+        normalizeGameEquipmentText(text)
+            .normalizedText;
+
+    if(!value)
+    {
+        return [];
+    }
+
+    const results = [];
+
+    const titles =
+        NORMAL_EQUIPMENT_TITLES.filter(
+            title => title !== "(無称号)"
+        );
+
+    const chars = Array.from(value);
+
+    for(const title of titles)
+    {
+        const normalizedTitle =
+            normalizeEquipmentText(title);
+
+        const titleLength =
+            Array.from(normalizedTitle).length;
+
+        for(let offset = -1; offset <= 1; offset++)
+        {
+            const splitIndex =
+                titleLength + offset;
+
+            if(
+                splitIndex < 1 ||
+                splitIndex >= chars.length
+            )
+            {
+                continue;
+            }
+
+            const prefix =
+                chars.slice(0, splitIndex).join("");
+
+            const distance =
+                calculateOCRTextDistance(
+                    normalizeEquipmentText(prefix),
+                    normalizedTitle
+                );
+
+            // 今回は編集距離1のみ
+            if(distance !== 1)
+            {
+                continue;
+            }
+
+            let remaining =
+                chars.slice(splitIndex).join("");
+
+            // 宝石改造部分を除外
+            const bracketIndex =
+                remaining.indexOf("[");
+
+            if(bracketIndex >= 0)
+            {
+                remaining =
+                    remaining.slice(0, bracketIndex);
+            }
+
+            const keyword =
+                normalizeEquipmentText(remaining);
+
+            if(!keyword)
+            {
+                continue;
+            }
+
+            // 装備本体の完全一致を優先
+            const matches =
+                itemData.filter(item =>
+                    isGameOCREquippableItem(item) &&
+                    normalizeEquipmentText(
+                        item.装備名
+                    ) === keyword
+                );
+
+            for(const item of matches)
+            {
+                results.push({
+                    source: "normalTitleSimilar",
+
+                    superRareId: null,
+
+                    title,
+
+                    itemId: item.id,
+
+                    gemId: null,
+
+                    distance,
+
+                    recognizedTitle: prefix,
+
+                    matchType: "similar"
+                });
+            }
+        }
+    }
+
+    // 同じ称号・装備の組み合わせを整理
+    return deduplicateGameOCRCorrectionCandidates(
+        results
+    );
+}
+// =======================================
 // OCR：通常称号の類似開始判定
 // =======================================
 
