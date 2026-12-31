@@ -18711,7 +18711,138 @@ return isGameOCRStartWithCorrectedMark(
     text
 );
 }
+// =======================================
+// OCR：装備本体として使用可能か判定
+// =======================================
 
+function isGameOCREquippableItem(item)
+{
+    if(
+        !item ||
+        !item.装備名
+    )
+    {
+        return false;
+    }
+
+    return (
+        item.装備条件 !== "装備不可" &&
+        item.装備条件 !== "絶対装備不可"
+    );
+}
+// =======================================
+// OCR：宝石装備識別子を検出
+// =======================================
+
+function findGameOCRGemEquipmentPrefix(text)
+{
+    const value = String(text ?? "")
+        .normalize("NFKC")
+        .replace(/\s+/g, "")
+        .trim();
+
+    if(!value)
+    {
+        return null;
+    }
+
+    const prefix = "[宝石]";
+
+    // 完全一致
+    if(value.startsWith(prefix))
+    {
+        return {
+            detected: true,
+            matchType: "exact",
+            originalPrefix: prefix,
+            correctedPrefix: prefix,
+            distance: 0,
+            remaining:
+                value.slice(prefix.length)
+        };
+    }
+
+    // OCR誤認識を考慮して先頭部分を比較
+    const maxDistance = 1;
+
+    const chars =
+        Array.from(value);
+
+    const prefixChars =
+        Array.from(prefix);
+
+    function getDistance(a, b)
+    {
+        const dp = Array.from(
+            {length: b.length + 1},
+            (_, i) => i
+        );
+
+        for(let i = 1; i <= a.length; i++)
+        {
+            let previous = dp[0];
+
+            dp[0] = i;
+
+            for(let j = 1; j <= b.length; j++)
+            {
+                const old = dp[j];
+
+                dp[j] = Math.min(
+                    dp[j] + 1,
+                    dp[j - 1] + 1,
+                    previous +
+                        (a[i - 1] === b[j - 1] ? 0 : 1)
+                );
+
+                previous = old;
+            }
+        }
+
+        return dp[b.length];
+    }
+
+    // 1文字の脱字・衍字も考慮
+    for(let offset = -1; offset <= 1; offset++)
+    {
+        const length =
+            prefixChars.length + offset;
+
+        if(
+            length < 2 ||
+            length > chars.length
+        )
+        {
+            continue;
+        }
+
+        const candidate =
+            chars.slice(0, length);
+
+        const distance =
+            getDistance(
+                candidate,
+                prefixChars
+            );
+
+        if(distance <= maxDistance)
+        {
+            return {
+                detected: true,
+                matchType: "similar",
+                originalPrefix:
+                    candidate.join(""),
+                correctedPrefix:
+                    prefix,
+                distance,
+                remaining:
+                    chars.slice(length).join("")
+            };
+        }
+    }
+
+    return null;
+}
 // =======================================
 // OCR：装備分割の診断
 // =======================================
