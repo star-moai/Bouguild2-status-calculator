@@ -18874,16 +18874,31 @@ function analyzeGameOCRGemEquipment(
 
 let removedPrefixChar = null;
 
-// 補正は最初の呼び出しでのみ実行
+// 元の文字列で正常に成立するか確認
+let originalIsValid = false;
+
+if(allowPrefixCorrection)
+{
+    const originalResult =
+        analyzeGameOCRGemEquipment(
+            "[宝石]" + remaining,
+            false
+        );
+
+    originalIsValid =
+        originalResult?.detected === true;
+}
+
+// 元の文字列で成立しない場合だけ補正
 if(
     allowPrefixCorrection &&
+    !originalIsValid &&
     remaining.length > 1
 )
 {
     const correctedRemaining =
         remaining.slice(1);
 
-    // 再帰先では追加補正を禁止
     const correctedResult =
         analyzeGameOCRGemEquipment(
             "[宝石]" + correctedRemaining,
