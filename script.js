@@ -18095,6 +18095,66 @@ function convertGameOCRGemEquipmentResult(
     };
 }
 // =======================================
+// OCR：宝石装備の補正候補を生成
+// =======================================
+
+function createGameOCRGemEquipmentCorrectionCandidate(
+    gemEquipment,
+    removedLeadingChar = null
+)
+{
+    if(!gemEquipment?.detected)
+    {
+        return null;
+    }
+
+    const converted =
+        convertGameOCRGemEquipmentResult(
+            gemEquipment
+        );
+
+    if(!converted)
+    {
+        return null;
+    }
+
+    return {
+        source: "gemEquipment",
+
+        superRareId:
+            converted.superRareId,
+
+        title:
+            converted.title,
+
+        itemId:
+            converted.itemId,
+
+        gemId:
+            converted.gemId,
+
+        removedChar:
+            removedLeadingChar ??
+            gemEquipment.removedPrefixChar ??
+            null,
+
+        // 補正内容を区別する情報
+        removedLeadingChar,
+
+        removedPrefixChar:
+            gemEquipment.removedPrefixChar ?? null,
+
+        prefixMatchType:
+            gemEquipment.prefixMatchType,
+
+        originalPrefix:
+            gemEquipment.originalPrefix ?? null,
+
+        correctionType:
+            "gemEquipmentCorrection"
+    };
+}
+// =======================================
 // OCR：装備解析の統合
 // =======================================
 
@@ -18230,7 +18290,15 @@ const isExactPrefix =
             normalized
         };
     }
+// =======================================
+// OCR：宝石装備の統合補正候補
+// =======================================
 
+const gemCorrectionCandidate =
+    createGameOCRGemEquipmentCorrectionCandidate(
+        gemEquipment,
+        removedLeadingChar
+    );
     // ===================================
     // 誤認識がある場合は候補として返す
     // ===================================
@@ -18285,7 +18353,10 @@ const isExactPrefix =
 
         // 先頭1文字の補正情報
         removedLeadingChar,
-
+correctionCandidates:
+    gemCorrectionCandidate
+        ? [gemCorrectionCandidate]
+        : [],
         candidates: [],
 
         normalized
@@ -20395,6 +20466,7 @@ function getGameOCRCorrectionPriority(candidate)
     // 補正元による基本優先度
 const sourcePriority = {
     titleBoundary: 10,
+    gemEquipment: 15,
     beforeGem: 20,
     gemBoundary: 20,
     leadingChar: 25,
@@ -21593,12 +21665,42 @@ if(candidate.correctionType === "superRareSubstitution")
     correctionNote =
         `（${candidate.originalChar} → 超）`;
 }
+else if(candidate.source === "gemEquipment")
+{
+    const notes = [];
+
+    if(candidate.removedLeadingChar != null)
+    {
+        notes.push(
+            `先頭除去：${candidate.removedLeadingChar}`
+        );
+    }
+
+    if(candidate.removedPrefixChar != null)
+    {
+        notes.push(
+            `識別子直後除去：${candidate.removedPrefixChar}`
+        );
+    }
+
+    if(candidate.prefixMatchType === "similar")
+    {
+        notes.push(
+            "宝石識別子を補正"
+        );
+    }
+
+    correctionNote =
+        notes.length > 0
+            ? `（${notes.join(" / ")}）`
+            : "";
+}
 else if(candidate.removedChar != null)
 {
     correctionNote =
         `（除去：${candidate.removedChar}）`;
 }
-
+        
 button.textContent =
     parts.join(" / ") +
     correctionNote;
