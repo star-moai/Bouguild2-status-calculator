@@ -18059,20 +18059,75 @@ if(hasExactEquipment)
 
 function findGameOCRGemEquipmentReparseCandidates(text)
 {
-    const normalized =
-        normalizeGameEquipmentText(text);
+const normalized =
+    normalizeGameEquipmentText(text);
 
-    const value =
-        normalized.normalizedText;
+const value =
+    normalized.normalizedText;
 
-    // [宝石]識別子を検出
-    const prefix =
-        findGameOCRGemEquipmentPrefix(value);
+// =======================================
+// OCR：宝石識別子の補正候補を取得
+// =======================================
 
-    if(!prefix?.detected)
+let prefix = null;
+let removedLeadingChar = null;
+
+// ① 元の文字列を確認
+const originalPrefix =
+    findGameOCRGemEquipmentPrefix(value);
+
+// ② 元の文字列が完全一致なら優先
+if(
+    originalPrefix?.detected &&
+    originalPrefix.matchType === "exact"
+)
+{
+    prefix = originalPrefix;
+}
+
+// ③ 先頭1文字を除去して完全一致を確認
+if(!prefix && value.length > 1)
+{
+    const correctedPrefix =
+        findGameOCRGemEquipmentPrefix(
+            value.slice(1)
+        );
+
+    if(
+        correctedPrefix?.detected &&
+        correctedPrefix.matchType === "exact"
+    )
     {
-        return [];
+        prefix = correctedPrefix;
+        removedLeadingChar = value.charAt(0);
     }
+}
+
+// ④ 元の文字列の類似一致
+if(!prefix && originalPrefix?.detected)
+{
+    prefix = originalPrefix;
+}
+
+// ⑤ 先頭1文字除去後の類似一致
+if(!prefix && value.length > 1)
+{
+    const correctedPrefix =
+        findGameOCRGemEquipmentPrefix(
+            value.slice(1)
+        );
+
+    if(correctedPrefix?.detected)
+    {
+        prefix = correctedPrefix;
+        removedLeadingChar = value.charAt(0);
+    }
+}
+
+if(!prefix?.detected)
+{
+    return [];
+}
 // =======================================
 // OCR：宝石装備の宝石改造候補
 // =======================================
@@ -18153,8 +18208,12 @@ gemCandidates,
 // 宝石改造の記載があるか
 hasGemModification,
 
-            removedChar: null,
+// 識別子より前にあった余計な文字
+removedLeadingChar,
 
+removedChar:
+    removedLeadingChar,
+            
             prefixMatchType:
                 prefix.matchType,
 
