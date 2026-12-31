@@ -19811,6 +19811,44 @@ function getGameOCRCorrectionPriority(candidate)
     return priority;
 }
 // =======================================
+// OCR確認：補正候補を優先度別に分類
+// =======================================
+
+function groupGameOCRCorrectionCandidates(
+    candidates
+)
+{
+    const groups = {
+        high: [],
+        medium: [],
+        low: []
+    };
+
+    for(const candidate of candidates ?? [])
+    {
+        const priority =
+            candidate.priority ??
+            getGameOCRCorrectionPriority(
+                candidate
+            );
+
+        if(priority <= 20)
+        {
+            groups.high.push(candidate);
+        }
+        else if(priority <= 35)
+        {
+            groups.medium.push(candidate);
+        }
+        else
+        {
+            groups.low.push(candidate);
+        }
+    }
+
+    return groups;
+}
+// =======================================
 // OCR確認：補正候補を共通形式に統合
 // =======================================
 
@@ -20696,8 +20734,17 @@ if(correctionCandidates.length > 0)
     correctionArea.appendChild(
         correctionLabel
     );
+const groupedCandidates =
+    groupGameOCRCorrectionCandidates(
+        correctionCandidates
+    );
 
-    for(const candidate of correctionCandidates)
+const orderedCandidates = [
+    ...groupedCandidates.high,
+    ...groupedCandidates.medium,
+    ...groupedCandidates.low
+];
+for(const candidate of orderedCandidates)
     {
         const button =
             document.createElement("button");
