@@ -17481,6 +17481,19 @@ const equipmentCandidates =
             name
         ) <= 1;
     });
+// 完全一致する装備だけを抽出
+const exactEquipmentCandidates =
+    equipmentCandidates.filter(item =>
+        normalizeEquipmentText(item.装備名) ===
+        normalizeEquipmentText(equipmentText)
+    );
+
+// 完全一致があれば、それだけを採用
+const selectedEquipmentCandidates =
+    exactEquipmentCandidates.length > 0
+        ? exactEquipmentCandidates
+        : equipmentCandidates;
+            
             
             if(equipmentCandidates.length === 0)
             {
@@ -17491,7 +17504,7 @@ const equipmentCandidates =
             const gemResult =
                 findGameGemCandidates(text);
 
-            for(const equipment of equipmentCandidates)
+            for(const equipment of selectedEquipmentCandidates)
             {
                 results.push({
                     superRareId:
