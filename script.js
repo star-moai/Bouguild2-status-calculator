@@ -21327,13 +21327,25 @@ button.textContent =
             () =>
             {
                 // 超レア称号
-                if(candidate.superRareId != null)
-                {
-                    superRareField.setSelectedId(
-                        candidate.superRareId
-                    );
-                }
+// =======================================
+// 超レア称号の更新
+// =======================================
 
+// 先頭1文字補正は超レアの有無まで確定する候補
+if(candidate.source === "leadingChar")
+{
+    superRareField.setSelectedId(
+        candidate.superRareId
+    );
+}
+// その他の候補は値がある場合だけ更新
+else if(candidate.superRareId != null)
+{
+    superRareField.setSelectedId(
+        candidate.superRareId
+    );
+}
+                
                 // 通常称号
                 if(candidate.title != null)
                 {
