@@ -18559,6 +18559,103 @@ normalized
 };
 }
 // =======================================
+// OCR：通常称号の類似開始判定
+// =======================================
+
+function isGameOCRSimilarNormalTitleStart(text)
+{
+    const value =
+        normalizeGameEquipmentText(text)
+            .normalizedText;
+
+    if(!value)
+    {
+        return false;
+    }
+
+    const titles =
+        NORMAL_EQUIPMENT_TITLES.filter(
+            title =>
+                title !== "(無称号)"
+        );
+
+    // 宝石改造より前を取得
+    const bracketIndex =
+        value.indexOf("[");
+
+    const equipmentText =
+        bracketIndex >= 0
+            ? value.slice(0, bracketIndex)
+            : value;
+
+    for(const title of titles)
+    {
+        const normalizedTitle =
+            normalizeEquipmentText(title);
+
+        const titleLength =
+            Array.from(normalizedTitle).length;
+
+        // 通常称号部分の1文字増減も考慮
+        for(let offset = -1; offset <= 1; offset++)
+        {
+            const splitIndex =
+                titleLength + offset;
+
+            if(
+                splitIndex < 1 ||
+                splitIndex >= equipmentText.length
+            )
+            {
+                continue;
+            }
+
+            const prefix =
+                equipmentText.slice(0, splitIndex);
+
+            const distance =
+                calculateOCRTextDistance(
+                    normalizeEquipmentText(prefix),
+                    normalizedTitle
+                );
+
+            if(distance !== 1)
+            {
+                continue;
+            }
+
+            const remaining =
+                normalizeEquipmentText(
+                    equipmentText.slice(splitIndex)
+                );
+
+            // 後続の装備本体を確認
+            const hasEquipment =
+                itemData.some(item =>
+                    isGameOCREquippableItem(item) &&
+                    remaining.length >= 2 &&
+                    (
+                        remaining.startsWith(
+                            normalizeEquipmentText(
+                                item.装備名
+                            )
+                        ) ||
+                        normalizeEquipmentText(
+                            item.装備名
+                        ).startsWith(remaining)
+                    )
+                );
+
+            if(hasEquipment)
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+// =======================================
 // OCR：通常称号＋装備本体の類似開始判定
 // =======================================
 
@@ -19050,7 +19147,18 @@ if(
 {
     return true;
 }
+// =======================================
+// OCR：通常称号の類似開始判定
+// =======================================
 
+if(
+    isGameOCRSimilarNormalTitleStart(
+        text
+    )
+)
+{
+    return true;
+}
 // 先頭1文字の衍字を補正
 return isGameOCRStartWithCorrectedMark(
     text
