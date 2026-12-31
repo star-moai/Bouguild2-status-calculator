@@ -18871,20 +18871,11 @@ function analyzeGameOCRGemEquipment(text)
 
 let removedPrefixChar = null;
 
-// まず元の文字列を優先
-const originalRemaining =
-    remaining;
-
-// 識別子の類似一致時に余計な文字が残る場合
-if(
-    prefixResult.matchType === "similar" &&
-    remaining.length > 1
-)
+if(remaining.length > 1)
 {
     const correctedRemaining =
         remaining.slice(1);
 
-    // 補正後に宝石装備として成立するか確認
     const correctedResult =
         analyzeGameOCRGemEquipment(
             "[宝石]" + correctedRemaining
