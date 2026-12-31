@@ -18106,11 +18106,46 @@ function analyzeGameEquipmentText(text)
 // OCR：宝石装備の専用解析
 // =======================================
 
-const gemEquipment =
+// =======================================
+// OCR：宝石装備の専用解析
+// =======================================
+
+// まず元の文字列を解析
+let gemEquipment =
     analyzeGameOCRGemEquipment(
         normalized.normalizedText
     );
 
+// [宝石] より前の余計な1文字
+let removedLeadingChar = null;
+
+// 元の文字列で認識できなかった場合だけ試す
+if(
+    !gemEquipment?.detected &&
+    normalized.normalizedText.length > 1
+)
+{
+    const originalText =
+        normalized.normalizedText;
+
+    const correctedText =
+        originalText.slice(1);
+
+    const correctedResult =
+        analyzeGameOCRGemEquipment(
+            correctedText
+        );
+
+    if(correctedResult?.detected)
+    {
+        gemEquipment =
+            correctedResult;
+
+        removedLeadingChar =
+            originalText.charAt(0);
+    }
+}
+    
 if(gemEquipment?.detected)
 {
     const converted =
@@ -18122,10 +18157,11 @@ if(gemEquipment?.detected)
     // 識別子が完全一致し、追加補正もない場合
     // ===================================
 
-    const isExactPrefix =
-        gemEquipment.prefixMatchType === "exact" &&
-        gemEquipment.removedPrefixChar == null;
-
+const isExactPrefix =
+    gemEquipment.prefixMatchType === "exact" &&
+    gemEquipment.removedPrefixChar == null &&
+    removedLeadingChar == null;
+    
     // 宝石改造がある場合は、その認識も確認
     const hasValidGem =
         !gemEquipment.gemModificationText ||
@@ -18198,6 +18234,9 @@ if(gemEquipment?.detected)
 
         gemEquipmentCorrection:
             gemEquipment,
+
+        // 先頭1文字の補正情報
+        removedLeadingChar,
 
         candidates: [],
 
