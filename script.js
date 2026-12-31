@@ -20174,7 +20174,7 @@ function groupGameOCRCorrectionCandidates(
 }
 
 // =======================================
-// OCR：先頭1文字の衍字補正候補
+// OCR：先頭1文字の補正候補
 // =======================================
 
 function findGameOCRLeadingCharCorrection(text)
@@ -20190,49 +20190,120 @@ function findGameOCRLeadingCharCorrection(text)
         return [];
     }
 
-    const correctedText =
+    // ===================================
+    // 元の文字列が完全一致する場合は補正不要
+    // ===================================
+
+    const originalMatch =
+        matchGameEquipmentText(value);
+
+    if(originalMatch.success)
+    {
+        return [];
+    }
+
+    const firstChar =
+        value.charAt(0);
+
+    const remaining =
         value.slice(1);
 
-    // 先頭1文字を除去した文字列を再解析
-    const analysis =
-        analyzeGameEquipmentText(
-            correctedText
+    // ===================================
+    // 先頭1文字を除去して解析
+    // ===================================
+
+    const correctedMatch =
+        matchGameEquipmentText(
+            remaining
         );
 
-    if(!analysis)
+    if(!correctedMatch.success)
+    {
+        return [];
+    }
+
+    const equipment =
+        correctedMatch.equipment;
+
+    if(
+        !equipment ||
+        equipment.itemId == null
+    )
     {
         return [];
     }
 
     const candidates = [];
 
-    // 装備本体の候補
-    const equipmentCandidates =
-        analysis.equipmentCandidates ?? [];
+    // ===================================
+    // 候補1：先頭1文字が余計だった場合
+    // ===================================
 
-    for(const equipment of equipmentCandidates)
+    candidates.push({
+        source: "leadingChar",
+
+        superRareId:
+            equipment.superRareId ?? null,
+
+        title:
+            equipment.title ?? "(無称号)",
+
+        itemId:
+            equipment.itemId,
+
+        gemId: null,
+
+        removedChar:
+            firstChar,
+
+        correctionType:
+            "removed"
+    });
+
+    // ===================================
+    // 候補2：「超」の誤認識だった場合
+    // ===================================
+
+    const superRareCho =
+        superRareData.find(item =>
+            item.超レア === "超"
+        );
+
+    if(
+        firstChar !== "超" &&
+        superRareCho &&
+        equipment.superRareId == null
+    )
     {
         candidates.push({
             source: "leadingChar",
 
             superRareId:
-                analysis.superRareId ?? null,
+                superRareCho.id,
 
             title:
-                analysis.title ?? null,
+                equipment.title ?? "(無称号)",
 
             itemId:
-                equipment.id,
+                equipment.itemId,
 
             gemId: null,
 
-            removedChar:
-                value.charAt(0)
+            removedChar: null,
+
+            originalChar:
+                firstChar,
+
+            correctionType:
+                "superRareSubstitution"
         });
     }
 
-    return candidates;
+    return deduplicateGameOCRCorrectionCandidates(
+        candidates
+    );
 }
+
 // =======================================
 // OCR確認：補正候補を共通形式に統合
 // =======================================
