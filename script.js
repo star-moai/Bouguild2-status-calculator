@@ -18106,6 +18106,16 @@ const beforeGemBoundaryCorrection =
     findGameOCRBeforeGemBoundaryCorrection(
         text
     );
+
+// =======================================
+// OCR：先頭1文字の補正候補
+// =======================================
+
+const leadingCharCandidates =
+    findGameOCRLeadingCharCorrection(
+        text
+    );
+    
 // =======================================
 // OCR：超レア称号の類似候補
 // =======================================
@@ -18207,13 +18217,15 @@ superRareReparseCandidates,
 titleEquipmentReparse,
 gemBoundaryCandidates,
 beforeGemBoundaryCorrection,
+leadingCharCandidates,
 correctionCandidates:
     collectGameOCRCorrectionCandidates({
         titleBoundaryCorrection,
         superRareReparseCandidates,
         titleEquipmentReparse,
         gemBoundaryCandidates,
-        beforeGemBoundaryCorrection
+        beforeGemBoundaryCorrection,
+        leadingCharCandidates,
     }),
     
 gemResult,
@@ -20100,13 +20112,14 @@ function getGameOCRCorrectionPriority(candidate)
     }
 
     // 補正元による基本優先度
-    const sourcePriority = {
-        titleBoundary: 10,
-        beforeGem: 20,
-        gemBoundary: 20,
-        titleEquipment: 30,
-        superRareReparse: 40
-    };
+const sourcePriority = {
+    titleBoundary: 10,
+    beforeGem: 20,
+    gemBoundary: 20,
+    leadingChar: 25,
+    titleEquipment: 30,
+    superRareReparse: 40
+};
 
     let priority =
         sourcePriority[candidate.source] ?? 100;
@@ -20461,6 +20474,20 @@ function collectGameOCRCorrectionCandidates(
         }
     }
 
+// =======================================
+// OCR：先頭1文字の補正候補
+// =======================================
+
+for(
+    const candidate of
+    analysis.leadingCharCandidates ?? []
+)
+{
+    candidates.push({
+        ...candidate
+    });
+}
+    
 // 重複を除去
 const uniqueCandidates =
     deduplicateGameOCRCorrectionCandidates(
@@ -21278,14 +21305,23 @@ for(const candidate of orderedCandidates)
             }
         }
 
-        button.textContent =
-            parts.join(" / ") +
-            (
-                candidate.removedChar
-                    ? `（除去：${candidate.removedChar}）`
-                    : ""
-            );
+let correctionNote = "";
 
+if(candidate.correctionType === "superRareSubstitution")
+{
+    correctionNote =
+        `（${candidate.originalChar} → 超）`;
+}
+else if(candidate.removedChar != null)
+{
+    correctionNote =
+        `（除去：${candidate.removedChar}）`;
+}
+
+button.textContent =
+    parts.join(" / ") +
+    correctionNote;
+        
         button.addEventListener(
             "click",
             () =>
