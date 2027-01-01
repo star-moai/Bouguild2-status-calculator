@@ -20439,6 +20439,87 @@ if(afterIds.size < beforeIds.size)
 return false;
 }
 // =======================================
+// OCR：装備開始と誤判定された折り返し行
+// =======================================
+
+function shouldGameOCRJoinFalseStartLine(
+    currentText,
+    nextLine
+)
+{
+    if(!currentText || !nextLine)
+    {
+        return false;
+    }
+
+    // ===================================
+    // 次の行が完全一致する装備なら保護
+    // ===================================
+
+    const nextAnalysis =
+        analyzeGameEquipmentText(
+            nextLine
+        );
+
+    if(nextAnalysis.status === "matched")
+    {
+        return false;
+    }
+
+    // ===================================
+    // 連結前後を解析
+    // ===================================
+
+    const before =
+        analyzeGameEquipmentText(
+            currentText
+        );
+
+    const combined =
+        analyzeGameEquipmentText(
+            currentText + nextLine
+        );
+
+    // 連結前が完全一致なら連結しない
+    if(before.status === "matched")
+    {
+        return false;
+    }
+
+    // 連結後に完全一致しなければ連結しない
+    if(combined.status !== "matched")
+    {
+        return false;
+    }
+
+    // ===================================
+    // 装備候補IDを比較
+    // ===================================
+
+    const beforeIds =
+        getGameOCREquipmentCandidateIds(
+            before
+        );
+
+    const combinedIds =
+        getGameOCREquipmentCandidateIds(
+            combined
+        );
+
+    if(
+        beforeIds.size === 0 ||
+        combinedIds.size === 0
+    )
+    {
+        return false;
+    }
+
+    // 元の候補と一致する装備IDがあるか
+    return [...beforeIds].some(
+        id => combinedIds.has(id)
+    );
+}
+// =======================================
 // OCR：複数装備の文字列を分割
 // =======================================
 
@@ -20473,10 +20554,6 @@ function splitGameEquipmentTexts(text)
         const isNewEquipment =
             isGameEquipmentTextStart(line);
 
-        // ===================================
-        // 明確な途中改行の場合だけ連結
-        // ===================================
-
 // ===================================
 // 未完了の括弧・装備条件の連結判定
 // ===================================
@@ -20490,13 +20567,28 @@ const isContinuation =
             line
         )
     );
-        
-        if(isContinuation)
-        {
-            current += line;
-            continue;
-        }
 
+if(isContinuation)
+{
+    current += line;
+    continue;
+}
+        
+// ===================================
+// 装備開始と誤判定された折り返し行
+// ===================================
+
+if(
+    isNewEquipment &&
+    shouldGameOCRJoinFalseStartLine(
+        current,
+        line
+    )
+)
+{
+    current += line;
+    continue;
+}
         // ===================================
         // 新しい装備なら分割
         // ===================================
