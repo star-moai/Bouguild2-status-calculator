@@ -4981,9 +4981,36 @@ body.split-view-active #splitOverwriteButton:focus-visible {
     background: #fff7df;
     color: #805500;
     font-size: 12px;
-    font-weight: bold;
+}
+/* =======================================
+   OCR：パンドラON候補ボタン
+======================================= */
+
+button.game-ocr-pandora-candidate {
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        transform 0.15s ease;
 }
 
+/* マウスを合わせたとき */
+button.game-ocr-pandora-candidate:hover {
+    background-color: #ffe0a3;
+    border-color: #e5a000;
+    transform: translateY(-1px);
+}
+
+/* クリック中 */
+button.game-ocr-pandora-candidate:active {
+    transform: translateY(0);
+}
+
+/* キーボードで選択したとき */
+button.game-ocr-pandora-candidate:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
 /* =======================================
    OCR確認：一括追加
 ======================================= */
