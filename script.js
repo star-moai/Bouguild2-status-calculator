@@ -16176,14 +16176,14 @@ function detectGameOCRPandoraMark(text)
     // 先頭の★を除去
     const withoutStar =
         value.replace(
-            /^[★☆]\s*/,
+            /^[★☆文友]\s*/,
             ""
         );
 
     // パンドラマーク候補
     const match =
         withoutStar.match(
-            /^[†+＋1\{文友]/
+            /^[†+＋1\{]/
         );
 
     return {
