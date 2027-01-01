@@ -22002,74 +22002,45 @@ function findGameOCRLeadingCharCorrection(text)
     // 先頭1文字を除去して解析
     // ===================================
 
-const correctedMatch =
-    matchGameEquipmentText(
-        remaining
-    );
-
-// ===================================
-// 完全一致できなかった場合
-// 末尾1文字のOCRノイズを確認
-// ===================================
-
-if(!correctedMatch.success)
-{
-    if(remaining.length < 3)
-    {
-        return [];
-    }
-
-    // 末尾1文字を除去して再解析
-    const withoutLastChar =
-        remaining.slice(0, -1);
-
-    const retryMatch =
+    let correctedMatch =
         matchGameEquipmentText(
-            withoutLastChar
+            remaining
         );
 
-    if(!retryMatch.success)
-    {
-        return [];
-    }
+    let removedLastChar = null;
 
-    // 末尾ノイズ補正候補
-    const equipment =
-        retryMatch.equipment;
+    // ===================================
+    // 完全一致しなければ末尾1文字を確認
+    // ===================================
 
     if(
-        !equipment ||
-        equipment.itemId == null
+        !correctedMatch.success &&
+        remaining.length >= 3
     )
+    {
+        const withoutLastChar =
+            remaining.slice(0, -1);
+
+        const retryMatch =
+            matchGameEquipmentText(
+                withoutLastChar
+            );
+
+        if(retryMatch.success)
+        {
+            correctedMatch = retryMatch;
+
+            removedLastChar =
+                remaining.slice(-1);
+        }
+    }
+
+    // どちらも完全一致できなければ終了
+    if(!correctedMatch.success)
     {
         return [];
     }
 
-    return [{
-        source: "leadingChar",
-
-        superRareId:
-            equipment.superRareId ?? null,
-
-        title:
-            equipment.title ?? "(無称号)",
-
-        itemId:
-            equipment.itemId,
-
-        gemId: null,
-
-        removedChar:
-            value.charAt(0),
-
-        removedLastChar:
-            remaining.slice(-1),
-
-        correctionType:
-            "leadingAndTrailingChar"
-    }];
-}
-    
     const equipment =
         correctedMatch.equipment;
 
@@ -22099,13 +22070,18 @@ if(!correctedMatch.success)
         itemId:
             equipment.itemId,
 
-        gemId: null,
+        gemId:
+            equipment.gemId ?? null,
 
         removedChar:
             firstChar,
 
+        removedLastChar,
+
         correctionType:
-            "removed"
+            removedLastChar != null
+                ? "leadingAndTrailingChar"
+                : "removed"
     });
 
     // ===================================
@@ -22135,15 +22111,20 @@ if(!correctedMatch.success)
             itemId:
                 equipment.itemId,
 
-            gemId: null,
+            gemId:
+                equipment.gemId ?? null,
 
             removedChar: null,
 
             originalChar:
                 firstChar,
 
+            removedLastChar,
+
             correctionType:
-                "superRareSubstitution"
+                removedLastChar != null
+                    ? "superRareAndTrailingChar"
+                    : "superRareSubstitution"
         });
     }
 
