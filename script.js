@@ -23428,7 +23428,91 @@ function collectGameOCRReviewOptions(analysis)
 
     return results;
 }
+// =======================================
+// OCR確認：項目ごとの候補一意性を診断
+// =======================================
 
+function diagnoseGameOCRReviewOptionUniqueness(
+    analysis
+)
+{
+    const options =
+        collectGameOCRReviewOptions(
+            analysis
+        );
+
+    const fields = [
+        "superRareId",
+        "title",
+        "itemId",
+        "gemId"
+    ];
+
+    const results = [];
+
+    for(const field of fields)
+    {
+        const values = new Map();
+
+        for(const option of options)
+        {
+            if(!option.fields.includes(field))
+            {
+                continue;
+            }
+
+            const value =
+                option.values[field];
+
+            const key =
+                JSON.stringify(value);
+
+            if(!values.has(key))
+            {
+                values.set(key, {
+                    value,
+                    sources: []
+                });
+            }
+
+            values.get(key).sources.push(
+                option.source
+            );
+        }
+
+        const candidates =
+            [...values.values()];
+
+        results.push({
+            field,
+
+            candidateCount:
+                candidates.length,
+
+            unique:
+                candidates.length === 1,
+
+            value:
+                candidates.length === 1
+                    ? candidates[0].value
+                    : null,
+
+            candidates:
+                candidates.map(candidate =>
+                    String(candidate.value)
+                ).join(", "),
+
+            sources:
+                candidates.map(candidate =>
+                    candidate.sources.join(" + ")
+                ).join(" / ")
+        });
+    }
+
+    console.table(results);
+
+    return results;
+}
 // =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
