@@ -22516,21 +22516,31 @@ candidates.push({
         analysis.gemBoundaryCandidates ?? []
     )
     {
-        candidates.push({
-            source: "gemBoundary",
+candidates.push({
+    source: "gemBoundary",
 
-            superRareId: null,
+    superRareId: null,
+    title: null,
+    itemId: null,
 
-            title: null,
+    gemId:
+        candidate.gemId,
 
-            itemId: null,
+    removedChar:
+        candidate.removedChar ?? null,
 
-            gemId:
-                candidate.gemId,
+    // 宝石名の補正方法
+    matchType:
+        candidate.matchType ?? null,
 
-            removedChar:
-                candidate.removedChar
-        });
+    // 編集距離
+    distance:
+        candidate.distance ?? null,
+
+    // 補正後の宝石文字列
+    correctedGemText:
+        candidate.correctedGemText ?? null
+});
     }
 
     // ===================================
