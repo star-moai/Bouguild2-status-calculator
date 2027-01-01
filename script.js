@@ -23237,6 +23237,198 @@ return uniqueCandidates
         a.priority - b.priority
     );
 }
+
+// =======================================
+// OCR確認：候補情報を共通形式に整理
+// =======================================
+
+function collectGameOCRReviewOptions(analysis)
+{
+    if(!analysis)
+    {
+        return [];
+    }
+
+    const results = [];
+
+    // ===================================
+    // 通常解析による候補
+    // ===================================
+
+    const base = {
+        pandora: false,
+        superRareId:
+            analysis.equipment?.superRareId ??
+            analysis.superRareId ??
+            null,
+
+        title:
+            analysis.equipment?.title ??
+            analysis.title ??
+            "(無称号)",
+
+        itemId:
+            analysis.equipment?.itemId ??
+            null,
+
+        gemId:
+            analysis.equipment?.gemId ??
+            null
+    };
+
+    // 完全一致した装備
+    if(analysis.equipment?.itemId != null)
+    {
+        results.push({
+            source: "matched",
+            fields: ["superRareId", "title", "itemId", "gemId"],
+            values: { ...base }
+        });
+    }
+
+    // ===================================
+    // 装備本体の候補
+    // ===================================
+
+    for(
+        const candidate of
+        analysis.equipmentCandidates ?? []
+    )
+    {
+        if(candidate.itemId == null)
+        {
+            continue;
+        }
+
+        results.push({
+            source: "equipmentCandidate",
+            fields: ["itemId"],
+            values: {
+                itemId: candidate.itemId
+            }
+        });
+    }
+
+    // ===================================
+    // 超レア称号の候補
+    // ===================================
+
+    for(
+        const candidate of
+        analysis.superRareCandidates ?? []
+    )
+    {
+        if(candidate.superRareId == null)
+        {
+            continue;
+        }
+
+        results.push({
+            source: "superRareCandidate",
+            fields: ["superRareId"],
+            values: {
+                superRareId:
+                    candidate.superRareId
+            }
+        });
+    }
+
+    // ===================================
+    // 宝石改造の候補
+    // ===================================
+
+    for(
+        const candidate of
+        analysis.gemResult?.candidates ?? []
+    )
+    {
+        if(candidate.gemId == null)
+        {
+            continue;
+        }
+
+        results.push({
+            source: "gemCandidate",
+            fields: ["gemId"],
+            values: {
+                gemId: candidate.gemId
+            }
+        });
+    }
+
+    // ===================================
+    // 統合補正候補
+    // ===================================
+
+    for(
+        const candidate of
+        analysis.correctionCandidates ?? []
+    )
+    {
+        const fields = [];
+        const values = {};
+
+        // 宝石改造だけの補正
+        const isGemOnly =
+            candidate.source === "gemBoundary";
+
+        if(isGemOnly)
+        {
+            if(candidate.gemId != null)
+            {
+                fields.push("gemId");
+                values.gemId = candidate.gemId;
+            }
+        }
+        else
+        {
+            // 統合補正候補が明示している項目
+            for(const field of [
+                "superRareId",
+                "title",
+                "itemId",
+                "gemId"
+            ])
+            {
+                if(candidate[field] != null)
+                {
+                    fields.push(field);
+                    values[field] =
+                        candidate[field];
+                }
+            }
+        }
+
+        if(fields.length === 0)
+        {
+            continue;
+        }
+
+        results.push({
+            source:
+                candidate.source,
+
+            correctionType:
+                candidate.correctionType ?? null,
+
+            fields,
+            values,
+
+            cost:
+                getGameOCRCorrectionCost(
+                    candidate
+                ),
+
+            priority:
+                getGameOCRCorrectionPriority(
+                    candidate
+                )
+        });
+    }
+
+    return results;
+}
+
 // =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
