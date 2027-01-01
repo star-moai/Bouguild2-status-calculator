@@ -22136,13 +22136,14 @@ function deduplicateGameOCRCorrectionCandidates(
 {
     const unique = new Map();
 
-    for(const candidate of candidates)
+    for(const candidate of candidates ?? [])
     {
         if(!candidate)
         {
             continue;
         }
 
+        // 装備構成を重複判定キーにする
         const key = JSON.stringify({
             superRareId:
                 candidate.superRareId ?? null,
@@ -22157,13 +22158,39 @@ function deduplicateGameOCRCorrectionCandidates(
                 candidate.gemId ?? null
         });
 
-        if(!unique.has(key))
+        const previous =
+            unique.get(key);
+
+        if(!previous)
+        {
+            unique.set(
+                key,
+                candidate
+            );
+
+            continue;
+        }
+
+        // ===================================
+        // 同じ装備構成の候補を比較
+        // ===================================
+
+        const comparison =
+            compareGameOCRCorrectionCandidates(
+                candidate,
+                previous
+            );
+
+        // 新しい候補の方が優れている場合
+        if(comparison < 0)
         {
             unique.set(
                 key,
                 candidate
             );
         }
+
+        // 同等の場合は先に登録した候補を維持
     }
 
     return [...unique.values()];
