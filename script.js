@@ -17612,35 +17612,60 @@ const selectedEquipmentCandidates =
             const gemResult =
                 findGameGemCandidates(text);
 
-            for(const equipment of selectedEquipmentCandidates)
-            {
-                results.push({
-                    superRareId:
-                        rare.superRareId,
+for(const equipment of selectedEquipmentCandidates)
+{
+    const normalizedItemName =
+        normalizeEquipmentText(
+            equipment.装備名
+        );
 
-                    superRareName:
-                        rare.name,
+    // ===================================
+    // 装備本体の一致品質
+    // ===================================
 
-                    title,
+    let equipmentMatchType = "similar";
 
-                    itemId:
-                        equipment.id,
+    if(keyword === normalizedItemName)
+    {
+        equipmentMatchType = "exact";
+    }
+    else if(
+        normalizedItemName.startsWith(keyword)
+    )
+    {
+        equipmentMatchType = "prefix";
+    }
 
-                    itemName:
-                        equipment.装備名,
+    results.push({
+        superRareId:
+            rare.superRareId,
 
-                    gemCandidates:
-                        gemResult.candidates ?? [],
+        superRareName:
+            rare.name,
 
-                    rareDistance:
-                        rare.distance,
+        title,
 
-                    splitIndex,
+        itemId:
+            equipment.id,
 
-                    matchType:
-                        "superRareReparse"
-                });
-            }
+        itemName:
+            equipment.装備名,
+
+        gemCandidates:
+            gemResult.candidates ?? [],
+
+        rareDistance:
+            rare.distance,
+
+        splitIndex,
+
+        matchType:
+            "superRareReparse",
+
+        // 装備本体の一致品質
+        equipmentMatchType
+    });
+}
         }
     }
 
@@ -22663,6 +22688,9 @@ candidates.push({
     // 再解析の種類
     matchType:
         candidate.matchType ?? null,
+
+    equipmentMatchType:
+        candidate.equipmentMatchType ?? null,
 
     // 超レア称号の編集距離
     rareDistance:
