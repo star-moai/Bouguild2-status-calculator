@@ -22448,22 +22448,33 @@ function collectGameOCRCorrectionCandidates(
         analysis.superRareReparseCandidates ?? []
     )
     {
-        candidates.push({
-            source: "superRareReparse",
+candidates.push({
+    source: "superRareReparse",
 
-            superRareId:
-                candidate.superRareId,
+    superRareId:
+        candidate.superRareId,
 
-            title:
-                candidate.title,
+    title:
+        candidate.title,
 
-            itemId:
-                candidate.itemId,
+    itemId:
+        candidate.itemId,
 
-            gemId: null,
+    gemId: null,
+    removedChar: null,
 
-            removedChar: null
-        });
+    // 再解析の種類
+    matchType:
+        candidate.matchType ?? null,
+
+    // 超レア称号の編集距離
+    rareDistance:
+        candidate.rareDistance ?? null,
+
+    // 超レア称号と通常称号の境界位置
+    splitIndex:
+        candidate.splitIndex ?? null
+});
     }
 
     // ===================================
