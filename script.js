@@ -22451,6 +22451,110 @@ function diagnoseGameOCRCorrectionQuality(candidates)
     return results;
 }
 // =======================================
+// OCR：重複候補の代表選択を診断
+// =======================================
+
+function diagnoseGameOCRRepresentativeSelection(
+    candidates
+)
+{
+    const groups = new Map();
+
+    // ===================================
+    // 装備構成ごとに候補を分類
+    // ===================================
+
+    for(const candidate of candidates ?? [])
+    {
+        if(!candidate)
+        {
+            continue;
+        }
+
+        const key = JSON.stringify({
+            superRareId:
+                candidate.superRareId ?? null,
+
+            title:
+                candidate.title ?? null,
+
+            itemId:
+                candidate.itemId ?? null,
+
+            gemId:
+                candidate.gemId ?? null
+        });
+
+        if(!groups.has(key))
+        {
+            groups.set(key, []);
+        }
+
+        groups.get(key).push(candidate);
+    }
+
+    const results = [];
+
+    // ===================================
+    // 重複グループの代表を選択
+    // ===================================
+
+    for(const [key, group] of groups)
+    {
+        if(group.length < 2)
+        {
+            continue;
+        }
+
+        const representative =
+            deduplicateGameOCRCorrectionCandidates(
+                group
+            )[0];
+
+        for(const candidate of group)
+        {
+            const quality =
+                getGameOCRCorrectionMatchQuality(
+                    candidate
+                );
+
+            results.push({
+                key,
+
+                source:
+                    candidate.source,
+
+                correctionType:
+                    candidate.correctionType ?? null,
+
+                cost:
+                    getGameOCRCorrectionCost(
+                        candidate
+                    ),
+
+                matchQuality:
+                    quality.type,
+
+                matchScore:
+                    quality.score,
+
+                priority:
+                    getGameOCRCorrectionPriority(
+                        candidate
+                    ),
+
+                selected:
+                    candidate === representative
+            });
+        }
+    }
+
+    console.table(results);
+
+    return results;
+}
+
+// =======================================
 // OCR確認：補正候補の優先度
 // =======================================
 
