@@ -23024,13 +23024,6 @@ for(
         ...candidate
     });
 }    
-// =======================================
-// OCR：重複除去前の代表選択診断
-// =======================================
-
-diagnoseGameOCRRepresentativeSelection(
-    candidates
-);
 
 // 重複を除去
 const uniqueCandidates =
