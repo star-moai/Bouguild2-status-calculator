@@ -24275,25 +24275,52 @@ pandoraArea.append(
     pandoraButton
 );
 // =======================================
-// OCR確認：パンドラON候補の表示
+// OCR確認：パンドラON候補の表示・選択
 // =======================================
 
 if(selection.pandoraCandidate)
 {
-    const candidateNotice =
-        document.createElement("span");
+    const candidateButton =
+        document.createElement("button");
 
-    candidateNotice.className =
+    candidateButton.type = "button";
+
+    candidateButton.className =
         "game-ocr-pandora-candidate";
 
-    candidateNotice.textContent =
+    candidateButton.textContent =
         `ON候補（認識記号：${selection.pandoraMark}）`;
 
+    candidateButton.title =
+        "クリックするとパンドラをONにします";
+
+    candidateButton.addEventListener(
+        "click",
+        () =>
+        {
+            // パンドラをONにする
+            selection.pandora = true;
+
+            // トグルボタンの表示を更新
+            updateOCRPandoraButton();
+
+            // 確定済みなら確定を解除
+            invalidateOCRConfirmation();
+
+            status.textContent =
+                "パンドラをONにしました";
+
+            row.dataset.status =
+                "partial";
+        }
+    );
+
     pandoraArea.appendChild(
-        candidateNotice
+        candidateButton
     );
 }
-row.appendChild(pandoraArea);
+        
+        row.appendChild(pandoraArea);
 
 // =======================================
 // OCR確認：装備を確定
