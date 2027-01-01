@@ -22011,7 +22011,10 @@ function diagnoseGameOCRCorrectionDuplicates(
 
     for(const [key, group] of groups)
     {
-// 重複のない候補も診断対象にする
+if(group.length < 2)
+{
+    continue;
+}
 
         results.push({
             key,
@@ -22498,10 +22501,7 @@ function diagnoseGameOCRRepresentativeSelection(
 
     for(const [key, group] of groups)
     {
-        if(group.length < 2)
-        {
-            continue;
-        }
+// 重複のない候補も診断対象にする
 
         const representative =
             deduplicateGameOCRCorrectionCandidates(
