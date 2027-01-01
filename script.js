@@ -20570,11 +20570,13 @@ function shouldGameOCRJoinStandaloneGemLine(
             .trim();
 
     // ===================================
-    // 次の行が [宝石名] の形式か
+    // 宝石改造＋任意のスキル一文字表記
     // ===================================
 
     const match =
-        next.match(/^\[([^\[\]]+)\]$/);
+        next.match(
+            /^\[([^\[\]]+)\](?:[（(][^（）()]*[）)])?$/
+        );
 
     if(!match)
     {
@@ -20596,18 +20598,21 @@ function shouldGameOCRJoinStandaloneGemLine(
     }
 
     // ===================================
-    // 宝石名がJSONに存在するか
+    // 宝石候補を検索
     // ===================================
 
-    const isGem =
-        itemData.some(item =>
-            item.大分類 === "宝石" &&
-            normalizeEquipmentText(
-                item.装備名
-            ) === gemName
+    const gemResult =
+        findGameGemCandidates(
+            `[${match[1]}]`
         );
 
-    if(!isGem)
+    const hasGemCandidate =
+        (gemResult.candidates ?? [])
+            .some(candidate =>
+                candidate.gemId != null
+            );
+
+    if(!hasGemCandidate)
     {
         return false;
     }
