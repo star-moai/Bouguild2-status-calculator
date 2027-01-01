@@ -23666,43 +23666,96 @@ else
     initializeGameOCRTest();
 }
 // =======================================
-// OCR：回帰テスト
+// OCR：回帰テスト（詳細版）
 // =======================================
 
 function runGameOCRRegressionTests()
 {
     const tests = [
+
+        // ===================================
+        // ① 通常装備の完全一致
+        // ===================================
         {
             name: "通常装備の完全一致",
             text: "進化の書",
-            expectedStatus: "matched"
+
+            expected: {
+                status: "matched",
+                itemId: 200508
+            }
         },
+
+        // ===================================
+        // ② 通常称号＋宝石改造
+        // ===================================
         {
-            name: "通常称号付き装備",
-            text: "宿った招き猫[マラカイト]",
-            expectedStatus: "matched"
+            name: "通常称号＋宝石改造",
+            text:
+                "宿った招き猫[マラカイト]",
+
+            expected: {
+                status: "matched",
+                itemId: 230315,
+                title: "宿った"
+            }
         },
+
+        // ===================================
+        // ③ 宝石装備の前方一致
+        // ===================================
         {
             name: "宝石装備の前方一致",
             text:
                 "[宝石]偽装されし伝説のクンツァ",
-            expectedStatus: "candidate"
+
+            expected: {
+                status: "candidate",
+                candidateItemId: 220420
+            }
         },
+
+        // ===================================
+        // ④ 超レア誤認識＋通常称号
+        // ===================================
         {
-            name: "超レア称号の誤認識",
+            name: "超レア誤認識＋通常称号",
             text:
                 "[宝石]炎いの中心にある宿ったモ",
-            expectedStatus: "notFound"
+
+            expected: {
+                status: "notFound",
+                superRareCandidateId: 1,
+                title: "宿った"
+            }
         },
+
+        // ===================================
+        // ⑤ 先頭衍字＋末尾ノイズ
+        // ===================================
         {
             name: "先頭衍字＋末尾ノイズ",
             text:
                 "文和進化の書|",
-            expectedStatus: "notFound"
+
+            expected: {
+                status: "notFound",
+
+                correctionTypes: [
+                    "leadingAndTrailingChar",
+                    "superRareAndTrailingChar"
+                ],
+
+                correctionItemId: 200508
+            }
         }
     ];
 
     const results = [];
+
+    // ===================================
+    // 装備解析テスト
+    // ===================================
 
     for(const test of tests)
     {
@@ -23711,33 +23764,253 @@ function runGameOCRRegressionTests()
                 test.text
             );
 
-        const success =
-            analysis.status ===
-            test.expectedStatus;
+        const expected =
+            test.expected;
+
+        const checks = [];
+
+        // 解析状態
+        if(expected.status !== undefined)
+        {
+            checks.push(
+                analysis.status ===
+                expected.status
+            );
+        }
+
+        // 装備ID
+        if(expected.itemId !== undefined)
+        {
+            checks.push(
+                String(
+                    analysis.equipment?.itemId
+                ) ===
+                String(expected.itemId)
+            );
+        }
+
+        // 通常称号
+        if(expected.title !== undefined)
+        {
+            checks.push(
+                (
+                    analysis.title ??
+                    analysis.equipment?.title
+                ) === expected.title
+            );
+        }
+
+        // 装備候補ID
+        if(
+            expected.candidateItemId !==
+            undefined
+        )
+        {
+            checks.push(
+                (
+                    analysis.equipmentCandidates ??
+                    []
+                ).some(candidate =>
+                    String(candidate.itemId) ===
+                    String(
+                        expected.candidateItemId
+                    )
+                )
+            );
+        }
+
+        // 超レア候補ID
+        if(
+            expected.superRareCandidateId !==
+            undefined
+        )
+        {
+            checks.push(
+                (
+                    analysis.superRareCandidates ??
+                    []
+                ).some(candidate =>
+                    String(
+                        candidate.superRareId
+                    ) ===
+                    String(
+                        expected.superRareCandidateId
+                    )
+                )
+            );
+        }
+
+        // 統合補正候補の装備ID
+        if(
+            expected.correctionItemId !==
+            undefined
+        )
+        {
+            checks.push(
+                (
+                    analysis.correctionCandidates ??
+                    []
+                ).some(candidate =>
+                    String(candidate.itemId) ===
+                    String(
+                        expected.correctionItemId
+                    )
+                )
+            );
+        }
+
+        // 統合補正候補の種類
+        if(expected.correctionTypes)
+        {
+            for(
+                const type of
+                expected.correctionTypes
+            )
+            {
+                checks.push(
+                    (
+                        analysis.correctionCandidates ??
+                        []
+                    ).some(candidate =>
+                        candidate.correctionType ===
+                        type
+                    )
+                );
+            }
+        }
 
         results.push({
+            category: "解析",
             name: test.name,
-
-            expected:
-                test.expectedStatus,
-
-            actual:
-                analysis.status,
-
-            success
+            success:
+                checks.every(Boolean),
+            checks:
+                `${checks.filter(Boolean).length}/${checks.length}`
         });
     }
+
+    // ===================================
+    // 改行分割テスト
+    // ===================================
+
+    const splitTests = [
+        {
+            name: "装備セット名の誤連結防止",
+
+            text: [
+                "支配者の指輪",
+                "装備セット20育成2",
+                "七支刀"
+            ].join("\n"),
+
+            expectedSeparated: [
+                "支配者の指輪",
+                "七支刀"
+            ]
+        },
+
+        {
+            name: "通常装備名の途中改行",
+
+            text: [
+                "宿った招き",
+                "猫[マラカイト]"
+            ].join("\n"),
+
+            expectedJoined:
+                "宿った招き猫[マラカイト]"
+        },
+
+        {
+            name: "宝石装備名の途中改行",
+
+            text: [
+                "[宝石]偽装されし伝説のクンツァ",
+                "イト"
+            ].join("\n"),
+
+            expectedJoined:
+                "[宝石]偽装されし伝説のクンツァイト"
+        },
+
+        {
+            name: "装備条件＋宝石改造の途中改行",
+
+            text: [
+                "お気に入りの壊れた浮雲驚竜※ピグミー",
+                "チャム専用※アンデッドマン専用[エメラ",
+                "ルド]"
+            ].join("\n"),
+
+            expectedJoined:
+                "お気に入りの壊れた浮雲驚竜※ピグミーチャム専用※アンデッドマン専用[エメラルド]"
+        }
+    ];
+
+    for(const test of splitTests)
+    {
+        const split =
+            splitGameEquipmentTexts(
+                test.text
+            );
+
+        let success = false;
+
+        if(test.expectedJoined)
+        {
+            success =
+                split.includes(
+                    test.expectedJoined
+                );
+        }
+
+        if(test.expectedSeparated)
+        {
+            success =
+                test.expectedSeparated.every(
+                    text =>
+                        split.includes(text)
+                );
+        }
+
+        results.push({
+            category: "分割",
+            name: test.name,
+            success,
+            checks: success ? "1/1" : "0/1"
+        });
+    }
+
+    // ===================================
+    // 結果表示
+    // ===================================
 
     console.table(results);
 
     const passed =
-        results.filter(
-            result => result.success
+        results.filter(result =>
+            result.success
         ).length;
+
+    const failed =
+        results.length - passed;
 
     console.log(
         `OCR回帰テスト：${passed}/${results.length}件成功`
     );
+
+    if(failed > 0)
+    {
+        console.warn(
+            `失敗：${failed}件`
+        );
+    }
+    else
+    {
+        console.log(
+            "すべてのOCR回帰テストに成功しました"
+        );
+    }
 
     return results;
 }
