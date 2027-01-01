@@ -23665,7 +23665,82 @@ else
 {
     initializeGameOCRTest();
 }
+// =======================================
+// OCR：回帰テスト
+// =======================================
 
+function runGameOCRRegressionTests()
+{
+    const tests = [
+        {
+            name: "通常装備の完全一致",
+            text: "進化の書",
+            expectedStatus: "matched"
+        },
+        {
+            name: "通常称号付き装備",
+            text: "宿った招き猫[マラカイト]",
+            expectedStatus: "matched"
+        },
+        {
+            name: "宝石装備の前方一致",
+            text:
+                "[宝石]偽装されし伝説のクンツァ",
+            expectedStatus: "candidate"
+        },
+        {
+            name: "超レア称号の誤認識",
+            text:
+                "[宝石]炎いの中心にある宿ったモ",
+            expectedStatus: "notFound"
+        },
+        {
+            name: "先頭衍字＋末尾ノイズ",
+            text:
+                "文和進化の書|",
+            expectedStatus: "notFound"
+        }
+    ];
+
+    const results = [];
+
+    for(const test of tests)
+    {
+        const analysis =
+            analyzeGameEquipmentText(
+                test.text
+            );
+
+        const success =
+            analysis.status ===
+            test.expectedStatus;
+
+        results.push({
+            name: test.name,
+
+            expected:
+                test.expectedStatus,
+
+            actual:
+                analysis.status,
+
+            success
+        });
+    }
+
+    console.table(results);
+
+    const passed =
+        results.filter(
+            result => result.success
+        ).length;
+
+    console.log(
+        `OCR回帰テスト：${passed}/${results.length}件成功`
+    );
+
+    return results;
+}
 // =======================================
 // 装備名・ふりがなの部分一致検索
 // =======================================
