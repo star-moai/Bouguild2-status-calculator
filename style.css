@@ -5181,3 +5181,35 @@ button.game-ocr-pandora-candidate:focus-visible {
     overflow-wrap: anywhere;
     text-align: left;
 }
+
+/* =======================================
+   OCR確認：確定済み装備欄
+======================================= */
+
+.game-ocr-review-row.game-ocr-review-confirmed {
+    background-color: #e8f7e9;
+    border-color: #4caf50;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+/* 確定済みのキャンセルボタン */
+.game-ocr-review-confirm-button.is-confirmed {
+    background-color: #ffffff;
+    color: #b42318;
+    border: 1px solid #d92d20;
+    cursor: pointer;
+}
+
+/* ホバー時 */
+.game-ocr-review-confirm-button.is-confirmed:hover {
+    background-color: #fff0ee;
+    border-color: #b42318;
+}
+
+/* キーボード操作 */
+.game-ocr-review-confirm-button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
