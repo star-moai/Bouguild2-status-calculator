@@ -22232,6 +22232,115 @@ function getGameOCRCorrectionCost(candidate)
     return cost;
 }
 // =======================================
+// OCR：補正候補の一致品質を評価
+// =======================================
+
+function getGameOCRCorrectionMatchQuality(candidate)
+{
+    if(!candidate)
+    {
+        return {
+            type: "unknown",
+            score: 99
+        };
+    }
+
+    // 装備本体の一致方法を優先
+    const matchType =
+        candidate.equipmentMatchType ??
+        candidate.matchType ??
+        null;
+
+    // ===================================
+    // 完全一致
+    // ===================================
+
+    if(matchType === "exact")
+    {
+        return {
+            type: "exact",
+            score: 0
+        };
+    }
+
+    // ===================================
+    // 前方一致
+    // ===================================
+
+    if(matchType === "prefix")
+    {
+        return {
+            type: "prefix",
+            score: 1
+        };
+    }
+
+    // ===================================
+    // 類似一致
+    // ===================================
+
+    if(matchType === "similar")
+    {
+        return {
+            type: "similar",
+            score: 2
+        };
+    }
+
+    // ===================================
+    // 補正専用の一致方法
+    // ===================================
+
+    return {
+        type: matchType ?? "unknown",
+        score: 99
+    };
+}
+// =======================================
+// OCR：補正候補の品質診断
+// =======================================
+
+function diagnoseGameOCRCorrectionQuality(candidates)
+{
+    const results = [];
+
+    for(const candidate of candidates ?? [])
+    {
+        const quality =
+            getGameOCRCorrectionMatchQuality(
+                candidate
+            );
+
+        results.push({
+            source:
+                candidate.source,
+
+            itemId:
+                candidate.itemId ?? null,
+
+            correctionCost:
+                getGameOCRCorrectionCost(
+                    candidate
+                ),
+
+            matchQuality:
+                quality.type,
+
+            matchScore:
+                quality.score,
+
+            currentPriority:
+                getGameOCRCorrectionPriority(
+                    candidate
+                )
+        });
+    }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // OCR確認：補正候補の優先度
 // =======================================
 
