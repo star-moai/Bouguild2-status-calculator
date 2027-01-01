@@ -20545,6 +20545,105 @@ function shouldGameOCRJoinFalseStartLine(
     );
 }
 // =======================================
+// OCR：独立した宝石改造行の連結判定
+// =======================================
+
+function shouldGameOCRJoinStandaloneGemLine(
+    currentText,
+    nextLine
+)
+{
+    if(!currentText || !nextLine)
+    {
+        return false;
+    }
+
+    const current =
+        normalizeGameEquipmentText(
+            currentText
+        ).normalizedText;
+
+    const next =
+        String(nextLine)
+            .normalize("NFKC")
+            .replace(/\s+/g, "")
+            .trim();
+
+    // ===================================
+    // 次の行が [宝石名] の形式か
+    // ===================================
+
+    const match =
+        next.match(/^\[([^\[\]]+)\]$/);
+
+    if(!match)
+    {
+        return false;
+    }
+
+    const gemName =
+        normalizeEquipmentText(
+            match[1]
+        );
+
+    // ===================================
+    // [宝石] は装備識別子なので除外
+    // ===================================
+
+    if(gemName === "宝石")
+    {
+        return false;
+    }
+
+    // ===================================
+    // 宝石名がJSONに存在するか
+    // ===================================
+
+    const isGem =
+        itemData.some(item =>
+            item.大分類 === "宝石" &&
+            normalizeEquipmentText(
+                item.装備名
+            ) === gemName
+        );
+
+    if(!isGem)
+    {
+        return false;
+    }
+
+    // ===================================
+    // 前の装備に宝石改造がある場合は除外
+    // ===================================
+
+    if(/\[[^\[\]]+\]$/.test(current))
+    {
+        return false;
+    }
+
+    // ===================================
+    // 前の行に装備本体が存在するか
+    // ===================================
+
+    const analysis =
+        analyzeGameEquipmentText(
+            currentText
+        );
+
+    const hasEquipment =
+        analysis.equipment?.itemId != null ||
+        (analysis.equipmentCandidates ?? [])
+            .some(candidate =>
+                candidate.itemId != null
+            ) ||
+        (analysis.correctionCandidates ?? [])
+            .some(candidate =>
+                candidate.itemId != null
+            );
+
+    return hasEquipment;
+}
+// =======================================
 // OCR：複数装備の文字列を分割
 // =======================================
 
@@ -20564,18 +20663,33 @@ function splitGameEquipmentTexts(text)
     const results = [];
     let current = "";
 
-    for(const line of lines)
+for(const line of lines)
+{
+    if(!current)
     {
-        if(!current)
-        {
-            current = line;
-            continue;
-        }
+        current = line;
+        continue;
+    }
 
-        // ===================================
-        // 新しい装備の開始判定
-        // ===================================
+    // ===================================
+    // 独立した宝石改造行を前の装備に連結
+    // ===================================
 
+    if(
+        shouldGameOCRJoinStandaloneGemLine(
+            current,
+            line
+        )
+    )
+    {
+        current += line;
+        continue;
+    }
+
+    // ===================================
+    // 新しい装備の開始判定
+    // ===================================
+    
         const isNewEquipment =
             isGameEquipmentTextStart(line);
 
