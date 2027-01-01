@@ -20477,13 +20477,20 @@ function splitGameEquipmentTexts(text)
         // 明確な途中改行の場合だけ連結
         // ===================================
 
-        const isContinuation =
-            hasGameOCRUnclosedGemBracket(current) ||
-            isGameOCRConditionContinuation(
-                current,
-                line
-            );
+// ===================================
+// 未完了の括弧・装備条件の連結判定
+// ===================================
 
+const isContinuation =
+    !isNewEquipment &&
+    (
+        hasGameOCRUnclosedGemBracket(current) ||
+        isGameOCRConditionContinuation(
+            current,
+            line
+        )
+    );
+        
         if(isContinuation)
         {
             current += line;
