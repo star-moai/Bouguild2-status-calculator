@@ -20458,42 +20458,67 @@ function splitGameEquipmentTexts(text)
     const results = [];
     let current = "";
 
-    // ===================================
-    // 行単位で処理
-    // ===================================
-
     for(const line of lines)
     {
-        // 最初の行
         if(!current)
         {
             current = line;
             continue;
         }
 
-// ===================================
-// 改行連結の判定を優先
-// ===================================
+        // ===================================
+        // 新しい装備の開始判定
+        // ===================================
 
-const shouldJoin =
-    shouldGameOCRJoinEquipmentLines(
-        current,
-        line
-    );
+        const isNewEquipment =
+            isGameEquipmentTextStart(line);
 
-if(shouldJoin)
-{
-    // 連結によって解析が改善する場合
-    current += line;
-    continue;
-}
+        // ===================================
+        // 明確な途中改行の場合だけ連結
+        // ===================================
 
-// ===================================
-// 連結しない場合は別行として扱う
-// ===================================
+        const isContinuation =
+            hasGameOCRUnclosedGemBracket(current) ||
+            isGameOCRConditionContinuation(
+                current,
+                line
+            );
 
-results.push(current);
-current = line;
+        if(isContinuation)
+        {
+            current += line;
+            continue;
+        }
+
+        // ===================================
+        // 新しい装備なら分割
+        // ===================================
+
+        if(isNewEquipment)
+        {
+            results.push(current);
+            current = line;
+            continue;
+        }
+
+        // ===================================
+        // 通常の連結判定
+        // ===================================
+
+        if(
+            shouldGameOCRJoinEquipmentLines(
+                current,
+                line
+            )
+        )
+        {
+            current += line;
+        }
+        else
+        {
+            results.push(current);
+            current = line;
+        }
     }
 
     if(current)
