@@ -21946,7 +21946,78 @@ function getSingleOCRCandidateId(
 
     return id ?? null;
 }
+// =======================================
+// OCR：統合補正候補の重複診断
+// =======================================
 
+function diagnoseGameOCRCorrectionDuplicates(
+    candidates
+)
+{
+    const groups = new Map();
+
+    for(const candidate of candidates ?? [])
+    {
+        if(!candidate)
+        {
+            continue;
+        }
+
+        const key = JSON.stringify({
+            superRareId:
+                candidate.superRareId ?? null,
+            title:
+                candidate.title ?? null,
+            itemId:
+                candidate.itemId ?? null,
+            gemId:
+                candidate.gemId ?? null
+        });
+
+        if(!groups.has(key))
+        {
+            groups.set(key, []);
+        }
+
+        groups.get(key).push(candidate);
+    }
+
+    const results = [];
+
+    for(const [key, group] of groups)
+    {
+        if(group.length < 2)
+        {
+            continue;
+        }
+
+        results.push({
+            key,
+            count: group.length,
+
+            sources:
+                group.map(candidate =>
+                    candidate.source
+                ).join(", "),
+
+            correctionTypes:
+                group.map(candidate =>
+                    candidate.correctionType ?? ""
+                ).join(", "),
+
+            priorities:
+                group.map(candidate =>
+                    getGameOCRCorrectionPriority(
+                        candidate
+                    )
+                ).join(", ")
+        });
+    }
+
+    console.table(results);
+
+    return results;
+}
 // =======================================
 // OCR確認：補正候補の重複除去
 // =======================================
