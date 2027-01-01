@@ -23514,6 +23514,153 @@ function diagnoseGameOCRReviewOptionUniqueness(
     return results;
 }
 // =======================================
+// OCR確認：候補の種類を分類
+// =======================================
+
+function classifyGameOCRReviewOptions(analysis)
+{
+    const options =
+        collectGameOCRReviewOptions(
+            analysis
+        );
+
+    const fields = [
+        "superRareId",
+        "title",
+        "itemId",
+        "gemId"
+    ];
+
+    const fieldValues = new Map();
+
+    // ===================================
+    // 項目ごとの候補値を収集
+    // ===================================
+
+    for(const field of fields)
+    {
+        fieldValues.set(
+            field,
+            new Map()
+        );
+    }
+
+    for(const option of options)
+    {
+        for(const field of option.fields)
+        {
+            if(!fieldValues.has(field))
+            {
+                continue;
+            }
+
+            const value =
+                option.values[field];
+
+            const key =
+                JSON.stringify(value);
+
+            const values =
+                fieldValues.get(field);
+
+            if(!values.has(key))
+            {
+                values.set(
+                    key,
+                    value
+                );
+            }
+        }
+    }
+
+    // ===================================
+    // 項目ごとの状態を分類
+    // ===================================
+
+    const fieldResults = [];
+
+    for(const field of fields)
+    {
+        const values =
+            [...fieldValues.get(field).values()];
+
+        let status = "unknown";
+
+        if(values.length === 0)
+        {
+            status = "unknown";
+        }
+        else if(values.length === 1)
+        {
+            status = "unique";
+        }
+        else
+        {
+            status = "conflict";
+        }
+
+        fieldResults.push({
+            field,
+            status,
+            candidateCount:
+                values.length,
+            values
+        });
+    }
+
+    // ===================================
+    // 候補の連動関係を分類
+    // ===================================
+
+    const optionResults =
+        options.map(option =>
+        {
+            const linked =
+                option.fields.length > 1;
+
+            const hasConflict =
+                option.fields.some(field =>
+                {
+                    const result =
+                        fieldResults.find(item =>
+                            item.field === field
+                        );
+
+                    return result?.status ===
+                        "conflict";
+                });
+
+            let status = "single";
+
+            if(hasConflict)
+            {
+                status = "conflict";
+            }
+            else if(linked)
+            {
+                status = "linked";
+            }
+
+            return {
+                source:
+                    option.source,
+
+                status,
+
+                fields:
+                    option.fields,
+
+                values:
+                    option.values
+            };
+        });
+
+    return {
+        fields: fieldResults,
+        options: optionResults
+    };
+}
+// =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
 
