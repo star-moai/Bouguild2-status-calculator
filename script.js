@@ -22550,7 +22550,80 @@ function diagnoseGameOCRRepresentativeSelection(
 
     return results;
 }
+// =======================================
+// OCR：統合診断
+// =======================================
 
+function diagnoseGameOCRAll(text)
+{
+    console.group(
+        "OCR統合診断:",
+        text
+    );
+
+    try
+    {
+        const analysis =
+            analyzeGameEquipmentText(text);
+
+        const candidates =
+            analysis.correctionCandidates ?? [];
+
+        // ===================================
+        // 補正候補の品質
+        // ===================================
+
+        console.group("補正候補の品質");
+
+        diagnoseGameOCRCorrectionQuality(
+            candidates
+        );
+
+        console.groupEnd();
+
+        // ===================================
+        // 補正情報の状態
+        // ===================================
+
+        console.group("補正情報");
+
+        diagnoseGameOCRCorrectionMetadata(
+            candidates
+        );
+
+        console.groupEnd();
+
+        // ===================================
+        // 重複候補
+        // ===================================
+
+        console.group("重複候補");
+
+        diagnoseGameOCRCorrectionDuplicates(
+            candidates
+        );
+
+        console.groupEnd();
+
+        // ===================================
+        // 代表候補
+        // ===================================
+
+        console.group("代表候補");
+
+        diagnoseGameOCRRepresentativeSelection(
+            candidates
+        );
+
+        console.groupEnd();
+
+        return analysis;
+    }
+    finally
+    {
+        console.groupEnd();
+    }
+}
 // =======================================
 // OCR確認：補正候補の優先度
 // =======================================
