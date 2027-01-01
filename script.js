@@ -23817,6 +23817,19 @@ gameOCRReviewSelections = items.map(item =>
 
     const equipment =
         analysis.equipment;
+
+    // ===================================
+    // OCR確認：統一された初期入力値
+    // ===================================
+
+    const resolved =
+        resolveGameOCRReviewInitialValues(
+            analysis
+        );
+
+    const initial =
+        resolved.initial;
+    
 // パンドラマークの候補を検出
 const pandoraDetection =
     detectGameOCRPandoraMark(
@@ -23833,13 +23846,13 @@ const pandoraDetection =
         originalText:
             item.originalText,
 
-// 装備本体
 itemId:
-    equipment?.itemId ??
+    initial.itemId ??
     getSingleOCRCandidateId(
         analysis.equipmentCandidates,
         "itemId"
     ),
+
 // OCRで検出した装備本体の候補
 equipmentCandidates:
     analysis.equipmentCandidates ?? [],    
@@ -23861,23 +23874,19 @@ beforeGemBoundaryCorrection:
 // 統合されたOCR補正候補
 correctionCandidates:
     analysis.correctionCandidates ?? [],
-        // 超レア称号
-        superRareId:
-            equipment?.superRareId ??
-            analysis.superRareId ??
-            null,
+// 超レア称号
+superRareId:
+    initial.superRareId,
 // OCRで検出した超レア称号の類似候補
 superRareCandidates:
     analysis.superRareCandidates ?? [],
-        // 通常称号
-        title:
-            equipment?.title ??
-            analysis.title ??
-            "(無称号)",
-
+// 通常称号
+title:
+    initial.title,
+        
 // 宝石改造
 gemId:
-    equipment?.gemId ??
+    initial.gemId ??
     getSingleOCRCandidateId(
         analysis.gemResult?.candidates,
         "gemId"
