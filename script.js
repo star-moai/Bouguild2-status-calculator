@@ -16109,7 +16109,7 @@ function normalizeGameEquipmentText(text)
 // +：OCRがパンドラマークを誤認識した場合
 
 value = value.replace(
-    /^[★☆†+＋1]\s*/,
+    /^[★☆†+＋1\{文友]\s*/,
     ""
 );
     
@@ -16183,7 +16183,7 @@ function detectGameOCRPandoraMark(text)
     // パンドラマーク候補
     const match =
         withoutStar.match(
-            /^[†+＋1]/
+            /^[†+＋1\{文友]/
         );
 
     return {
@@ -17119,7 +17119,7 @@ function findSimilarOCRSuperRareNames(
 {
     const normalizedText =
         normalizeEquipmentText(text)
-            .replace(/^[★☆†+＋1]\s*/, "")
+            .replace(/^[★☆†+＋1\{文友]\s*/, "")
             .trim();
 
     if(normalizedText.length < 2)
@@ -19649,7 +19649,7 @@ function isGameEquipmentTextStart(line)
     const text = String(line ?? "")
         .normalize("NFKC")
         .replace(/\s+/g, "")
-        .replace(/^[★☆†+＋1]\s*/, "")
+        .replace(/^[★☆†+＋1\{文友]\s*/, "")
         .trim();
 
     if(!text)
