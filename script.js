@@ -22144,6 +22144,94 @@ function deduplicateGameOCRCorrectionCandidates(
     return [...unique.values()];
 }
 // =======================================
+// OCR：補正操作のコストを評価
+// =======================================
+
+function getGameOCRCorrectionCost(candidate)
+{
+    if(!candidate)
+    {
+        return 999;
+    }
+
+    let cost = 0;
+
+    // ===================================
+    // 先頭・境界文字の除去
+    // ===================================
+
+    if(candidate.removedChar != null)
+    {
+        cost += 1;
+    }
+
+    if(candidate.removedLeadingChar != null)
+    {
+        cost += 1;
+    }
+
+    if(candidate.removedPrefixChar != null)
+    {
+        cost += 1;
+    }
+
+    // ===================================
+    // 末尾文字の除去
+    // ===================================
+
+    if(candidate.removedLastChar != null)
+    {
+        cost += 1;
+    }
+
+    // ===================================
+    // 超レア称号の置換
+    // ===================================
+
+    if(
+        candidate.correctionType ===
+            "superRareSubstitution" ||
+        candidate.correctionType ===
+            "superRareAndTrailingChar"
+    )
+    {
+        cost += 1;
+    }
+
+    // ===================================
+    // 編集距離による補正
+    // ===================================
+
+    if(
+        Number.isFinite(
+            candidate.distance
+        )
+    )
+    {
+        cost += candidate.distance;
+    }
+
+    if(
+        Number.isFinite(
+            candidate.rareDistance
+        )
+    )
+    {
+        cost += candidate.rareDistance;
+    }
+
+    // ===================================
+    // 宝石識別子の類似補正
+    // ===================================
+
+    if(candidate.prefixMatchType === "similar")
+    {
+        cost += 1;
+    }
+
+    return cost;
+}
+// =======================================
 // OCR確認：補正候補の優先度
 // =======================================
 
