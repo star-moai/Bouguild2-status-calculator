@@ -24377,18 +24377,69 @@ function invalidateOCRConfirmation()
 
     // 行を未確定状態に戻す
     row.dataset.status = "partial";
+
+    // 確定状態の見た目も解除
+updateOCRConfirmationDisplay();
 }
 confirmMessage.className =
     "game-ocr-review-confirm-message";
 
-// ===================================
-// 確定ボタン
-// ===================================
+// =======================================
+// OCR確認：確定状態の表示更新
+// =======================================
+
+function updateOCRConfirmationDisplay()
+{
+    const isConfirmed =
+        selection.confirmed === true;
+
+    confirmButton.textContent =
+        isConfirmed
+            ? "確定をキャンセル"
+            : "この装備を確定";
+
+    confirmButton.classList.toggle(
+        "is-confirmed",
+        isConfirmed
+    );
+
+    row.classList.toggle(
+        "game-ocr-review-confirmed",
+        isConfirmed
+    );
+}
+
+// =======================================
+// OCR確認：確定・キャンセルの切り替え
+// =======================================
 
 confirmButton.addEventListener(
     "click",
     () =>
     {
+        // ===================================
+        // 確定済みならキャンセル
+        // ===================================
+
+        if(selection.confirmed === true)
+        {
+            invalidateOCRConfirmation();
+
+            status.textContent =
+                "未確定";
+
+            confirmMessage.textContent =
+                "確定をキャンセルしました";
+
+            updateOCRConfirmationDisplay();
+
+            return;
+        }
+
+        // ===================================
+        // 未確定なら入力内容を検証
+        // ===================================
+
         const result =
             validateGameOCRSelection(
                 selection
@@ -24402,6 +24453,10 @@ confirmButton.addEventListener(
             return;
         }
 
+        // ===================================
+        // 確定状態にする
+        // ===================================
+
         selection.confirmed = true;
 
         status.textContent =
@@ -24412,9 +24467,14 @@ confirmButton.addEventListener(
 
         confirmMessage.textContent =
             "装備情報を確定しました";
+
+        updateOCRConfirmationDisplay();
     }
 );
 
+// 初期表示
+updateOCRConfirmationDisplay();
+        
 confirmArea.append(
     confirmButton,
     confirmMessage
