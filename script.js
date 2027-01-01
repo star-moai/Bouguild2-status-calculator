@@ -22480,22 +22480,30 @@ function collectGameOCRCorrectionCandidates(
             titleEquipment.equipmentCandidates ?? []
         )
         {
-            candidates.push({
-                source: "titleEquipment",
+candidates.push({
+    source: "titleEquipment",
 
-                superRareId: null,
+    superRareId: null,
 
-                title:
-                    titleEquipment.title,
+    title:
+        titleEquipment.title,
 
-                itemId:
-                    candidate.id,
+    itemId:
+        candidate.id,
 
-                gemId: null,
+    gemId: null,
 
-                removedChar:
-                    candidate.removedChar ?? null
-            });
+    removedChar:
+        candidate.removedChar ?? null,
+
+    // 装備本体の一致方法
+    matchType:
+        candidate.matchType ?? null,
+
+    // 装備名との編集距離
+    distance:
+        candidate.distance ?? null
+});
         }
     }
 
