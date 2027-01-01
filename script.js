@@ -22322,6 +22322,55 @@ function getGameOCRCorrectionMatchQuality(candidate)
     };
 }
 // =======================================
+// OCR：統合補正候補の代表選択用比較
+// =======================================
+
+function compareGameOCRCorrectionCandidates(a, b)
+{
+    // ===================================
+    // ① 補正コストが少ない方を優先
+    // ===================================
+
+    const costA =
+        getGameOCRCorrectionCost(a);
+
+    const costB =
+        getGameOCRCorrectionCost(b);
+
+    if(costA !== costB)
+    {
+        return costA - costB;
+    }
+
+    // ===================================
+    // ② 装備本体の一致品質
+    // ===================================
+
+    const qualityA =
+        getGameOCRCorrectionMatchQuality(a);
+
+    const qualityB =
+        getGameOCRCorrectionMatchQuality(b);
+
+    if(qualityA.score !== qualityB.score)
+    {
+        return qualityA.score - qualityB.score;
+    }
+
+    // ===================================
+    // ③ 現在の優先順位
+    // ===================================
+
+    const priorityA =
+        getGameOCRCorrectionPriority(a);
+
+    const priorityB =
+        getGameOCRCorrectionPriority(b);
+
+    return priorityA - priorityB;
+}
+
+// =======================================
 // OCR：補正候補の品質診断
 // =======================================
 
