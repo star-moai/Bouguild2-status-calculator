@@ -23661,6 +23661,128 @@ function classifyGameOCRReviewOptions(analysis)
     };
 }
 // =======================================
+// OCR確認：初期入力候補を決定
+// =======================================
+
+function resolveGameOCRReviewInitialValues(
+    analysis
+)
+{
+    const classified =
+        classifyGameOCRReviewOptions(
+            analysis
+        );
+
+    // ===================================
+    // 現在の解析結果を初期値にする
+    // ===================================
+
+    const initial = {
+        superRareId:
+            analysis.equipment?.superRareId ??
+            analysis.superRareId ??
+            null,
+
+        title:
+            analysis.equipment?.title ??
+            analysis.title ??
+            "(無称号)",
+
+        itemId:
+            analysis.equipment?.itemId ??
+            null,
+
+        gemId:
+            analysis.equipment?.gemId ??
+            null
+    };
+
+    const appliedFields = [];
+    const conflicts = [];
+
+    // ===================================
+    // 競合している項目を記録
+    // ===================================
+
+    for(const field of classified.fields)
+    {
+        if(field.status === "conflict")
+        {
+            conflicts.push({
+                field: field.field,
+                values: field.values
+            });
+        }
+    }
+
+    // ===================================
+    // 一意な連動候補を優先
+    // ===================================
+
+    const linkedOptions =
+        classified.options.filter(option =>
+            option.status === "linked"
+        );
+
+    for(const option of linkedOptions)
+    {
+        // 連動候補の項目がすべて一意か
+        const allUnique =
+            option.fields.every(field =>
+                classified.fields.some(item =>
+                    item.field === field &&
+                    item.status === "unique"
+                )
+            );
+
+        if(!allUnique)
+        {
+            continue;
+        }
+
+        for(const field of option.fields)
+        {
+            initial[field] =
+                option.values[field];
+
+            if(!appliedFields.includes(field))
+            {
+                appliedFields.push(field);
+            }
+        }
+    }
+
+    // ===================================
+    // 一意な単独候補を反映
+    // ===================================
+
+    for(const field of classified.fields)
+    {
+        if(field.status !== "unique")
+        {
+            continue;
+        }
+
+        if(appliedFields.includes(field.field))
+        {
+            continue;
+        }
+
+        initial[field.field] =
+            field.values[0];
+
+        appliedFields.push(
+            field.field
+        );
+    }
+
+    return {
+        initial,
+        appliedFields,
+        conflicts
+    };
+}
+// =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
 
