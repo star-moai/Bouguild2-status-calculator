@@ -24404,6 +24404,19 @@ const correctionAreaElement =
         ".game-ocr-boundary-correction"
     );
 
+// 上から順番に確認できる配置
+row.append(
+    pandoraArea,
+    superRareField,
+    titleArea,
+    equipmentField,
+    gemField
+);
+
+// =======================================
+// 宝石改造の直後に統合補正候補を配置
+// =======================================
+
 if(correctionAreaElement)
 {
     row.appendChild(
@@ -24411,12 +24424,11 @@ if(correctionAreaElement)
     );
 }
 
-row.append(
-    pandoraArea,
-    superRareField,
-    titleArea,
-    equipmentField,
-    gemField,
+// =======================================
+// 最後に装備確定ボタンを配置
+// =======================================
+
+row.appendChild(
     confirmArea
 );
         
