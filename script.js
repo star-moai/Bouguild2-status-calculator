@@ -20247,6 +20247,69 @@ function hasGameOCRUnclosedGemBracket(text)
     return openCount > closeCount;
 }
 // =======================================
+// OCR：装備条件の途中改行を判定
+// =======================================
+
+function isGameOCRConditionContinuation(
+    currentText,
+    nextLine
+)
+{
+    const current =
+        String(currentText ?? "")
+            .normalize("NFKC")
+            .replace(/\s+/g, "");
+
+    const next =
+        String(nextLine ?? "")
+            .normalize("NFKC")
+            .replace(/\s+/g, "");
+
+    if(!current || !next)
+    {
+        return false;
+    }
+
+    // 装備条件が存在しなければ対象外
+    if(!current.includes("※"))
+    {
+        return false;
+    }
+
+    // 次の行が新しい装備なら連結しない
+    if(isGameEquipmentTextStart(nextLine))
+    {
+        return false;
+    }
+
+    // ===================================
+    // 次の行が装備条件を含む
+    // ===================================
+
+    if(next.includes("※"))
+    {
+        return true;
+    }
+
+    // ===================================
+    // 装備条件の末尾が途中で切れている
+    // ===================================
+
+    const lastCondition =
+        current.split("※").at(-1);
+
+    if(
+        lastCondition &&
+        !lastCondition.endsWith("専用") &&
+        next.includes("専用")
+    )
+    {
+        return true;
+    }
+
+    return false;
+}
+// =======================================
 // OCR：改行をまたぐ装備文字列の連結判定
 // =======================================
 
@@ -20276,7 +20339,19 @@ if(hasGameOCRUnclosedGemBracket(currentText))
 {
     return true;
 }
+// ===================================
+// 装備条件の途中改行は連結する
+// ===================================
 
+if(
+    isGameOCRConditionContinuation(
+        currentText,
+        nextLine
+    )
+)
+{
+    return true;
+}
 // ===================================
 // 完全一致した装備は保護
 // ===================================
