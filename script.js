@@ -22011,10 +22011,7 @@ function diagnoseGameOCRCorrectionDuplicates(
 
     for(const [key, group] of groups)
     {
-        if(group.length < 2)
-        {
-            continue;
-        }
+// 重複のない候補も診断対象にする
 
         results.push({
             key,
