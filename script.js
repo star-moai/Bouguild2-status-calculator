@@ -22019,6 +22019,89 @@ function diagnoseGameOCRCorrectionDuplicates(
     return results;
 }
 // =======================================
+// OCR：統合補正候補の補正情報を診断
+// =======================================
+
+function diagnoseGameOCRCorrectionMetadata(
+    candidates
+)
+{
+    const results = [];
+
+    for(const candidate of candidates ?? [])
+    {
+        if(!candidate)
+        {
+            continue;
+        }
+
+        const metadataFields = [
+            "source",
+            "correctionType",
+            "matchType",
+            "equipmentMatchType",
+            "prefixMatchType",
+            "distance",
+            "rareDistance",
+            "removedChar",
+            "removedLastChar",
+            "removedLeadingChar",
+            "removedPrefixChar",
+            "originalChar",
+            "recognizedTitle",
+            "hasGemModification"
+        ];
+
+        const presentFields =
+            metadataFields.filter(field =>
+                Object.prototype.hasOwnProperty.call(
+                    candidate,
+                    field
+                )
+            );
+
+        const missingFields =
+            metadataFields.filter(field =>
+                !Object.prototype.hasOwnProperty.call(
+                    candidate,
+                    field
+                )
+            );
+
+        results.push({
+            source:
+                candidate.source ?? "",
+
+            correctionType:
+                candidate.correctionType ?? "",
+
+            itemId:
+                candidate.itemId ?? null,
+
+            title:
+                candidate.title ?? null,
+
+            gemId:
+                candidate.gemId ?? null,
+
+            priority:
+                getGameOCRCorrectionPriority(
+                    candidate
+                ),
+
+            presentFields:
+                presentFields.join(", "),
+
+            missingCount:
+                missingFields.length
+        });
+    }
+
+    console.table(results);
+
+    return results;
+}
+// =======================================
 // OCR確認：補正候補の重複除去
 // =======================================
 
