@@ -22212,19 +22212,36 @@ function getGameOCRCorrectionCost(candidate)
     // 先頭・境界文字の除去
     // ===================================
 
-    if(candidate.removedChar != null)
+    // removedChar は他の除去情報と
+    // 同じ操作を表す場合がある
+    if(
+        candidate.removedChar != null ||
+        candidate.removedLeadingChar != null
+    )
     {
         cost += 1;
     }
 
-    if(candidate.removedLeadingChar != null)
-    {
-        cost += 1;
-    }
-
+    // 識別子直後の文字除去
+    // 先頭文字除去とは別の操作
     if(candidate.removedPrefixChar != null)
     {
-        cost += 1;
+        // removedChar が removedPrefixChar の
+        // 別名として記録されている場合は
+        // 二重計上しない
+        const isSameRemoval =
+            candidate.removedLeadingChar == null &&
+            candidate.removedChar != null &&
+            candidate.removedChar ===
+                candidate.removedPrefixChar;
+
+        if(
+            candidate.removedLeadingChar != null ||
+            !isSameRemoval
+        )
+        {
+            cost += 1;
+        }
     }
 
     // ===================================
@@ -22254,20 +22271,12 @@ function getGameOCRCorrectionCost(candidate)
     // 編集距離による補正
     // ===================================
 
-    if(
-        Number.isFinite(
-            candidate.distance
-        )
-    )
+    if(Number.isFinite(candidate.distance))
     {
         cost += candidate.distance;
     }
 
-    if(
-        Number.isFinite(
-            candidate.rareDistance
-        )
-    )
+    if(Number.isFinite(candidate.rareDistance))
     {
         cost += candidate.rareDistance;
     }
