@@ -22002,16 +22002,74 @@ function findGameOCRLeadingCharCorrection(text)
     // 先頭1文字を除去して解析
     // ===================================
 
-    const correctedMatch =
-        matchGameEquipmentText(
-            remaining
-        );
+const correctedMatch =
+    matchGameEquipmentText(
+        remaining
+    );
 
-    if(!correctedMatch.success)
+// ===================================
+// 完全一致できなかった場合
+// 末尾1文字のOCRノイズを確認
+// ===================================
+
+if(!correctedMatch.success)
+{
+    if(remaining.length < 3)
     {
         return [];
     }
 
+    // 末尾1文字を除去して再解析
+    const withoutLastChar =
+        remaining.slice(0, -1);
+
+    const retryMatch =
+        matchGameEquipmentText(
+            withoutLastChar
+        );
+
+    if(!retryMatch.success)
+    {
+        return [];
+    }
+
+    // 末尾ノイズ補正候補
+    const equipment =
+        retryMatch.equipment;
+
+    if(
+        !equipment ||
+        equipment.itemId == null
+    )
+    {
+        return [];
+    }
+
+    return [{
+        source: "leadingChar",
+
+        superRareId:
+            equipment.superRareId ?? null,
+
+        title:
+            equipment.title ?? "(無称号)",
+
+        itemId:
+            equipment.itemId,
+
+        gemId: null,
+
+        removedChar:
+            value.charAt(0),
+
+        removedLastChar:
+            remaining.slice(-1),
+
+        correctionType:
+            "leadingAndTrailingChar"
+    }];
+}
+    
     const equipment =
         correctedMatch.equipment;
 
