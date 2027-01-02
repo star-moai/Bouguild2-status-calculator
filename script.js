@@ -24344,9 +24344,60 @@ if(selection.gemCandidates.length > 0)
         candidateLabel
     );
 
+    // ===================================
+    // 現在の入力値と同じ候補を非表示
+    // ===================================
+
+    function updateGemCandidateVisibility()
+    {
+        let visibleCount = 0;
+
+        candidateArea.querySelectorAll(
+            ".game-ocr-gem-candidate-button"
+        ).forEach(button =>
+        {
+            const isSelected =
+                String(button.dataset.gemId) ===
+                String(selection.gemId);
+
+            button.hidden = isSelected;
+
+            if(!isSelected)
+            {
+                visibleCount++;
+            }
+        });
+
+        // 表示候補がなければ領域ごと隠す
+        candidateArea.hidden =
+            visibleCount === 0;
+    }
+
+    // ===================================
+    // 候補ボタンを生成
+    // ===================================
+
+    const addedGemIds = new Set();
+
     selection.gemCandidates.forEach(
         candidate =>
         {
+            if(candidate.gemId == null)
+            {
+                return;
+            }
+
+            const key =
+                String(candidate.gemId);
+
+            // 同じ宝石の重複候補を除外
+            if(addedGemIds.has(key))
+            {
+                return;
+            }
+
+            addedGemIds.add(key);
+
             const button =
                 document.createElement("button");
 
@@ -24354,6 +24405,9 @@ if(selection.gemCandidates.length > 0)
 
             button.className =
                 "game-ocr-gem-candidate-button";
+
+            button.dataset.gemId =
+                key;
 
             button.textContent =
                 candidate.name;
@@ -24365,6 +24419,8 @@ if(selection.gemCandidates.length > 0)
                     gemField.setSelectedId(
                         candidate.gemId
                     );
+
+                    updateGemCandidateVisibility();
                 }
             );
 
@@ -24377,6 +24433,39 @@ if(selection.gemCandidates.length > 0)
     gemField.appendChild(
         candidateArea
     );
+
+    // ===================================
+    // 入力変更時にも候補表示を更新
+    // ===================================
+
+    const gemInput =
+        gemField.querySelector(
+            ".game-ocr-review-search"
+        );
+
+    const gemClearButton =
+        gemField.querySelector(
+            ".game-ocr-review-search-control > button"
+        );
+
+    if(gemInput)
+    {
+        gemInput.addEventListener(
+            "input",
+            updateGemCandidateVisibility
+        );
+    }
+
+    if(gemClearButton)
+    {
+        gemClearButton.addEventListener(
+            "click",
+            updateGemCandidateVisibility
+        );
+    }
+
+    // 初期表示
+    updateGemCandidateVisibility();
 }
 
 // =======================================
