@@ -23783,6 +23783,98 @@ function resolveGameOCRReviewInitialValues(
     };
 }
 // =======================================
+// OCR確認：統合補正候補が反映済みか判定
+// =======================================
+
+function isGameOCRCorrectionAlreadyApplied(
+    candidate,
+    selection
+)
+{
+    if(!candidate || !selection)
+    {
+        return false;
+    }
+
+    const fields = [];
+
+    // ===================================
+    // 超レア称号
+    // ===================================
+
+    if(
+        candidate.source === "leadingChar" ||
+        candidate.source === "gemEquipment"
+    )
+    {
+        // この2経路は「なし」も反映する
+        fields.push("superRareId");
+    }
+    else if(candidate.superRareId != null)
+    {
+        fields.push("superRareId");
+    }
+
+    // ===================================
+    // 通常称号
+    // ===================================
+
+    if(candidate.title != null)
+    {
+        fields.push("title");
+    }
+
+    // ===================================
+    // 装備本体
+    // ===================================
+
+    if(candidate.itemId != null)
+    {
+        fields.push("itemId");
+    }
+
+    // ===================================
+    // 宝石改造
+    // ===================================
+
+    if(candidate.source === "gemEquipment")
+    {
+        if(
+            candidate.gemId != null ||
+            candidate.hasGemModification === false ||
+            (
+                candidate.hasGemModification == null &&
+                candidate.correctionType ===
+                    "gemEquipmentCorrection"
+            )
+        )
+        {
+            fields.push("gemId");
+        }
+    }
+    else if(candidate.gemId != null)
+    {
+        fields.push("gemId");
+    }
+
+    if(fields.length === 0)
+    {
+        return false;
+    }
+
+    return fields.every(field =>
+    {
+        const candidateValue =
+            candidate[field] ?? null;
+
+        const selectedValue =
+            selection[field] ?? null;
+
+        return String(candidateValue) ===
+            String(selectedValue);
+    });
+}
+// =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
 
@@ -24571,7 +24663,8 @@ if(selection.equipmentCandidates.length > 0)
 // =======================================
 // OCR確認：統合補正候補
 // =======================================
-
+let updateCorrectionCandidateVisibility = () => {};
+        
 const correctionCandidates =
     selection.correctionCandidates ?? [];
 
@@ -24623,7 +24716,9 @@ for(const candidate of orderedCandidates)
     {
         const button =
             document.createElement("button");
-
+// このボタンが対応する補正候補
+button.gameOCRCorrectionCandidate =
+    candidate;
         button.type = "button";
 
         button.className =
@@ -24831,6 +24926,43 @@ candidateArea.appendChild(
     button
 );
     }
+// =======================================
+// OCR確認：統合補正候補の表示更新
+// =======================================
+
+updateCorrectionCandidateVisibility = () =>
+{
+    let visibleCount = 0;
+
+    candidateArea.querySelectorAll(
+        ".game-ocr-boundary-correction-button"
+    ).forEach(button =>
+    {
+        const candidate =
+            button.gameOCRCorrectionCandidate;
+
+        const alreadyApplied =
+            isGameOCRCorrectionAlreadyApplied(
+                candidate,
+                selection
+            );
+
+        button.hidden = alreadyApplied;
+
+        if(!alreadyApplied)
+        {
+            visibleCount++;
+        }
+    });
+
+    // 表示する候補がなければ領域ごと隠す
+    correctionArea.hidden =
+        visibleCount === 0;
+};
+
+// 初期表示
+updateCorrectionCandidateVisibility();
+    
 row.appendChild(
     correctionArea
 );
@@ -25032,6 +25164,10 @@ function invalidateOCRConfirmation()
 
     // 確定状態の見た目も解除
 updateOCRConfirmationDisplay();
+
+    // 統合補正候補の表示も更新
+updateCorrectionCandidateVisibility();
+
 }
 confirmMessage.className =
     "game-ocr-review-confirm-message";
