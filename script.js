@@ -23981,6 +23981,41 @@ function isGameOCROneCharacterGemEquipment(analysis)
     ).length === 1;
 }
 // =======================================
+// OCR確認：宝石改造の1文字候補判定
+// =======================================
+
+function isGameOCROneCharacterGemModification(analysis)
+{
+    if(analysis?.status === "matched")
+    {
+        return false;
+    }
+
+    const text =
+        analysis?.normalized?.normalizedText ?? "";
+
+    const match =
+        text.match(/\[([^\[\]]*)\]$/);
+
+    if(!match)
+    {
+        return false;
+    }
+
+    // [宝石] 識別子は宝石改造ではない
+    if(
+        normalizeEquipmentText(match[1]) ===
+        normalizeEquipmentText("宝石")
+    )
+    {
+        return false;
+    }
+
+    return Array.from(
+        normalizeEquipmentText(match[1])
+    ).length === 1;
+}
+// =======================================
 // OCR確認：初期入力候補を決定
 // =======================================
 
@@ -24278,6 +24313,22 @@ if(isGameOCROneCharacterGemEquipment(analysis))
         appliedFields.splice(index, 1);
     }
 }    
+// =======================================
+// OCR確認：宝石改造の1文字候補は未選択
+// =======================================
+
+if(isGameOCROneCharacterGemModification(analysis))
+{
+    initial.gemId = null;
+
+    const index =
+        appliedFields.indexOf("gemId");
+
+    if(index >= 0)
+    {
+        appliedFields.splice(index, 1);
+    }
+}
     return {
         initial,
         appliedFields,
@@ -24520,11 +24571,15 @@ title:
         
 // 宝石改造
 gemId:
-    initial.gemId ??
-    getSingleOCRCandidateId(
-        analysis.gemResult?.candidates,
-        "gemId"
-    ),
+    isGameOCROneCharacterGemModification(analysis)
+        ? null
+        : (
+            initial.gemId ??
+            getSingleOCRCandidateId(
+                analysis.gemResult?.candidates,
+                "gemId"
+            )
+        ),
 // OCRで検出した宝石改造の候補
 gemCandidates:
     analysis.gemResult?.candidates ?? [],
