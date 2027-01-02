@@ -16109,7 +16109,7 @@ function normalizeGameEquipmentText(text)
 // +：OCRがパンドラマークを誤認識した場合
 
 value = value.replace(
-    /^[★☆†+＋1\{文友]\s*/,
+    /^[★☆†+＋1\{文友]+\s*/,
     ""
 );
     
