@@ -23875,6 +23875,42 @@ function isGameOCRCorrectionAlreadyApplied(
     });
 }
 // =======================================
+// OCR確認：初期表示の判定状態
+// =======================================
+
+function getGameOCRReviewInitialStatus(
+    selection
+)
+{
+    if(!selection)
+    {
+        return "notFound";
+    }
+
+    // OCR解析で完全一致
+    if(selection.originalStatus === "matched")
+    {
+        return "matched";
+    }
+
+    // 装備本体が特定されている
+    if(selection.itemId != null)
+    {
+        return "candidate";
+    }
+
+    // 元の解析で候補がある
+    if(
+        selection.originalStatus === "candidate" ||
+        selection.originalStatus === "ambiguous"
+    )
+    {
+        return selection.originalStatus;
+    }
+
+    return "notFound";
+}
+// =======================================
 // OCR：装備認識結果の一覧表示
 // =======================================
 
@@ -24209,10 +24245,13 @@ function updateImportStatus()
             notFound: "未特定"
         };
 
-        status.textContent =
-            statusLabels[analysis.status] ??
-            "要確認";
-
+status.textContent =
+    statusLabels[
+        getGameOCRReviewInitialStatus(
+            selection
+        )
+    ] ?? "要確認";
+        
 row.append(
     number,
     status,
