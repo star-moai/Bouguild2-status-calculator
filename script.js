@@ -23906,6 +23906,81 @@ function normalizeGameOCREquipmentNameForComparison(text)
         .replace(/[『』「」]/g, "");
 }
 // =======================================
+// OCR確認：宝石装備の1文字候補判定
+// =======================================
+
+function isGameOCROneCharacterGemEquipment(analysis)
+{
+    if(
+        analysis?.matchType !==
+        "gemEquipmentCandidates"
+    )
+    {
+        return false;
+    }
+
+    const text =
+        analysis.normalized?.normalizedText ?? "";
+
+    const prefix =
+        findGameOCRGemEquipmentPrefix(text);
+
+    if(!prefix?.detected)
+    {
+        return false;
+    }
+
+    let remaining = prefix.remaining;
+
+    // 宝石改造部分を除去
+    const bracketIndex =
+        remaining.indexOf("[");
+
+    if(bracketIndex >= 0)
+    {
+        remaining =
+            remaining.slice(0, bracketIndex);
+    }
+
+    // 超レア称号を除去
+    const rare =
+        superRareData
+            .filter(item =>
+                item.超レア &&
+                remaining.startsWith(item.超レア)
+            )
+            .sort((a, b) =>
+                b.超レア.length - a.超レア.length
+            )[0];
+
+    if(rare)
+    {
+        remaining =
+            remaining.slice(rare.超レア.length);
+    }
+
+    // 通常称号を除去
+    const title =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(value =>
+                value !== "(無称号)" &&
+                remaining.startsWith(value)
+            )
+            .sort((a, b) =>
+                b.length - a.length
+            )[0];
+
+    if(title)
+    {
+        remaining =
+            remaining.slice(title.length);
+    }
+
+    return Array.from(
+        normalizeEquipmentText(remaining)
+    ).length === 1;
+}
+// =======================================
 // OCR確認：初期入力候補を決定
 // =======================================
 
@@ -24187,6 +24262,22 @@ if(selectedCandidate)
     }
 }
 }
+// =======================================
+// OCR確認：宝石装備の1文字候補は未選択
+// =======================================
+
+if(isGameOCROneCharacterGemEquipment(analysis))
+{
+    initial.itemId = null;
+
+    const index =
+        appliedFields.indexOf("itemId");
+
+    if(index >= 0)
+    {
+        appliedFields.splice(index, 1);
+    }
+}    
     return {
         initial,
         appliedFields,
@@ -24386,12 +24477,16 @@ const pandoraDetection =
             item.originalText,
 
 itemId:
-    initial.itemId ??
-    getSingleOCRCandidateId(
-        analysis.equipmentCandidates,
-        "itemId"
-    ),
-
+    isGameOCROneCharacterGemEquipment(analysis)
+        ? null
+        : (
+            initial.itemId ??
+            getSingleOCRCandidateId(
+                analysis.equipmentCandidates,
+                "itemId"
+            )
+        ),
+        
 // OCRで検出した装備本体の候補
 equipmentCandidates:
     analysis.equipmentCandidates ?? [],    
