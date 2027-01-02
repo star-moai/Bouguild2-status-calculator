@@ -24238,7 +24238,13 @@ function updateImportStatus()
         status.className =
             "game-ocr-review-status";
 
-
+        const statusLabels = {
+            matched: "一致",
+            candidate: "候補あり",
+            ambiguous: "複数候補",
+            notFound: "未特定"
+        };
+        
 status.textContent =
     statusLabels[
         getGameOCRReviewInitialStatus(
