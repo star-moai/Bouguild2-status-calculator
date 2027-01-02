@@ -24673,7 +24673,8 @@ candidateArea.style.display =
     // 初期表示
     updateGemCandidateVisibility();
 }
-
+// 装備本体のOCR候補表示更新
+let updateEquipmentCandidateVisibility = () => {};
 // =======================================
 // OCR確認：装備本体の検索・修正
 // =======================================
@@ -24707,6 +24708,8 @@ invalidateOCRConfirmation();
 
                 row.dataset.status =
                     "partial";
+                updateEquipmentCandidateVisibility();
+
             }
     });
 
@@ -24733,9 +24736,62 @@ if(selection.equipmentCandidates.length > 0)
         candidateLabel
     );
 
+    // ===================================
+    // 現在の入力値と一致する候補を非表示
+    // ===================================
+
+    updateEquipmentCandidateVisibility = () =>
+    {
+        let visibleCount = 0;
+
+        candidateArea.querySelectorAll(
+            ".game-ocr-equipment-candidate-button"
+        ).forEach(button =>
+        {
+            const isSelected =
+                String(button.dataset.itemId) ===
+                String(selection.itemId);
+
+            button.style.display =
+                isSelected ? "none" : "";
+
+            if(!isSelected)
+            {
+                visibleCount++;
+            }
+        });
+
+        candidateArea.style.display =
+            visibleCount === 0
+                ? "none"
+                : "";
+    };
+
+    // ===================================
+    // 候補ボタンを生成
+    // ===================================
+
+    const addedItemIds = new Set();
+
     selection.equipmentCandidates.forEach(
         candidate =>
         {
+            if(candidate.itemId == null)
+            {
+                return;
+            }
+
+            const key =
+                String(candidate.itemId);
+
+            // 同じ装備の重複候補を除外
+            if(addedItemIds.has(key))
+            {
+                return;
+            }
+
+            addedItemIds.add(key);
+
             const button =
                 document.createElement("button");
 
@@ -24743,6 +24799,9 @@ if(selection.equipmentCandidates.length > 0)
 
             button.className =
                 "game-ocr-equipment-candidate-button";
+
+            button.dataset.itemId =
+                key;
 
             button.textContent =
                 candidate.name;
@@ -24754,6 +24813,8 @@ if(selection.equipmentCandidates.length > 0)
                     equipmentField.setSelectedId(
                         candidate.itemId
                     );
+
+                    updateEquipmentCandidateVisibility();
                 }
             );
 
@@ -24763,12 +24824,13 @@ if(selection.equipmentCandidates.length > 0)
         }
     );
 
-equipmentField.appendChild(
-    candidateArea
-);
+    equipmentField.appendChild(
+        candidateArea
+    );
 
-
-}     
+    // 初期表示
+    updateEquipmentCandidateVisibility();
+}
 // =======================================
 // OCR確認：統合補正候補
 // =======================================
