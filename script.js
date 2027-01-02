@@ -24577,7 +24577,7 @@ if(selection.superRareCandidates.length > 0)
         let visibleCount = 0;
 
         candidateArea.querySelectorAll(
-            ".game-ocr-super-rare-candidate-button"
+            ".game-ocr-super-rare-candidate"
         ).forEach(button =>
         {
             const isSelected =
@@ -24630,7 +24630,7 @@ if(selection.superRareCandidates.length > 0)
             button.type = "button";
 
             button.className =
-                "game-ocr-super-rare-candidate-button";
+                "game-ocr-super-rare-candidate";
 
             button.dataset.superRareId =
                 key;
