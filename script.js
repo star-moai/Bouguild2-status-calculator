@@ -24293,6 +24293,10 @@ button.addEventListener(
 // OCR確認：宝石改造の修正
 // =======================================
 
+// 候補表示の更新処理
+// 候補領域が生成されるまでは何もしない
+let updateGemCandidateVisibility = () => {};
+
 const gemField =
     createGameOCRSearchField({
         label: "宝石改造",
@@ -24308,17 +24312,22 @@ const gemField =
         getName:
             item => item.装備名,
 
-        onChange:
-            id =>
-            {
-                selection.gemId = id;
-invalidateOCRConfirmation();
-                status.textContent =
-                    "宝石改造を修正済み";
+onChange:
+    id =>
+    {
+        selection.gemId = id;
 
-                row.dataset.status =
-                    "partial";
-            }
+        invalidateOCRConfirmation();
+
+        status.textContent =
+            "宝石改造を修正済み";
+
+        row.dataset.status =
+            "partial";
+
+        // 現在の入力値に合わせて候補表示を更新
+        updateGemCandidateVisibility();
+    }
     });
 
 row.appendChild(gemField);
@@ -24348,9 +24357,9 @@ if(selection.gemCandidates.length > 0)
     // 現在の入力値と同じ候補を非表示
     // ===================================
 
-    function updateGemCandidateVisibility()
-    {
-        let visibleCount = 0;
+updateGemCandidateVisibility = () =>
+{
+    let visibleCount = 0;
 
         candidateArea.querySelectorAll(
             ".game-ocr-gem-candidate-button"
@@ -24371,7 +24380,7 @@ if(selection.gemCandidates.length > 0)
         // 表示候補がなければ領域ごと隠す
         candidateArea.hidden =
             visibleCount === 0;
-    }
+    };
 
     // ===================================
     // 候補ボタンを生成
