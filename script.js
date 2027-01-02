@@ -24164,14 +24164,23 @@ importArea.append(
     // 装備ごとの表示
     // ===================================
 
-    items.forEach(item =>
-    {
-        const analysis =
-            item.analysis;
+items.forEach(item =>
+{
+    const analysis =
+        item.analysis;
 
-        const row =
-            document.createElement("div");
+    // ===================================
+    // OCR確認：この装備の選択状態
+    // ===================================
 
+    const selection =
+        gameOCRReviewSelections[
+            item.index - 1
+        ];
+
+    const row =
+        document.createElement("div");
+    
         row.className =
             "game-ocr-review-row";
 
@@ -24292,12 +24301,6 @@ NORMAL_EQUIPMENT_TITLES.forEach(title =>
         new Option(title, title)
     );
 });
-
-// 現在の解析結果を反映
-const selection =
-    gameOCRReviewSelections[
-        item.index - 1
-    ];
 
 titleSelect.value =
     selection?.title ?? "(無称号)";
