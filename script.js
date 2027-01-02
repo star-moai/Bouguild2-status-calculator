@@ -18800,7 +18800,31 @@ if(gemEquipmentReparseCandidates.length > 0)
         normalized
     };
 }
-    
+// =======================================
+// OCR：宝石装備本体の候補検索
+// =======================================
+
+const gemEquipmentCandidates =
+    findGameOCRGemEquipmentCandidates(
+        text
+    );
+
+if(gemEquipmentCandidates.length > 0)
+{
+    return {
+        status: "candidate",
+        matchType: "gemEquipmentCandidates",
+        equipment: null,
+
+        equipmentCandidates:
+            gemEquipmentCandidates,
+
+        correctionCandidates: [],
+
+        candidates: [],
+        normalized
+    };
+}    
     // ===================================
     // まず完全一致を試す
     // ===================================
