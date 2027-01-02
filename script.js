@@ -23895,17 +23895,61 @@ if(
                 ) === comparisonText
         );
 
-    // 一意に一致した場合だけ初期入力
-    if(matches.length === 1)
-    {
-        initial.itemId =
-            matches[0].itemId;
+// =======================================
+// OCR確認：最も近い装備を初期入力
+// =======================================
 
-        if(!appliedFields.includes("itemId"))
-        {
-            appliedFields.push("itemId");
-        }
+let selectedCandidate = null;
+
+// ① 記号を除いた完全一致を最優先
+if(matches.length === 1)
+{
+    selectedCandidate =
+        matches[0];
+}
+
+// ② 完全一致がない場合は全体距離1を確認
+else if(matches.length === 0)
+{
+    const similarMatches =
+        analysis.equipmentCandidates.filter(
+            candidate =>
+            {
+                const candidateName =
+                    normalizeGameOCREquipmentNameForComparison(
+                        candidate.name
+                    );
+
+                // 装備名全体で編集距離1
+                return calculateOCRTextDistance(
+                    comparisonText,
+                    candidateName
+                ) === 1;
+            }
+        );
+
+    // 一意に特定できた場合だけ採用
+    if(similarMatches.length === 1)
+    {
+        selectedCandidate =
+            similarMatches[0];
     }
+}
+
+// =======================================
+// 初期入力へ反映
+// =======================================
+
+if(selectedCandidate)
+{
+    initial.itemId =
+        selectedCandidate.itemId;
+
+    if(!appliedFields.includes("itemId"))
+    {
+        appliedFields.push("itemId");
+    }
+}
 }
     return {
         initial,
