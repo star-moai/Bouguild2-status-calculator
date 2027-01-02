@@ -19674,7 +19674,7 @@ function isGameEquipmentTextStart(line)
     const text = String(line ?? "")
         .normalize("NFKC")
         .replace(/\s+/g, "")
-        .replace(/^[★☆†+＋1\{文友]\s*/, "")
+        .replace(/^[★☆†+＋1\{文友]+\s*/, "")
         .trim();
 
     if(!text)
