@@ -24915,6 +24915,8 @@ else if(candidate.gemId != null)
 
                 row.dataset.status =
                     "partial";
+
+                updateCorrectionCandidateVisibility();
             }
         );
 
