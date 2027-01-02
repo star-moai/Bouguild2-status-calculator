@@ -19987,6 +19987,167 @@ function findGameOCRGemEquipmentPrefix(text)
     return null;
 }
 // =======================================
+// OCR：宝石装備本体の候補検索
+// =======================================
+
+function findGameOCRGemEquipmentCandidates(text)
+{
+    const normalized =
+        normalizeGameEquipmentText(text);
+
+    let remaining =
+        normalized.normalizedText;
+
+    // ===================================
+    // 宝石装備識別子を確認
+    // ===================================
+
+    const prefix =
+        findGameOCRGemEquipmentPrefix(
+            remaining
+        );
+
+    if(!prefix?.detected)
+    {
+        return [];
+    }
+
+    remaining =
+        prefix.remaining;
+
+    // ===================================
+    // 宝石改造部分を除去
+    // ===================================
+
+    const bracketIndex =
+        remaining.indexOf("[");
+
+    if(bracketIndex >= 0)
+    {
+        remaining =
+            remaining.slice(
+                0,
+                bracketIndex
+            );
+    }
+
+    // ===================================
+    // 超レア称号を除去
+    // ===================================
+
+    const rareMatches =
+        superRareData
+            .filter(item =>
+                item.超レア &&
+                remaining.startsWith(
+                    item.超レア
+                )
+            )
+            .sort((a, b) =>
+                b.超レア.length -
+                a.超レア.length
+            );
+
+    if(rareMatches.length > 0)
+    {
+        remaining =
+            remaining.slice(
+                rareMatches[0].超レア.length
+            );
+    }
+
+    // ===================================
+    // 通常称号を除去
+    // ===================================
+
+    const normalTitles =
+        NORMAL_EQUIPMENT_TITLES
+            .filter(title =>
+                title !== "(無称号)"
+            )
+            .sort((a, b) =>
+                b.length - a.length
+            );
+
+    for(const title of normalTitles)
+    {
+        if(remaining.startsWith(title))
+        {
+            remaining =
+                remaining.slice(
+                    title.length
+                );
+
+            break;
+        }
+    }
+
+    // ===================================
+    // 宝石名を正規化
+    // ===================================
+
+    const keyword =
+        normalizeEquipmentText(
+            remaining
+        );
+
+    if(!keyword)
+    {
+        return [];
+    }
+
+    // ===================================
+    // 宝石装備だけを検索
+    // ===================================
+
+    function searchCandidates(value)
+    {
+        return itemData
+            .filter(item =>
+                item.大分類 === "宝石" &&
+                isGameOCREquippableItem(item) &&
+                normalizeEquipmentText(
+                    item.装備名
+                ).startsWith(value)
+            )
+            .map(item => ({
+                itemId: item.id,
+                name: item.装備名,
+                matchType: "prefix"
+            }));
+    }
+
+    // ① 元の文字列で検索
+    let candidates =
+        searchCandidates(keyword);
+
+    // ② 先頭重複文字を補正
+    if(candidates.length === 0)
+    {
+        const corrected =
+            normalizeGameOCRGemLeadingRepeat(
+                keyword
+            );
+
+        if(
+            corrected !== keyword &&
+            corrected.length > 0
+        )
+        {
+            candidates =
+                searchCandidates(
+                    corrected
+                ).map(candidate => ({
+                    ...candidate,
+                    matchType:
+                        "leadingRepeatCorrection"
+                }));
+        }
+    }
+
+    return candidates;
+}
+// =======================================
 // OCR：宝石装備の後続文字列を解析
 // =======================================
 
