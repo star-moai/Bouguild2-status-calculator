@@ -23661,12 +23661,19 @@ function classifyGameOCRReviewOptions(analysis)
     };
 }
 // =======================================
+// OCR確認：装備名の記号を除いた比較
+// =======================================
+
+function normalizeGameOCREquipmentNameForComparison(text)
+{
+    return normalizeEquipmentText(text)
+        .replace(/[『』「」]/g, "");
+}
+// =======================================
 // OCR確認：初期入力候補を決定
 // =======================================
 
-function resolveGameOCRReviewInitialValues(
-    analysis
-)
+function resolveGameOCRReviewInitialValues(analysis)
 {
     const classified =
         classifyGameOCRReviewOptions(
@@ -23832,6 +23839,71 @@ if(
             {
                 appliedFields.push("superRareId");
             }
+        }
+    }
+}
+// =======================================
+// OCR確認：記号欠落による装備本体の特定
+// =======================================
+
+if(
+    initial.itemId == null &&
+    (analysis.equipmentCandidates?.length ?? 0) > 1
+)
+{
+    const normalized =
+        normalizeGameEquipmentText(
+            analysis.normalized?.normalizedText ?? ""
+        ).normalizedText;
+
+    // 通常称号を除去
+    let equipmentText = normalized;
+
+    const title =
+        initial.title;
+
+    if(
+        title &&
+        title !== "(無称号)" &&
+        equipmentText.startsWith(title)
+    )
+    {
+        equipmentText =
+            equipmentText.slice(title.length);
+    }
+
+    // 宝石改造部分を除去
+    const bracketIndex =
+        equipmentText.indexOf("[");
+
+    if(bracketIndex >= 0)
+    {
+        equipmentText =
+            equipmentText.slice(0, bracketIndex);
+    }
+
+    const comparisonText =
+        normalizeGameOCREquipmentNameForComparison(
+            equipmentText
+        );
+
+    const matches =
+        analysis.equipmentCandidates.filter(
+            candidate =>
+                normalizeGameOCREquipmentNameForComparison(
+                    candidate.name
+                ) === comparisonText
+        );
+
+    // 一意に一致した場合だけ初期入力
+    if(matches.length === 1)
+    {
+        initial.itemId =
+            matches[0].itemId;
+
+        if(!appliedFields.includes("itemId"))
+        {
+            appliedFields.push("itemId");
         }
     }
 }
