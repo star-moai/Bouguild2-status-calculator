@@ -23775,7 +23775,66 @@ function resolveGameOCRReviewInitialValues(
             field.field
         );
     }
+// =======================================
+// OCR確認：先頭衍字除去を初期入力で優先
+// =======================================
 
+const leadingCandidates =
+    analysis.leadingCharCandidates ?? [];
+
+// 先頭文字を除去して成立した候補
+const removedCandidates =
+    leadingCandidates.filter(candidate =>
+        candidate.correctionType === "removed" ||
+        candidate.correctionType ===
+            "leadingAndTrailingChar"
+    );
+
+// 「超」への置換で成立した候補
+const substitutedCandidates =
+    leadingCandidates.filter(candidate =>
+        candidate.correctionType ===
+            "superRareSubstitution" ||
+        candidate.correctionType ===
+            "superRareAndTrailingChar"
+    );
+
+// =======================================
+// 両方の解釈が成立する場合だけ補正
+// =======================================
+
+if(
+    removedCandidates.length === 1 &&
+    substitutedCandidates.length > 0
+)
+{
+    const removed =
+        removedCandidates[0];
+
+    const removedItemId =
+        removed.itemId;
+
+    // 衍字除去後の装備が一意に特定され、
+    // 現在の初期入力とも一致する場合
+    if(
+        removedItemId != null &&
+        String(initial.itemId) ===
+            String(removedItemId) &&
+        removed.superRareId == null
+    )
+    {
+        // 正常なOCR完全一致は変更しない
+        if(analysis.status !== "matched")
+        {
+            initial.superRareId = null;
+
+            if(!appliedFields.includes("superRareId"))
+            {
+                appliedFields.push("superRareId");
+            }
+        }
+    }
+}
     return {
         initial,
         appliedFields,
