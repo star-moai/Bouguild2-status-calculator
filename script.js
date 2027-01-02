@@ -24470,9 +24470,11 @@ updateGemCandidateVisibility = () =>
         });
 
         // 表示候補がなければ領域ごと隠す
-        candidateArea.hidden =
-            visibleCount === 0;
-    };
+candidateArea.style.display =
+    visibleCount === 0
+        ? "none"
+        : "";
+};
 
     // ===================================
     // 候補ボタンを生成
@@ -24958,8 +24960,10 @@ updateCorrectionCandidateVisibility = () =>
     });
 
     // 表示する候補がなければ領域ごと隠す
-    correctionArea.hidden =
-        visibleCount === 0;
+correctionArea.style.display =
+    visibleCount === 0
+        ? "none"
+        : "";
 };
 
 // 初期表示
