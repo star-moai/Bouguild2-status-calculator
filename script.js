@@ -16761,6 +16761,23 @@ function findGameEquipmentCandidates(text)
     };
 }
 // =======================================
+// OCR：宝石名の先頭重複文字を補正
+// =======================================
+
+function normalizeGameOCRGemLeadingRepeat(text)
+{
+    const value =
+        normalizeEquipmentText(text);
+
+    // 先頭文字が2回以上連続している場合
+    // 1文字にまとめる
+    return value.replace(
+        /^(.)\1+/u,
+        "$1"
+    );
+}
+
+// =======================================
 // OCR：宝石改造の候補検索
 // =======================================
 
@@ -16853,6 +16870,40 @@ let candidates =
 let matchType = "prefix";
 // 一致しなかった場合のみ、
 // 末尾の数字をOCR誤認識として補正
+
+// =======================================
+// OCR：先頭重複文字を補正して再検索
+// =======================================
+
+if(candidates.length === 0)
+{
+    const correctedKeyword =
+        normalizeGameOCRGemLeadingRepeat(
+            keyword
+        );
+
+    // 実際に文字列が変わった場合だけ再検索
+    if(
+        correctedKeyword !== keyword &&
+        correctedKeyword.length > 0
+    )
+    {
+        const correctedCandidates =
+            searchGemCandidates(
+                correctedKeyword
+            );
+
+        if(correctedCandidates.length > 0)
+        {
+            candidates =
+                correctedCandidates;
+
+            matchType =
+                "leadingRepeatCorrection";
+        }
+    }
+}
+    
 // =======================================
 // OCR：末尾数字の誤認識補正
 // =======================================
