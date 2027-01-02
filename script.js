@@ -24181,12 +24181,14 @@ items.forEach(item =>
     const row =
         document.createElement("div");
     
-        row.className =
-            "game-ocr-review-row";
+row.className =
+    "game-ocr-review-row";
 
-        row.dataset.status =
-            analysis.status;
-
+row.dataset.status =
+    getGameOCRReviewInitialStatus(
+        selection
+    );
+    
         // 装備番号
         const number =
             document.createElement("strong");
