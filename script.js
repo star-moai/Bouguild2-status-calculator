@@ -24556,7 +24556,7 @@ if(selection.superRareCandidates.length > 0)
         document.createElement("div");
 
     candidateArea.className =
-        "game-ocr-super-rare-candidates";
+        "game-ocr-superrare-candidates";
 
     const candidateLabel =
         document.createElement("span");
@@ -24577,7 +24577,7 @@ if(selection.superRareCandidates.length > 0)
         let visibleCount = 0;
 
         candidateArea.querySelectorAll(
-            ".game-ocr-super-rare-candidate"
+            ".game-ocr-superrare-candidate"
         ).forEach(button =>
         {
             const isSelected =
