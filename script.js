@@ -24764,7 +24764,9 @@ if(selection.equipmentCandidates.length > 0)
     );
 
 }     
-
+equipmentField.appendChild(
+    candidateArea
+);
 // =======================================
 // OCR確認：統合補正候補
 // =======================================
