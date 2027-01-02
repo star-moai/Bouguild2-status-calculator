@@ -23995,7 +23995,7 @@ function isGameOCROneCharacterGemModification(analysis)
         analysis?.normalized?.normalizedText ?? "";
 
     const match =
-        text.match(/\[([^\[\]]*)\]$/);
+        text.match(/\[([^\[\]]*)\]?$/);
 
     if(!match)
     {
