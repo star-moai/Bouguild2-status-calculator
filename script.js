@@ -24517,7 +24517,7 @@ row.appendChild(titleArea);
 // =======================================
 // OCR確認：超レア称号の修正
 // =======================================
-
+let updateSuperRareCandidateVisibility = () => {};
 const superRareField =
     createGameOCRSearchField({
         label: "超レア称号",
@@ -24540,6 +24540,8 @@ invalidateOCRConfirmation();
 
                 row.dataset.status =
                     "partial";
+
+                updateSuperRareCandidateVisibility();
             }
     });
 
@@ -24554,7 +24556,7 @@ if(selection.superRareCandidates.length > 0)
         document.createElement("div");
 
     candidateArea.className =
-        "game-ocr-superrare-candidates";
+        "game-ocr-super-rare-candidates";
 
     const candidateLabel =
         document.createElement("span");
@@ -24566,30 +24568,88 @@ if(selection.superRareCandidates.length > 0)
         candidateLabel
     );
 
+    // ===================================
+    // 現在の入力値と一致する候補を非表示
+    // ===================================
+
+    updateSuperRareCandidateVisibility = () =>
+    {
+        let visibleCount = 0;
+
+        candidateArea.querySelectorAll(
+            ".game-ocr-super-rare-candidate-button"
+        ).forEach(button =>
+        {
+            const isSelected =
+                String(button.dataset.superRareId) ===
+                String(selection.superRareId);
+
+            button.style.display =
+                isSelected ? "none" : "";
+
+            if(!isSelected)
+            {
+                visibleCount++;
+            }
+        });
+
+        candidateArea.style.display =
+            visibleCount === 0
+                ? "none"
+                : "";
+    };
+
+    // ===================================
+    // 候補ボタンを生成
+    // ===================================
+
+    const addedIds = new Set();
+
     selection.superRareCandidates.forEach(
         candidate =>
         {
+            if(candidate.superRareId == null)
+            {
+                return;
+            }
+
+            const key =
+                String(candidate.superRareId);
+
+            // 同じ超レア称号の重複を除外
+            if(addedIds.has(key))
+            {
+                return;
+            }
+
+            addedIds.add(key);
+
             const button =
                 document.createElement("button");
 
             button.type = "button";
 
             button.className =
-                "game-ocr-superrare-candidate-button";
+                "game-ocr-super-rare-candidate-button";
+
+            button.dataset.superRareId =
+                key;
 
             button.textContent =
                 candidate.name;
 
-button.addEventListener(
-    "click",
-    () =>
-    {
-        superRareField.setSelectedId(
-            candidate.superRareId
-        );
-    }
-);
-            
+            button.addEventListener(
+                "click",
+                () =>
+                {
+                    superRareField.setSelectedId(
+                        candidate.superRareId
+                    );
+
+                    updateSuperRareCandidateVisibility();
+                }
+            );
+
             candidateArea.appendChild(
                 button
             );
@@ -24599,6 +24659,9 @@ button.addEventListener(
     superRareField.appendChild(
         candidateArea
     );
+
+    // 初期表示
+    updateSuperRareCandidateVisibility();
 }
 // =======================================
 // OCR確認：宝石改造の修正
